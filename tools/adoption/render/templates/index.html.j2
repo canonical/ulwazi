@@ -49,11 +49,13 @@
   <section class="adopt-stats" aria-label="Summary statistics">
     <div class="adopt-wrap adopt-stats__grid">
       <div class="adopt-headline">
-        <p class="adopt-eyebrow">Ulwazi adoption</p>
-        <p class="adopt-percent">
-          <span class="adopt-percent__value">{{ "%g"|format(summary.ulwazi_percent) }}</span><span class="adopt-percent__unit">%</span>
-          {% if ulwazi_delta %}<span class="adopt-delta">{{ ulwazi_delta }}</span>{% endif %}
-        </p>
+        <div class="adopt-headline__top">
+          <p class="adopt-eyebrow">Ulwazi adoption</p>
+          <p class="adopt-percent">
+            <span class="adopt-percent__value">{{ "%g"|format(summary.ulwazi_percent) }}</span><span class="adopt-percent__unit">%</span>
+            {% if ulwazi_delta %}<span class="adopt-delta">{{ ulwazi_delta }}</span>{% endif %}
+          </p>
+        </div>
         <div class="adopt-progress" role="img" aria-label="{{ summary.ulwazi }} of {{ summary.sphinx_stack }} Sphinx Stack projects use Ulwazi">
           <span style="width: {{ summary.ulwazi_percent }}%"></span>
         </div>
@@ -85,7 +87,7 @@
         </div>
         <ul class="adopt-legend">
           {% for segment in stack_bar %}
-          <li><span class="adopt-dot adopt-seg--{{ segment.index }}" aria-hidden="true"></span>{{ segment.version }} <span class="adopt-muted">{{ segment.count }}</span></li>
+          <li><span class="adopt-dot adopt-seg--{{ segment.index }}" aria-hidden="true"></span>{{ segment.version }} <span class="adopt-muted">({{ segment.count }})</span></li>
           {% endfor %}
         </ul>
       </div>

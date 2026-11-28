@@ -169,16 +169,27 @@ body {
   padding: 0.75rem 0;
 }
 
+// Three shared rows: (1) headline figure | tiles, (2) Ulwazi progress bar |
+// Sphinx Stack version bar, (3) headline text | legend. The headline and the
+// version block use subgrid so both bars sit in row 2, at the same height.
 .adopt-stats__grid {
   align-items: stretch;
   display: grid;
   gap: 0.5rem 1.5rem;
   grid-template-columns: minmax(15rem, 1fr) 3fr;
-  grid-template-rows: auto auto;
+  grid-template-rows: auto auto auto;
 }
 
 .adopt-headline {
-  grid-row: 1 / span 2;
+  display: grid;
+  gap: inherit;
+  grid-column: 1;
+  grid-row: 1 / span 3;
+  grid-template-rows: subgrid;
+}
+
+.adopt-headline__top {
+  align-self: end;
 }
 
 .adopt-eyebrow {
@@ -196,7 +207,7 @@ body {
   display: flex;
   gap: 0.125rem;
   line-height: 1;
-  margin: 0.125rem 0 0.5rem;
+  margin: 0.125rem 0 0;
   padding: 0;
 }
 
@@ -237,7 +248,7 @@ body {
 .adopt-headline__text {
   color: var(--vf-color-text-muted);
   font-size: 0.8125rem;
-  margin: 0.375rem 0 0;
+  margin: 0;
   padding: 0;
 
   strong {
@@ -269,9 +280,10 @@ body {
   font: inherit;
   gap: 0;
   height: 100%;
+  justify-items: center;
   margin: 0;
   padding: 0.5rem 0.75rem;
-  text-align: left;
+  text-align: center;
   width: 100%;
 
   &:hover {
@@ -303,7 +315,16 @@ body {
 }
 
 .adopt-versions {
-  align-self: end;
+  display: grid;
+  gap: inherit;
+  grid-column: 2;
+  grid-row: 2 / span 2;
+  grid-template-rows: subgrid;
+}
+
+.adopt-tiles {
+  grid-column: 2;
+  grid-row: 1;
 }
 
 .adopt-versions__bar {
@@ -345,7 +366,7 @@ body {
   font-size: 0.8125rem;
   gap: 0 1rem;
   list-style: none;
-  margin: 0.25rem 0 0;
+  margin: 0;
   padding: 0;
 
   li {
@@ -772,8 +793,17 @@ html:not(.js) .adopt-evidence {
     grid-template-rows: auto;
   }
 
-  .adopt-headline {
+  .adopt-headline,
+  .adopt-versions,
+  .adopt-tiles {
+    grid-column: auto;
     grid-row: auto;
+  }
+
+  .adopt-headline,
+  .adopt-versions {
+    gap: 0.375rem;
+    grid-template-rows: none;
   }
 
   .adopt-tiles {
