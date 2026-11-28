@@ -57,17 +57,18 @@ def test_statistics_come_before_the_table(soup):
         ).text
         for tile in soup.select(".adopt-tile")
     }
-    assert values["RTD projects"] == "56"
+    assert values["RTD projects"] == "57"
+    # The redirected starter-pack row is listed but not counted a second time.
     assert values["Sphinx Stack detected"] == "48"
     assert values["On Sphinx Stack 3.0"] == "20"
-    assert values["Out of scope"] == "8"
+    assert values["Out of scope"] == "9"
     assert "41.7" in soup.select_one(".adopt-percent").text
     assert "20 of 48" in soup.select_one(".adopt-headline__text").text
 
 
 def test_every_project_has_the_requested_information(soup):
     rows = soup.select("tr.adopt-row")
-    assert len(rows) == 56
+    assert len(rows) == 57
     cells = {row["id"]: row.select("td") for row in rows}
     project, repo, stack, ulwazi, built, _ = cells["row-juju-docs"]
     assert (
@@ -116,6 +117,7 @@ def test_out_of_scope_rows_are_explained(soup):
             "internal-notes",
             "launchpad-docs",
             "broken-repo",
+            "boards-docs",
         )
     }
     assert reasons == {
@@ -124,9 +126,28 @@ def test_out_of_scope_rows_are_explained(soup):
         "internal-notes": "Opted out",
         "launchpad-docs": "Unsupported host",
         "broken-repo": "Error",
+        "boards-docs": "Merged into Microcloud",
     }
+    merged = soup.select_one("tr#ev-boards-docs a[href$='/microcloud/boards/']")
+    assert merged is not None
+    assert "counted instead" in merged.text
     assert "is-out" in soup.select_one("tr#row-old-project")["class"]
     assert soup.select_one("tr#row-juju-docs .adopt-reason") is None
+
+
+def test_proxied_project_shows_its_former_address(soup):
+    row = soup.select_one("tr#row-snapcraft")
+    assert row.select_one(".adopt-name")["href"] == (
+        "https://ubuntu.com/docs/snapcraft/9/"
+    )
+    assert row.select_one(".adopt-tag--info").text == "RTD-proxy"
+    assert "private" in row.select_one(".adopt-tag--info")["title"]
+    former = row.select_one(".adopt-formerly a")
+    assert (former.text, former["title"]) == ("Snapcraft Old", "snapcraft-old")
+    assert "snapcraft-old" in row["data-search"]
+    assert "is-out" not in row["class"]
+    assert soup.select_one("tr#row-snapcraft-old") is None  # counted once
+    assert soup.select_one("tr#row-landscape .adopt-tag--info") is None
 
 
 def test_evidence_explains_the_corrected_version(soup):
@@ -205,7 +226,12 @@ def test_exports_match_the_page(site, soup):
     assert len(exported["projects"]) == len(soup.select("tr.adopt-row"))
     with (site / "projects.csv").open(encoding="utf-8", newline="") as handle:
         rows = list(csv.DictReader(handle))
-    assert len(rows) == 56
+    assert len(rows) == 57
+    merged = next(row for row in rows if row["slug"] == "boards-docs")
+    assert (merged["scope"], merged["merged_into"]) == ("Merged", "microcloud")
+    proxied = next(row for row in rows if row["slug"] == "snapcraft")
+    assert (proxied["access"], proxied["formerly"]) == ("proxied", "snapcraft-old")
+    assert next(row for row in rows if row["slug"] == "lxd")["access"] == "public"
     juju = next(row for row in rows if row["slug"] == "juju-docs")
     assert (
         juju["sphinx_stack"],
@@ -386,9 +412,9 @@ def test_dashboard_interaction_and_contrast(browser, styled_site):
     def visible_rows() -> int:
         return page.locator("tr.adopt-row:not([hidden])").count()
 
-    assert visible_rows() == 56
+    assert visible_rows() == 57
     page.click('.adopt-tile[data-preset="out"]')
-    assert visible_rows() == 8
+    assert visible_rows() == 9
     assert (
         page.get_attribute('.adopt-tile[data-preset="out"]', "aria-pressed") == "true"
     )
@@ -396,7 +422,7 @@ def test_dashboard_interaction_and_contrast(browser, styled_site):
     page.click("#filter-reset")
     page.fill("#filter-q", "juju")
     assert visible_rows() == 1
-    assert "Showing 1 of 56" in page.inner_text("#result-count")
+    assert "Showing 1 of 57" in page.inner_text("#result-count")
     page.fill("#filter-q", "no such project")
     assert page.is_visible("#empty-state")
     page.click("#filter-reset")

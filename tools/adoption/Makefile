@@ -30,6 +30,8 @@ export UV_FROZEN := true
 #   CACHE_DIR      request cache (default: tools/adoption/.cache)
 #   BUILD_DIR      the generated site (default: tools/adoption/_build)
 #   CONFIG         configuration file (default: tools/adoption/config.toml)
+#   PRIVATE_DIR    local-only proxy candidates (default: tools/adoption/.private);
+#                  never inside DATA_DIR or CACHE_DIR
 # Detection (scan):
 #   RTD_FILE       import projects from a CSV/JSON export, not the RTD API
 #   NO_BUILDS      skip the RTD build dates
@@ -47,7 +49,7 @@ export UV_FROZEN := true
 #   SAMPLE_DATA_DIR  where sample writes its made-up data
 #
 # An empty value, 0, false and no all mean "off" for the NO_* switches.
-OPTIONS := CONFIG DATA_DIR CACHE_DIR BUILD_DIR RTD_FILE NO_BUILDS ONLY NO_LIVE \
+OPTIONS := CONFIG DATA_DIR CACHE_DIR BUILD_DIR PRIVATE_DIR RTD_FILE NO_BUILDS ONLY NO_LIVE \
 	LIMIT INPUT NO_CSS PORT SAMPLE_DATA_DIR
 
 # Variables set in the environment must not change a run by accident (PORT,
@@ -63,7 +65,8 @@ CLI = uv run --only-group adoption python -m tools.adoption \
 	$(if $(CONFIG),--config "$(CONFIG)") \
 	$(if $(DATA_DIR),--data-dir "$(DATA_DIR)") \
 	$(if $(CACHE_DIR),--cache-dir "$(CACHE_DIR)") \
-	$(if $(BUILD_DIR),--build-dir "$(BUILD_DIR)")
+	$(if $(BUILD_DIR),--build-dir "$(BUILD_DIR)") \
+	$(if $(PRIVATE_DIR),--private-dir "$(PRIVATE_DIR)")
 
 DETECT_ARGS = $(if $(RTD_FILE),--file "$(RTD_FILE)") \
 	$(if $(LIMIT),--limit $(LIMIT)) \
@@ -83,7 +86,7 @@ help:  ## Show this help
 	@printf "Adoption dashboard targets (make -C tools/adoption <target>):\n\n"
 	grep -E '^[a-z-]+:.*## ' $(firstword $(MAKEFILE_LIST)) | \
 	  awk -F ':.*## ' '{ printf "  %-8s %s\n", $$1, $$2 }'
-	printf "\nVariables (see the top of this file): CONFIG DATA_DIR CACHE_DIR BUILD_DIR\n"
+	printf "\nVariables (see the top of this file): CONFIG DATA_DIR CACHE_DIR BUILD_DIR PRIVATE_DIR\n"
 	printf "  RTD_FILE NO_BUILDS ONLY NO_LIVE LIMIT INPUT NO_CSS PORT\n"
 	printf "Example: make -C tools/adoption scan ONLY=\"juju-docs\" NO_LIVE=1\n"
 

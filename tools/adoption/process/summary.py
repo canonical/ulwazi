@@ -62,6 +62,8 @@ def summarize(
         "ulwazi_elsewhere": len(elsewhere),
         "pending_deploy": sum(1 for r in tracked if r["ulwazi"]["state"] == "pending"),
         "corrected": sum(1 for r in tracked if r["sphinx_stack"]["corrected"]),
+        "proxied": sum(1 for r in tracked if r.get("access") == "proxied"),
+        "folded": sum(len(r.get("formerly") or []) for r in records),
         "out_of_scope": len(records) - len(tracked),
         "out_of_scope_reasons": dict(sorted(reasons.items())),
         "unique_repositories": len(repos),

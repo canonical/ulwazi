@@ -49,6 +49,7 @@ purpose. An empty value, `0`, `false` and `no` switch a `NO_*` option off.
 | Variable                                       | Used by | Meaning                                                      |
 | ---------------------------------------------- | ------- | ------------------------------------------------------------ |
 | `DATA_DIR`, `CACHE_DIR`, `BUILD_DIR`, `CONFIG` | all     | Folders and configuration file (defaults: see the CLI below) |
+| `PRIVATE_DIR`                                  | `scan`  | Local-only proxy candidates (default `.private/`)            |
 | `RTD_FILE`                                     | `scan`  | Import projects from a CSV/JSON export instead of the API    |
 | `NO_BUILDS`                                    | `scan`  | Skip the RTD build dates                                     |
 | `ONLY`, `LIMIT`                                | `scan`  | A partial run (see below)                                    |
@@ -61,13 +62,31 @@ A partial run (`ONLY` or `LIMIT`) writes `adoption.partial.json` and leaves
 `LIMIT` also shortens `rtd-projects.json`, so run a full `adoption-scan` before
 the next real `adoption-build`.
 
+### Why a scan takes minutes
+
+- **Reading the Read the Docs projects** is the slow part of a first run. The
+  API allows 60 requests a minute, so the tool waits about a second between
+  requests, and every project needs one or two (its last successful build, and
+  for a private project the privacy of its default version). 150 projects take
+  two to three minutes. The answers are cached for 20 hours, so a second scan
+  is much faster; `NO_BUILDS=1` skips the build dates altogether.
+- **Inspecting repositories** reads a few files from each one. They are cached
+  by commit, so only changed repositories cost anything on later runs.
+- **Checking live sites** downloads each project's published home page (four
+  at a time), about 20 seconds for 150 sites, then the proxy addresses of the
+  private candidates whose repository is public. `NO_LIVE=1` skips both.
+
+Each phase shows a one-line progress bar with the time it took. In a terminal it
+is redrawn in place; in CI logs, which are not terminals, the same phase logs a
+line at every 25%.
+
 ## The command line
 
 The make targets call `uv run --only-group adoption python -m tools.adoption`:
 
 | Command   | Layer            | Reads                       | Writes                                  |
 | --------- | ---------------- | --------------------------- | --------------------------------------- |
-| `detect`  | 1. Detection     | RTD API, or `--file` export | `data/rtd-projects.json`                |
+| `detect`  | 1. Detection     | RTD API, or `--file` export | `data/rtd-projects.json`, `.private/`   |
 | `process` | 2. Processing    | `rtd-projects.json`, GitHub | `data/adoption.json`, `history.jsonl`   |
 | `render`  | 3. Front end     | `adoption.json`, history    | `_build/index.html`, CSS, JS, CSV, JSON |
 | `all`     | all three        |                             |                                         |
@@ -88,6 +107,52 @@ the inspected commit.
 
 Out-of-scope projects stay in the table (dimmed, with the reason) but are not
 counted in the percentage.
+
+### Redirected and proxied projects
+
+Much of Canonical's documentation is served on corporate domains
+(`ubuntu.com/docs/...`, `canonical.com/...`, `documentation.ubuntu.com`)
+through a reverse proxy, the _RTD-proxy_. The RTD project behind it is
+private, so its own `readthedocs-hosted.com` address asks for a login and is
+not indexed, but its documentation and its repository are public. An older
+public project often redirects its address to it, and retired projects
+redirect to their successors (the Starter Pack to the Sphinx Stack,
+`Charmed X - DEPRECATED` to `Charmed X`).
+
+Read the Docs adds `readthedocs-*` meta tags to every page it serves, also
+behind the proxy (which drops the `X-RTD-*` headers): the project that served
+the page, the path of the page in it and its status. The live-site check
+follows the redirects and reads them.
+
+- **A private project published through the RTD-proxy** gets a row of its own,
+  marked _RTD-proxy_, linked to its public address, only when all of these
+  hold:
+  - an anonymous visit to an address on one of the `proxy_domains` (see
+    [Configuration](#configuration)) returns the page with status 200;
+  - the page's `readthedocs-project-slug` is that project;
+  - its GitHub repository is public;
+  - it is not opted out (or, in manual mode, it is included).
+
+  The addresses tried come from the redirects of the listed public projects
+  (the home page of the project they land on) and, on full runs, from
+  `ogp_site_url` or `html_baseurl` in the project's `conf.py`. Its last build
+  date needs `RTD_TOKEN` in `process` too.
+
+- **A project whose address serves the home page of another listed project**
+  (public or confirmed proxied) has no row of its own: it is counted once, as
+  the project that is really published, which shows it as _formerly ..._ (and
+  is found by its old name in the search). Chains (A to B to C) count as the
+  last project; loops are ignored. A project that redirects to a project in
+  the list keeps the date it started to use Ulwazi.
+- **A project whose address serves a part of another listed project**
+  (`ubuntu-boards` lands on `/boards/` of the hardware documentation) keeps a
+  row, _Merged into ..._, out of scope; the other project is counted once.
+- **A redirect that ends on a missing page** is an _Error_, with the final
+  address in the details when it is public.
+
+A serving project that is not in the list and not confirmed (private, or
+outside the organization) is never named, and the row is left as it is.
+All of this needs the live-site check (`NO_LIVE=1` turns it off).
 
 The statistics show the change against the run about a week earlier. A
 decrease is shown as `0 this week`.
@@ -136,14 +201,20 @@ decrease is shown as `0 this week`.
 
 - Only RTD projects with public documentation are listed: the project is
   public, or (on Read the Docs Business) the project is private but its
-  default version is public, as with Ulwazi's own documentation. Other private
-  projects (and anything whose privacy level is unknown) are dropped before
-  any file is written, and private or invisible GitHub repositories are
-  dropped without a trace.
+  default version is public, as with Ulwazi's own documentation, or it is
+  private and confirmed on the RTD-proxy (see above). Other private projects
+  (and anything whose privacy level is unknown) never reach the published
+  data, and private or invisible GitHub repositories are dropped without a
+  trace.
+- Private projects built from a GitHub repository are proxy candidates.
+  `detect` keeps them in `tools/adoption/.private/rtd-private.json`
+  (git-ignored, readable only by you; `--private-dir` moves it). This folder
+  is never published, never cached and must not be inside the data or cache
+  folders: the tool refuses that. Logs give counts only.
 - A project is _in scope_ when the Sphinx Stack was detected and it is not
-  archived, opted out or hosted somewhere other than GitHub (v1 supports
-  GitHub only). The headline percentage is Ulwazi projects divided by in-scope
-  projects.
+  archived, opted out, merged into another project or hosted somewhere other
+  than GitHub (v1 supports GitHub only). The headline percentage is Ulwazi
+  projects divided by in-scope projects.
 - Translations count with their parent project.
 
 ## Configuration
@@ -159,6 +230,9 @@ an author and a date. See the comments in the file for all options:
 - `[[override]]` corrects one project: another `repo`, a `docs_path`, a pinned
   `sphinx_stack` or `ulwazi` version. Overrides show up as _Manual_ in the
   evidence.
+- `[detection]`: `include_proxied` (default `true`) counts projects published
+  through the RTD-proxy; `proxy_domains` lists the domains whose addresses may
+  be fetched to confirm them (subdomains included).
 
 ## Data, caching and the daily run
 
@@ -168,6 +242,8 @@ an author and a date. See the comments in the file for all options:
 - `tools/adoption/.cache/` (git-ignored) caches RTD details and builds, raw
   repository files by commit and Ulwazi wheel fingerprints. A second run makes
   almost no network requests.
+- `tools/adoption/.private/` (git-ignored) holds the proxy candidates. In CI
+  it stays in the job's checkout: it is not committed, cached or uploaded.
 - `.github/workflows/adoption.yaml` runs `make adoption` daily, on manual
   dispatch, and when the tool changes on `main`. It needs the `RTD_TOKEN`
   secret. It refuses to replace the data when more than

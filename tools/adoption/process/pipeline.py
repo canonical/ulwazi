@@ -14,7 +14,7 @@ from typing import Any, TypeVar
 from tools.adoption import SCHEMA_VERSION
 from tools.adoption.cache import Cache
 from tools.adoption.config import Config, Override
-from tools.adoption.detect.rtd_api import parse_timestamp
+from tools.adoption.detect.rtd_api import RtdClient, RtdError, parse_timestamp
 from tools.adoption.http import FetchError
 from tools.adoption.models import (
     DataError,
@@ -24,9 +24,22 @@ from tools.adoption.models import (
     read_rtd_projects,
     write_json,
 )
-from tools.adoption.process.github import GitHub, GitHubError, RepoFiles, RepoInfo
+from tools.adoption.process.github import (
+    GitHub,
+    GitHubError,
+    RepoFiles,
+    RepoInfo,
+    is_safe_repo,
+)
 from tools.adoption.process.live_site import LiveResult, check_live
 from tools.adoption.process.locate import DocsLocation, locate_docs, read_rtd_yaml
+from tools.adoption.process.proxied import (
+    broken_redirect_note,
+    confirms,
+    redirected_away,
+    root_url,
+    without_query,
+)
 from tools.adoption.process.stack import StackResult, detect_stack
 from tools.adoption.process.summary import (
     HISTORY_FILE,
@@ -39,6 +52,7 @@ from tools.adoption.process.ulwazi import UlwaziResult, resolve_ulwazi
 from tools.adoption.process.ulwazi_releases import Catalogue
 from tools.adoption.process.ulwazi_repo import RepoUlwazi, analyse_repo
 from tools.adoption.process.upstream import Upstream
+from tools.adoption.progress import Progress
 
 LOG = logging.getLogger("adoption")
 
@@ -48,6 +62,10 @@ WORKERS = 8
 LIVE_WORKERS = 4
 ERROR_NOTE_LENGTH = 200
 GITHUB = "github.com"
+ACCESS_PUBLIC = "public"
+ACCESS_PROXIED = "proxied"  # a private RTD project, public through the RTD-proxy
+MAX_PROXY_URLS = 2  # addresses tried per proxy candidate
+NOT_TRACKED = ("opted_out", "not_included")
 
 T = TypeVar("T")
 R = TypeVar("R")
@@ -82,13 +100,34 @@ class Entry:
     docs_commit_at: str | None = None
     error: str | None = None
     manual: list[str] = field(default_factory=list)
+    # A private RTD project that may be published through the RTD-proxy. It is
+    # never logged or written until an anonymous visit confirms it.
+    private: bool = False
+    access: str = ACCESS_PUBLIC
+    # Older projects whose address now serves this project's home page.
+    formerly: list[Entry] = field(default_factory=list)
+    folded_into: Entry | None = None  # counted as that project; no row of its own
+    merged_into: Entry | None = None  # its address serves a part of that project
 
 
-def _parallel(function: Callable[[T], R], items: list[T], workers: int) -> list[R]:
+def _parallel(
+    function: Callable[[T], R], items: list[T], workers: int, label: str
+) -> list[R]:
+    """Run ``function`` on every item in threads, with a progress bar."""
     if not items:
         return []
-    with ThreadPoolExecutor(max_workers=workers) as executor:
-        return list(executor.map(function, items))
+
+    def tracked(item: T) -> R:
+        try:
+            return function(item)
+        finally:
+            bar.advance()
+
+    with (
+        Progress(label, len(items)) as bar,
+        ThreadPoolExecutor(max_workers=workers) as executor,
+    ):
+        return list(executor.map(tracked, items))
 
 
 def prepare_entries(projects: list[RtdProject], config: Config) -> list[Entry]:
@@ -141,7 +180,8 @@ def _inspect(entry: Entry, services: Services) -> None:
         )
     except (GitHubError, FetchError) as error:
         entry.error = str(error)[:ERROR_NOTE_LENGTH]
-        LOG.warning("%s: %s", entry.project.slug, entry.error)
+        if not entry.private:
+            LOG.warning("%s: %s", entry.project.slug, entry.error)
 
 
 @dataclass
@@ -153,6 +193,161 @@ class Services:
     upstream: Upstream
     catalogue: Catalogue | None
     latest_stack: str | None
+    rtd: RtdClient | None = None  # build dates of confirmed proxied projects
+
+
+def _proxy_urls(
+    private: list[Entry], public: list[Entry], config: Config, *, discover: bool
+) -> dict[str, list[tuple[str, LiveResult | None]]]:
+    """Addresses that may show each private project, with a page already fetched.
+
+    An older public project that redirects to the private one gives the home
+    page of the private one (its page, or the page minus the path it was served
+    at). With ``discover``, the ``conf.py`` of the private project's repository
+    gives its published address too (``ogp_site_url`` or ``html_baseurl``).
+    Only addresses on the proxy domains are kept.
+    """
+    wanted = {entry.project.slug for entry in private}
+    urls: dict[str, list[tuple[str, LiveResult | None]]] = {}
+    for entry in public:
+        live = entry.live
+        if live is None or not live.ok or live.served_by not in wanted:
+            continue
+        root = root_url(live)
+        if root and config.is_proxy_url(root):
+            urls.setdefault(live.served_by, []).append(
+                (root, live if live.at_root else None)
+            )
+    if discover:
+        for entry in private:
+            repo = entry.inspection.repo_ulwazi
+            site = repo.site_url if repo else None
+            if site and config.is_proxy_url(site):
+                urls.setdefault(entry.project.slug, []).append((site, None))
+    return urls
+
+
+def promote_proxied(
+    private: list[Entry], public: list[Entry], config: Config, *, discover: bool
+) -> list[Entry]:
+    """Return the private projects that an anonymous visit shows on the RTD-proxy.
+
+    The others are left out without a trace: nothing about them is logged.
+    """
+    by_slug = {entry.project.slug: entry for entry in private}
+    urls = _proxy_urls(private, public, config, discover=discover)
+    confirmed: dict[str, LiveResult] = {}
+    to_fetch: list[tuple[str, str]] = []
+    for slug, options in urls.items():
+        reused = next((r for _, r in options if confirms(r, slug, config)), None)
+        if reused is not None:
+            confirmed[slug] = reused
+            continue
+        distinct = list(dict.fromkeys(url for url, _ in options))
+        to_fetch.extend((slug, url) for url in distinct[:MAX_PROXY_URLS])
+    results = _parallel(
+        lambda item: check_live(item[1]),
+        to_fetch,
+        LIVE_WORKERS,
+        "Confirming RTD-proxy sites",
+    )
+    for (slug, _), result in zip(to_fetch, results, strict=True):
+        if slug not in confirmed and confirms(result, slug, config):
+            confirmed[slug] = result
+
+    promoted = []
+    for slug, result in confirmed.items():
+        entry = by_slug[slug]
+        entry.private = False
+        entry.access = ACCESS_PROXIED
+        entry.live = result
+        entry.project = dataclasses.replace(
+            entry.project, docs_url=without_query(result.final_url or "")
+        )
+        promoted.append(entry)
+    LOG.info(
+        "%d private projects are public through the RTD-proxy and included "
+        "(%d others stay out)",
+        len(promoted),
+        len(private) - len(promoted),
+    )
+    return promoted
+
+
+def _fetch_builds(entries: list[Entry], rtd: RtdClient | None) -> None:
+    """Read the last successful build of confirmed proxied projects."""
+    if rtd is None:
+        return
+    for entry in entries:
+        project = entry.project
+        try:
+            build = rtd.last_successful_build(project.slug, project.default_version)
+        except (RtdError, FetchError):
+            LOG.debug("A build date of a proxied project is unavailable")
+            continue
+        if build:
+            entry.project = dataclasses.replace(
+                project, last_build_at=build[0], last_build_commit=build[1]
+            )
+
+
+def resolve_redirects(entries: list[Entry], config: Config) -> tuple[int, int, int]:
+    """Handle projects whose documentation address leads elsewhere.
+
+    The live check records which RTD project served the page readers end up
+    on, and at which path. When that is another listed project:
+
+    - at its home page, the project is *folded* into it: counted once, as the
+      project that is really published, which lists it as "formerly";
+    - at another page, the project is *merged* into it: it keeps a row, out of
+      scope, and the other project is counted once.
+
+    A redirect that ends on a missing page is an error. A serving project that
+    is not listed (private and unconfirmed, or outside the organization) is
+    never named. Returns the numbers folded, merged and broken.
+    """
+    listed = {e.project.slug: e for e in entries if e.reason != "dropped"}
+
+    def server(entry: Entry) -> Entry | None:
+        live = entry.live
+        slug = live.served_by if live and live.ok else None
+        target = listed.get(slug) if slug else None
+        if target is entry or (target is not None and target.reason in NOT_TRACKED):
+            return None
+        return target
+
+    folded = merged = broken = 0
+    for entry in listed.values():
+        if entry.reason in NOT_TRACKED or entry.access == ACCESS_PROXIED:
+            continue
+        live = entry.live
+        slug = entry.project.slug
+        if (
+            live is not None
+            and live.not_found
+            and redirected_away(live, slug, entry.project.docs_url)
+        ):
+            entry.error = broken_redirect_note(live, config, set(listed))
+            broken += 1
+            continue
+        target, seen = server(entry), {slug}
+        # Follow a chain (A -> B -> C) to the project that is really published.
+        while target is not None and (onward := server(target)) is not None:
+            seen.add(target.project.slug)
+            if onward.project.slug in seen:
+                target = None  # a loop: trust neither side
+                break
+            target = onward
+        if target is None or live is None:
+            continue
+        if live.at_root:
+            entry.folded_into = target
+            target.formerly.append(entry)
+            folded += 1
+        else:
+            entry.merged_into = target
+            merged += 1
+    return folded, merged, broken
 
 
 def _apply_pins(entry: Entry, stack: StackResult) -> None:
@@ -176,7 +371,10 @@ def _record(
     stack.is_latest = bool(stack.version and stack.version == services.latest_stack)
     reason = entry.reason
     note = None
-    if entry.error:
+    target = entry.merged_into
+    if target is not None:
+        reason = "merged"
+    elif entry.error:
         reason, note = "error", entry.error
     elif reason is None and info is not None and info.archived:
         reason = "archived"
@@ -187,18 +385,20 @@ def _record(
     pinned = entry.override.ulwazi if entry.override else None
     if pinned:
         entry.manual.append("Ulwazi version")
-    ulwazi: UlwaziResult = resolve_ulwazi(
-        entry.inspection.repo_ulwazi,
-        entry.live,
-        services.catalogue,
-        built_at=built_at,
-        pinned=pinned,
-    )
-    before = previous.get(project.slug, {}).get("ulwazi", {})
-    if ulwazi.uses:
-        ulwazi.since = before.get("since") or (
-            today.isoformat() if before and not before.get("uses") else None
+    if target is not None:
+        # The live page belongs to the other project: it says nothing about
+        # this one, which publishes nothing of its own.
+        ulwazi = UlwaziResult(live_checked=True, live_ok=True)
+    else:
+        ulwazi = resolve_ulwazi(
+            entry.inspection.repo_ulwazi,
+            entry.live,
+            services.catalogue,
+            built_at=built_at,
+            pinned=pinned,
         )
+    if ulwazi.uses:
+        ulwazi.since = _since(entry, previous, today)
 
     docs = entry.inspection.docs
     files = entry.inspection.files
@@ -216,7 +416,16 @@ def _record(
             "docs_url": files.url(docs.path, kind="tree") if docs and files else None,
             "archived": bool(info and info.archived),
         },
-        "scope": {"reason": reason, "note": note},
+        "access": entry.access,
+        "formerly": [
+            _reference(item)
+            for item in sorted(entry.formerly, key=lambda e: e.project.name.lower())
+        ],
+        "scope": {
+            "reason": reason,
+            "note": note,
+            "merged_into": _reference(target) if target is not None else None,
+        },
         "sphinx_stack": {
             **_without(dataclasses.asdict(stack), "evidence"),
         },
@@ -235,9 +444,90 @@ def _record(
         },
         "manual": sorted(set(entry.manual)),
         "evidence": [
-            dataclasses.asdict(item) for item in [*stack.evidence, *ulwazi.evidence]
+            dataclasses.asdict(item)
+            for item in [*stack.evidence, *_redirect_evidence(entry), *ulwazi.evidence]
         ],
     }
+
+
+def _reference(entry: Entry) -> dict[str, str]:
+    project = entry.project
+    return {"slug": project.slug, "name": project.name, "docs_url": project.docs_url}
+
+
+def _since(entry: Entry, previous: dict[str, Any], today: dt.date) -> str | None:
+    """When the project started to use Ulwazi, as far as the history tells.
+
+    A project seen for the first time (a newly confirmed proxied one) keeps
+    the date of a project folded into it: the switch of address is not an
+    adoption.
+    """
+    before = previous.get(entry.project.slug, {}).get("ulwazi", {})
+    if before:
+        return before.get("since") or (
+            today.isoformat() if not before.get("uses") else None
+        )
+    return next(
+        (
+            since
+            for item in entry.formerly
+            if (
+                since := previous.get(item.project.slug, {})
+                .get("ulwazi", {})
+                .get("since")
+            )
+        ),
+        None,
+    )
+
+
+def _same_repo(one: Entry, other: Entry) -> bool:
+    return bool(
+        one.info
+        and other.info
+        and (one.info.owner.lower(), one.info.name.lower())
+        == (other.info.owner.lower(), other.info.name.lower())
+    )
+
+
+def _redirect_evidence(entry: Entry) -> list[Evidence]:
+    evidence = []
+    if entry.access == ACCESS_PROXIED:
+        evidence.append(
+            Evidence(
+                "RTD-proxy",
+                "The Read the Docs project is private, but its documentation is "
+                f"public at {entry.project.docs_url}, and the page names this project",
+                entry.project.docs_url,
+            )
+        )
+    for item in sorted(entry.formerly, key=lambda e: e.project.name.lower()):
+        origin = (
+            "built from the same repository"
+            if _same_repo(entry, item)
+            else f"built from {_label(item) or 'another repository'}"
+        )
+        evidence.append(
+            Evidence(
+                "Formerly",
+                f"{item.project.name} ({item.project.slug}) redirects here and is "
+                f"counted as this project ({origin})",
+                item.project.docs_url,
+            )
+        )
+    target = entry.merged_into
+    if target is not None:
+        path = entry.live.served_path if entry.live else None
+        evidence.append(
+            Evidence(
+                "Merged",
+                f"The documentation URL now serves {path or 'a page'} of "
+                f"{target.project.name} ({target.project.slug}), which is counted "
+                "instead",
+                entry.live.final_url if entry.live else target.project.docs_url,
+            )
+        )
+    return evidence
 
 
 def _label(entry: Entry) -> str | None:
@@ -250,6 +540,42 @@ def _without(data: dict[str, Any], *keys: str) -> dict[str, Any]:
     return {key: value for key, value in data.items() if key not in keys}
 
 
+def _private_entries(
+    candidates: list[RtdProject], public: list[Entry], config: Config
+) -> list[Entry]:
+    """Proxy candidates that may be inspected: tracked, on GitHub, not listed."""
+    listed = {entry.project.slug for entry in public}
+    entries = []
+    for entry in prepare_entries(candidates, config):
+        if entry.reason is not None or entry.project.slug in listed:
+            continue
+        if not is_safe_repo(entry.owner, entry.name):
+            continue
+        entry.private = True
+        entries.append(entry)
+    return entries
+
+
+def _docs_commit_dates(entries: list[Entry], github: GitHub) -> None:
+    located = [
+        (e.info.owner, e.info.name, e.info.head_oid, e.inspection.docs.path)
+        for e in entries
+        if e.info and e.info.head_oid and e.inspection.docs
+    ]
+    if not located:
+        return
+    dates = github.docs_commit_dates(located)
+    for entry in entries:
+        if entry.info and entry.info.head_oid and entry.inspection.docs:
+            key = (
+                entry.info.owner,
+                entry.info.name,
+                entry.info.head_oid,
+                entry.inspection.docs.path,
+            )
+            entry.docs_commit_at = dates.get(key)
+
+
 def process_projects(
     projects: list[RtdProject],
     services: Services,
@@ -257,17 +583,32 @@ def process_projects(
     previous: dict[str, Any],
     today: dt.date,
     live: bool = True,
+    candidates: list[RtdProject] | None = None,
+    discover: bool = True,
 ) -> list[dict[str, Any]]:
-    """Run all detections and return one record per tracked public project."""
+    """Run all detections and return one record per tracked public project.
+
+    ``candidates`` are private RTD projects that may be public through the
+    RTD-proxy. Only those an anonymous visit confirms get a record. With
+    ``discover`` (full runs), the ``conf.py`` of each candidate's repository is
+    a source of addresses too; otherwise only redirects of the listed projects
+    are followed.
+    """
     config = services.config
     entries = prepare_entries(projects, config)
+    checks = live and config.live_site_checks
+    private = (
+        _private_entries(candidates or [], entries, config)
+        if checks and config.include_proxied
+        else []
+    )
 
-    candidates = [e for e in entries if e.reason is None]
+    tracked = [e for e in entries if e.reason is None]
     infos = services.github.repo_infos(
-        [(e.owner, e.name) for e in candidates if e.owner and e.name]
+        [(e.owner, e.name) for e in [*tracked, *private] if e.owner and e.name]
     )
     dropped = 0
-    for entry in candidates:
+    for entry in tracked:
         info = infos.get((entry.owner or "", entry.name or ""))
         if info is None:
             entry.reason = "dropped"
@@ -277,47 +618,56 @@ def process_projects(
             if info.archived:
                 entry.reason = "archived"
     LOG.info("%d repositories are not public and are left out", dropped)
+    # A proxy candidate needs a public repository; the others are forgotten.
+    for entry in private:
+        entry.info = infos.get((entry.owner or "", entry.name or ""))
+        if entry.info is not None and entry.info.archived:
+            entry.reason = "archived"
+    private = [e for e in private if e.info is not None]
 
-    inspect_list = [e for e in candidates if e.info and e.reason is None]
-    _parallel(lambda e: _inspect(e, services), inspect_list, WORKERS)
+    inspect_list = [e for e in [*tracked, *private] if e.info and e.reason is None]
+    _parallel(
+        lambda e: _inspect(e, services),
+        inspect_list,
+        WORKERS,
+        "Inspecting repositories",
+    )
 
-    located = [
-        (e.info.owner, e.info.name, e.info.head_oid, e.inspection.docs.path)
-        for e in inspect_list
-        if e.info and e.info.head_oid and e.inspection.docs
-    ]
-    if located:
-        dates = services.github.docs_commit_dates(located)
-        for entry in inspect_list:
-            if entry.info and entry.info.head_oid and entry.inspection.docs:
-                key = (
-                    entry.info.owner,
-                    entry.info.name,
-                    entry.info.head_oid,
-                    entry.inspection.docs.path,
-                )
-                entry.docs_commit_at = dates.get(key)
-
-    if live and config.live_site_checks:
-        checkable = [
-            e
-            for e in entries
-            if e.reason not in ("opted_out", "not_included", "dropped")
-        ]
+    if checks:
+        checkable = [e for e in entries if e.reason not in (*NOT_TRACKED, "dropped")]
         results = _parallel(
-            lambda e: check_live(e.project.docs_url), checkable, LIVE_WORKERS
+            lambda e: check_live(e.project.docs_url),
+            checkable,
+            LIVE_WORKERS,
+            "Checking live sites",
         )
         for entry, result in zip(checkable, results, strict=True):
             entry.live = result
+        if private:
+            promoted = promote_proxied(private, entries, config, discover=discover)
+            _fetch_builds(promoted, services.rtd)
+            entries.extend(promoted)
+        folded, merged, broken = resolve_redirects(entries, config)
+        LOG.info(
+            "Redirects: %d projects counted as the project they redirect to, "
+            "%d merged into a part of another project, %d broken",
+            folded,
+            merged,
+            broken,
+        )
+    _docs_commit_dates(
+        [e for e in entries if e.reason is None and e.folded_into is None],
+        services.github,
+    )
 
     return [
         _record(entry, services, previous, today)
         for entry in entries
-        if entry.reason != "dropped"
+        if entry.reason != "dropped" and entry.folded_into is None
     ]
 
 
-def run(
+def run(  # noqa: PLR0913
     *,
     config: Config,
     data_dir: Path,
@@ -327,8 +677,15 @@ def run(
     limit: int | None = None,
     live: bool = True,
     today: dt.date | None = None,
+    private_file: Path | None = None,
+    rtd: RtdClient | None = None,
 ) -> dict[str, Any]:
-    """Process ``rtd-projects.json`` and write ``adoption.json`` and the history."""
+    """Process ``rtd-projects.json`` and write ``adoption.json`` and the history.
+
+    ``private_file`` lists the private projects that may be public through
+    the RTD-proxy (written by ``detect``; local only). ``rtd`` reads the build
+    dates of the confirmed ones.
+    """
     today = today or dt.datetime.now(dt.UTC).date()
     _, projects = read_rtd_projects(data_dir / "rtd-projects.json")
     if only:
@@ -337,6 +694,14 @@ def run(
         projects = projects[:limit]
     if not projects:
         raise DataError("No projects to process")
+    candidates: list[RtdProject] = []
+    if private_file is not None and private_file.is_file():
+        _, candidates = read_rtd_projects(private_file)
+    elif config.include_proxied:
+        LOG.info(
+            "No list of private projects (run 'detect' with RTD_TOKEN): "
+            "projects published through the RTD-proxy are not included"
+        )
 
     cache = Cache(cache_dir)
     github = GitHub(github_token, cache)
@@ -346,15 +711,22 @@ def run(
         catalogue = Catalogue.load(cache, config.ulwazi_package)
     except (FetchError, KeyError, ValueError) as error:
         LOG.warning("Ulwazi release fingerprints unavailable: %s", error)
-    services = Services(config, github, upstream, catalogue, upstream.latest())
+    services = Services(config, github, upstream, catalogue, upstream.latest(), rtd)
 
     previous_path = data_dir / ADOPTION_FILE
     previous: dict[str, Any] = {}
     if previous_path.is_file():
         previous = {p["slug"]: p for p in read_json(previous_path).get("projects", [])}
 
+    partial = bool(only or limit)
     records = process_projects(
-        projects, services, previous=previous, today=today, live=live
+        projects,
+        services,
+        previous=previous,
+        today=today,
+        live=live,
+        candidates=candidates,
+        discover=not partial,
     )
     latest_ulwazi = (
         catalogue.releases[-1].version if catalogue and catalogue.releases else None
@@ -377,7 +749,6 @@ def run(
         r for r in records if r["scope"]["reason"] not in ("opted_out", "not_included")
     ]
     ratio = summary["errors"] / len(attempted) if attempted else 0.0
-    partial = bool(only or limit)
     if ratio > config.max_error_ratio:
         write_json(data_dir / REJECTED_FILE, payload)
         raise PublishRefusedError(

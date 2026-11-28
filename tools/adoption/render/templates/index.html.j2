@@ -152,7 +152,8 @@
               data-built="{{ row.built.epoch }}" data-search="{{ row.search }}">
             <td class="adopt-cell" data-label="Project">
               <a class="adopt-name" href="{{ row.docs_url }}">{{ row.name }}</a>
-              <span class="adopt-sub">{{ row.slug }}</span>
+              <span class="adopt-sub">{{ row.slug }}{% if row.proxied %}<span class="adopt-tag adopt-tag--info" title="{{ row.proxy_title }}">RTD-proxy</span>{% endif %}</span>
+              {% if row.formerly %}<span class="adopt-sub adopt-formerly">formerly {% for item in row.formerly %}<a href="{{ item.docs_url }}" title="{{ item.slug }}">{{ item.name }}</a>{% if not loop.last %}, {% endif %}{% endfor %}</span>{% endif %}
               {% if row.out %}<span class="adopt-reason">{{ row.reason }}</span>{% endif %}
             </td>
             <td class="adopt-cell" data-label="Repository">

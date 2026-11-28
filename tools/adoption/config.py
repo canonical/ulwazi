@@ -7,9 +7,11 @@ from dataclasses import dataclass, field
 from fnmatch import fnmatchcase
 from pathlib import Path
 from typing import Any
+from urllib.parse import urlparse
 
 DEFAULT_CONFIG = Path(__file__).with_name("config.toml")
 MODES = ("auto", "manual")
+DEFAULT_PROXY_DOMAINS = ("documentation.ubuntu.com", "ubuntu.com", "canonical.com")
 
 
 class ConfigError(Exception):
@@ -58,7 +60,19 @@ class Config:
     max_error_ratio: float = 0.2
     correct_known_version_issues: bool = True
     live_site_checks: bool = True
+    include_proxied: bool = True
+    proxy_domains: tuple[str, ...] = DEFAULT_PROXY_DOMAINS
     path: Path = field(default=DEFAULT_CONFIG)
+
+    def is_proxy_url(self, url: str | None) -> bool:
+        """Return True for an https URL on an RTD-proxy domain (or a subdomain)."""
+        if not url or not url.startswith("https://"):
+            return False
+        host = (urlparse(url).hostname or "").lower()
+        return any(
+            host == domain or host.endswith(f".{domain}")
+            for domain in self.proxy_domains
+        )
 
     def exclusion(self, slug: str, repo: str | None) -> Rule | None:
         """Return the first opt-out rule that matches the project."""
@@ -112,6 +126,11 @@ def load_config(path: Path | None = None) -> Config:
     mode = tracking.get("mode", "auto")
     if mode not in MODES:
         raise ConfigError(f"tracking.mode must be one of {MODES}, not {mode!r}")
+    domains = detection.get("proxy_domains", list(DEFAULT_PROXY_DOMAINS))
+    if not isinstance(domains, list) or not all(
+        isinstance(d, str) and d.strip() for d in domains
+    ):
+        raise ConfigError("detection.proxy_domains must be a list of host names")
 
     overrides: list[Override] = []
     for index, item in enumerate(raw.get("override", []), start=1):
@@ -144,6 +163,8 @@ def load_config(path: Path | None = None) -> Config:
             detection.get("correct_known_version_issues", True)
         ),
         live_site_checks=bool(detection.get("live_site_checks", True)),
+        include_proxied=bool(detection.get("include_proxied", True)),
+        proxy_domains=tuple(d.strip().lower().rstrip(".") for d in domains),
         path=path,
     )
     if config.mode == "manual" and not config.include:

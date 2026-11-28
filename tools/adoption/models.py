@@ -30,6 +30,7 @@ class RtdProject:
     readthedocs_yaml_path: str | None = None
     language: str | None = None
     subproject_of: str | None = None
+    default_version: str | None = None
     last_build_at: str | None = None
     last_build_commit: str | None = None
 

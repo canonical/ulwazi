@@ -18,6 +18,7 @@ from tools.adoption.detect.normalize import (
 )
 from tools.adoption.http import RateLimiter, request
 from tools.adoption.models import RtdProject
+from tools.adoption.progress import Progress
 
 LOG = logging.getLogger("adoption")
 
@@ -146,37 +147,55 @@ def detect_from_api(
     include_builds: bool = True,
     assume_public: bool = False,
     limit: int | None = None,
+    private_candidates: list[RtdProject] | None = None,
 ) -> list[RtdProject]:
-    """List public projects. Private projects are dropped and never named."""
+    """List public projects. Private projects are dropped and never named.
+
+    When ``private_candidates`` is a list, private projects built from a GitHub
+    repository are added to it: their documentation may still be public
+    through the RTD-proxy (see ``process/proxied.py``). The caller must keep
+    that list out of every published file.
+    """
     projects: dict[str, RtdProject] = {}
     private = translations = public_docs = 0
-    for listed in client.list_projects(organization):
-        if is_translation(listed):
-            translations += 1
-            continue
-        item = listed
-        if "privacy_level" not in item and "readthedocs_yaml_path" not in item:
-            item = {
-                **item,
-                **client.detail(str(item.get("slug")), item.get("modified")),
-            }
-        if not is_public(item, base_url=client.base_url, assume_public=assume_public):
-            if not docs_are_public(client, item):
-                private += 1
+    everything = list(client.list_projects(organization))
+    # Every request waits for the rate limit (about one a second), and each
+    # project needs one or two of them, so this phase is the slow one.
+    with Progress("Reading Read the Docs projects", len(everything)) as bar:
+        for position, listed in enumerate(everything):
+            bar.update(position)
+            if is_translation(listed):
+                translations += 1
                 continue
-            public_docs += 1
-        project = project_from_record(item, base_url=client.base_url)
-        if project is None:
-            continue
-        if include_builds:
-            build = client.last_successful_build(
-                project.slug, pick(item, "default_version")
-            )
-            if build:
-                project.last_build_at, project.last_build_commit = build
-        projects[project.slug] = project
-        if limit and len(projects) >= limit:
-            break
+            item = listed
+            if "privacy_level" not in item and "readthedocs_yaml_path" not in item:
+                item = {
+                    **item,
+                    **client.detail(str(item.get("slug")), item.get("modified")),
+                }
+            if not is_public(
+                item, base_url=client.base_url, assume_public=assume_public
+            ):
+                if not docs_are_public(client, item):
+                    private += 1
+                    if private_candidates is not None:
+                        candidate = project_from_record(item, base_url=client.base_url)
+                        if candidate and candidate.repo_host == "github.com":
+                            private_candidates.append(candidate)
+                    continue
+                public_docs += 1
+            project = project_from_record(item, base_url=client.base_url)
+            if project is None:
+                continue
+            if include_builds:
+                build = client.last_successful_build(
+                    project.slug, pick(item, "default_version")
+                )
+                if build:
+                    project.last_build_at, project.last_build_commit = build
+            projects[project.slug] = project
+            if limit and len(projects) >= limit:
+                break
     LOG.info(
         "Detected %d public projects (%d private projects with public docs "
         "included, %d translations folded, %d non-public skipped)",

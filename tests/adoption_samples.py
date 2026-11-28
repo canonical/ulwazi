@@ -80,7 +80,9 @@ def project(
             else None,
             "archived": archived,
         },
-        "scope": {"reason": reason, "note": None},
+        "access": "public",
+        "formerly": [],
+        "scope": {"reason": reason, "note": None, "merged_into": None},
         "sphinx_stack": {
             "detected": detected,
             "kind": kind if detected else "none",
@@ -189,6 +191,42 @@ def sample_projects() -> list[dict[str, Any]]:
         ),
     ]
     projects[2]["evidence"].append(corrected_evidence)
+    # A private RTD project published through the RTD-proxy; an older public
+    # project redirects to it and is counted as it (no row of its own).
+    proxied = next(p for p in projects if p["slug"] == "snapcraft")
+    proxied["access"] = "proxied"
+    proxied["docs_url"] = "https://ubuntu.com/docs/snapcraft/9/"
+    proxied["formerly"] = [
+        {
+            "slug": "snapcraft-old",
+            "name": "Snapcraft Old",
+            "docs_url": "https://snapcraft-old.readthedocs-hosted.com/",
+        }
+    ]
+    proxied["evidence"].append(
+        {
+            "label": "Formerly",
+            "text": "Snapcraft Old (snapcraft-old) redirects here and is counted as "
+            "this project (built from the same repository)",
+            "url": "https://snapcraft-old.readthedocs-hosted.com/",
+        }
+    )
+    # A project whose address now serves a part of another listed project.
+    merged = project("boards-docs", stack="2.0", reason="merged")
+    merged["scope"]["merged_into"] = {
+        "slug": "microcloud",
+        "name": "Microcloud",
+        "docs_url": "https://documentation.ubuntu.com/microcloud/",
+    }
+    merged["evidence"].append(
+        {
+            "label": "Merged",
+            "text": "The documentation URL now serves /boards/ of Microcloud "
+            "(microcloud), which is counted instead",
+            "url": "https://documentation.ubuntu.com/microcloud/boards/",
+        }
+    )
+    projects.append(merged)
     # A long tail of ordinary projects so the table is longer than a screen.
     for index in range(1, 31):
         version = ("3.0", "2.0", "2.0", "1.6", "3.0")[index % 5]

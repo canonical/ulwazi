@@ -13,13 +13,19 @@ from pathlib import Path
 
 from tools.adoption.cache import Cache
 from tools.adoption.config import Config, ConfigError, load_config
-from tools.adoption.detect import RTD_PROJECTS_FILE, write_rtd_projects
+from tools.adoption.detect import (
+    PRIVATE_CANDIDATES_FILE,
+    RTD_PROJECTS_FILE,
+    write_private_candidates,
+    write_rtd_projects,
+)
 from tools.adoption.detect.rtd_api import RtdClient, RtdError, detect_from_api
 from tools.adoption.detect.rtd_file import detect_from_file
 from tools.adoption.http import FetchError
-from tools.adoption.models import DataError
+from tools.adoption.models import DataError, RtdProject
 from tools.adoption.process import pipeline
 from tools.adoption.process.github import GitHubError, find_token
+from tools.adoption.progress import configure_logging
 from tools.adoption.render import RenderError, render_site
 
 HERE = Path(__file__).parent
@@ -38,6 +44,13 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--data-dir", type=Path, default=HERE / "data")
     parser.add_argument("--cache-dir", type=Path, default=HERE / ".cache")
     parser.add_argument("--build-dir", type=Path, default=HERE / "_build")
+    parser.add_argument(
+        "--private-dir",
+        type=Path,
+        default=HERE / ".private",
+        help="local-only folder for private projects that may be public through "
+        "the RTD-proxy (never put it inside --data-dir or --cache-dir)",
+    )
     parser.add_argument("-v", "--verbose", action="store_true")
     commands = parser.add_subparsers(dest="command", required=True)
 
@@ -105,21 +118,47 @@ def _detect(args: argparse.Namespace, config: Config) -> None:
                 "Set RTD_TOKEN to a Read the Docs API token, or use --file with an export"
             )
         client = RtdClient(config.rtd_base_url, token, Cache(args.cache_dir))
+        candidates: list[RtdProject] = []
         projects = detect_from_api(
             client,
             config.rtd_organization,
             include_builds=not args.no_builds,
             assume_public=args.assume_public,
             limit=args.limit,
+            private_candidates=candidates if config.include_proxied else None,
         )
         source = "api"
+        if config.include_proxied:
+            _check_private_dir(args)
+            write_private_candidates(
+                args.private_dir / PRIVATE_CANDIDATES_FILE, candidates
+            )
+            LOG.info(
+                "Kept %d private projects to check on the RTD-proxy", len(candidates)
+            )
     if not projects:
         raise DataError("No public projects were found")
     write_rtd_projects(output, projects, source=source)
     LOG.info("Wrote %s (%d projects)", output, len(projects))
 
 
+def _check_private_dir(args: argparse.Namespace) -> None:
+    """Refuse a private folder inside the published data or the shared cache."""
+    private = args.private_dir.resolve()
+    for name, folder in (
+        ("--data-dir", args.data_dir),
+        ("--cache-dir", args.cache_dir),
+    ):
+        if private.is_relative_to(folder.resolve()):
+            raise DataError(f"--private-dir must not be inside {name} ({folder})")
+
+
 def _process(args: argparse.Namespace, config: Config) -> None:
+    token = os.environ.get("RTD_TOKEN")
+    rtd = (
+        RtdClient(config.rtd_base_url, token, Cache(args.cache_dir)) if token else None
+    )
+    _check_private_dir(args)
     pipeline.run(
         config=config,
         data_dir=args.data_dir,
@@ -128,6 +167,8 @@ def _process(args: argparse.Namespace, config: Config) -> None:
         only=args.only,
         limit=getattr(args, "limit", None),
         live=not args.no_live,
+        private_file=args.private_dir / PRIVATE_CANDIDATES_FILE,
+        rtd=rtd,
     )
 
 
@@ -157,11 +198,7 @@ def _serve(args: argparse.Namespace) -> None:
 def main(argv: Sequence[str] | None = None) -> int:
     """Run the tool and return the process exit code."""
     args = build_parser().parse_args(argv)
-    logging.basicConfig(
-        level=logging.DEBUG if args.verbose else logging.INFO,
-        format="%(levelname)s %(message)s",
-        stream=sys.stderr,
-    )
+    configure_logging(verbose=args.verbose)
     try:
         if args.command == "serve":
             _serve(args)

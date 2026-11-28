@@ -105,7 +105,9 @@ def request(
                 )
         except urllib.error.HTTPError as error:
             body = error.read(max_bytes)
-            response = Response(error.code, body, url, dict(error.headers.items()))
+            # After redirects, the error belongs to the last URL requested.
+            final = error.geturl() or url
+            response = Response(error.code, body, final, dict(error.headers.items()))
             if error.code not in RETRY_STATUSES:
                 return response
             last_error = f"HTTP {error.code}"

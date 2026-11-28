@@ -20,6 +20,7 @@ DYNAMIC_THEME = "<dynamic>"
 _THEME_FALLBACK = re.compile(
     r"""^\s*html_theme\s*=\s*['"]([\w.-]+)['"]""", re.MULTILINE
 )
+_SITE_URL_NAMES = ("ogp_site_url", "html_baseurl")
 
 
 @dataclass
@@ -28,6 +29,7 @@ class ConfFacts:
 
     theme: str | None = None
     extensions: set[str] = field(default_factory=set)
+    site_url: str | None = None  # where the docs say they are published
 
 
 @dataclass
@@ -36,6 +38,7 @@ class RepoUlwazi:
 
     theme: str | None = None
     extension_enabled: bool = False
+    site_url: str | None = None
     requirement: Req | None = None
     requirement_file: str | None = None
     evidence: list[Evidence] = field(default_factory=list)
@@ -56,8 +59,36 @@ def _strings(node: ast.expr) -> list[str]:
     return []
 
 
-def parse_conf(source: str) -> ConfFacts:
-    """Read ``html_theme`` and ``extensions`` from a ``conf.py`` using ``ast``."""
+def _site_url(node: ast.expr, known: dict[str, str]) -> str | None:
+    """Return an https URL from a string, or an f-string that starts with one.
+
+    ``html_baseurl = f"{ogp_site_url}/{release}/"`` gives ``ogp_site_url``:
+    only the part that does not depend on the build is kept.
+    """
+    text: str | None = None
+    if isinstance(node, ast.Constant) and isinstance(node.value, str):
+        text = node.value
+    elif isinstance(node, ast.JoinedStr) and node.values:
+        first = node.values[0]
+        if isinstance(first, ast.Constant) and isinstance(first.value, str):
+            text = first.value if len(node.values) == 1 else None
+        elif (
+            isinstance(first, ast.FormattedValue)
+            and isinstance(first.value, ast.Name)
+            and first.value.id in known
+        ):
+            text = known[first.value.id]
+    if text and text.startswith("https://") and "{" not in text:
+        return text
+    return None
+
+
+def parse_conf(source: str) -> ConfFacts:  # noqa: PLR0912
+    """Read ``html_theme``, ``extensions`` and the site URL from ``conf.py``.
+
+    The site URL is ``ogp_site_url`` or, failing that, ``html_baseurl``, when
+    it can be read without running the file.
+    """
     facts = ConfFacts()
     try:
         tree = ast.parse(source)
@@ -68,12 +99,16 @@ def parse_conf(source: str) -> ConfFacts:
             {PACKAGE} if re.search(r"""['"]ulwazi['"]""", source) else set()
         )
         return facts
+    urls: dict[str, str] = {}
     for node in tree.body:
         if isinstance(node, ast.Assign):
             for target in node.targets:
                 if not isinstance(target, ast.Name):
                     continue
-                if target.id == "html_theme":
+                if target.id in _SITE_URL_NAMES:
+                    if url := _site_url(node.value, urls):
+                        urls[target.id] = url
+                elif target.id == "html_theme":
                     value = node.value
                     facts.theme = (
                         value.value
@@ -102,6 +137,7 @@ def parse_conf(source: str) -> ConfFacts:
                     argument.value, str
                 ):
                     facts.extensions.add(argument.value)
+    facts.site_url = next((urls[n] for n in _SITE_URL_NAMES if n in urls), None)
     return facts
 
 
@@ -129,8 +165,10 @@ def analyse_repo(
             continue
         facts = parse_conf(source)
         if facts.theme is None and name == "custom_conf.py":
+            result.site_url = result.site_url or facts.site_url
             continue
         result.theme = facts.theme
+        result.site_url = facts.site_url or result.site_url
         result.extension_enabled = PACKAGE in facts.extensions
         if facts.theme:
             result.evidence.append(

@@ -14,8 +14,13 @@ REASON_LABELS = {
     "unsupported_host": "Unsupported host",
     "archived": "Archived",
     "not_sphinx_stack": "Not Sphinx Stack",
+    "merged": "Merged",
     "error": "Error",
 }
+PROXY_TITLE = (
+    "The Read the Docs project is private; its documentation is public on a "
+    "Canonical domain through the RTD-proxy."
+)
 NONE_STACK = "none"
 DAYS_PER_MONTH = 30
 DAYS_PER_YEAR = 365
@@ -124,6 +129,16 @@ def _ulwazi_cell(project: dict[str, Any]) -> dict[str, Any]:
     )
 
 
+def _reason_text(project: dict[str, Any]) -> str | None:
+    scope = project["scope"]
+    reason, target = scope["reason"], scope.get("merged_into")
+    if not reason:
+        return None
+    if reason == "merged" and target:
+        return f"Merged into {target['name']}"
+    return REASON_LABELS.get(reason, reason)
+
+
 def _row(project: dict[str, Any], now: dt.datetime) -> dict[str, Any]:
     reason = project["scope"]["reason"]
     activity = project["activity"]
@@ -132,13 +147,17 @@ def _row(project: dict[str, Any], now: dt.datetime) -> dict[str, Any]:
     repo = project["repo"]
     stack, ulwazi = _stack_cell(project), _ulwazi_cell(project)
     out = reason is not None
+    formerly = project.get("formerly") or []
     return {
         "slug": project["slug"],
         "name": project["name"],
         "docs_url": project["docs_url"],
         "repo": repo,
         "out": out,
-        "reason": REASON_LABELS.get(reason, reason) if reason else None,
+        "proxied": project.get("access") == "proxied",
+        "proxy_title": PROXY_TITLE,
+        "formerly": formerly,
+        "reason": _reason_text(project),
         "error": project["scope"]["note"] if reason == "error" else None,
         "stack": stack,
         "ulwazi": ulwazi,
@@ -155,7 +174,16 @@ def _row(project: dict[str, Any], now: dt.datetime) -> dict[str, Any]:
         "manual": project["manual"],
         "latest": bool(project["sphinx_stack"]["is_latest"]),
         "search": " ".join(
-            filter(None, [project["name"], project["slug"], repo["label"]])
+            filter(
+                None,
+                [
+                    project["name"],
+                    project["slug"],
+                    repo["label"],
+                    *(item["name"] for item in formerly),
+                    *(item["slug"] for item in formerly),
+                ],
+            )
         ).lower(),
     }
 
@@ -178,7 +206,8 @@ def _tiles(summary: dict[str, Any]) -> list[dict[str, Any]]:
             "label": "RTD projects",
             "value": summary["total"],
             "delta": _delta_text(deltas.get("total")),
-            "hint": "All public Read the Docs projects",
+            "hint": "Public Read the Docs projects, including those published through "
+            "the RTD-proxy; a project that redirects to another one counts once",
         },
         {
             "preset": "stack",
@@ -201,7 +230,7 @@ def _tiles(summary: dict[str, Any]) -> list[dict[str, Any]]:
             "label": "Out of scope",
             "value": summary["out_of_scope"],
             "delta": _delta_text(deltas.get("out_of_scope")),
-            "hint": "Not Sphinx Stack, archived, opted out or unsupported",
+            "hint": "Not Sphinx Stack, archived, merged, opted out or unsupported",
         },
     ]
 
@@ -293,6 +322,9 @@ def build_view(
             "scope": REASON_LABELS.get(p["scope"]["reason"], "In scope")
             if p["scope"]["reason"]
             else "In scope",
+            "access": p.get("access") or "public",
+            "formerly": " ".join(item["slug"] for item in p.get("formerly") or []),
+            "merged_into": (p["scope"].get("merged_into") or {}).get("slug", ""),
             "sphinx_stack": p["sphinx_stack"]["version"] or "N/A",
             "sphinx_stack_declared": p["sphinx_stack"]["declared"] or "",
             "sphinx_stack_corrected": "yes" if p["sphinx_stack"]["corrected"] else "",

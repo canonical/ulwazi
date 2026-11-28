@@ -102,7 +102,12 @@ def project_from_record(record: dict[str, Any], *, base_url: str) -> RtdProject 
         readthedocs_yaml_path=pick(record, "readthedocs_yaml_path"),
         language=str(language) if language else None,
         subproject_of=_slug_of(pick(record, "subproject_of")),
+        default_version=_text(pick(record, "default_version")),
     )
+
+
+def _text(value: Any) -> str | None:  # noqa: ANN401
+    return str(value) if value not in (None, "") else None
 
 
 def _slug_of(value: Any) -> str | None:  # noqa: ANN401

@@ -23,6 +23,13 @@ GRAPHQL_BATCH = 40
 TAG_CACHE_SECONDS = 24 * 3600
 _FULL_OID = re.compile(r"^[0-9a-f]{40}$")
 _SAFE_NAME = re.compile(r"^[\w.-]+$")
+
+
+def is_safe_repo(owner: str | None, name: str | None) -> bool:
+    """Return True when ``owner/name`` can be queried (GraphQL rejects others)."""
+    return bool(owner and name and _SAFE_NAME.match(owner) and _SAFE_NAME.match(name))
+
+
 # Errors GitHub reports for repositories we may not see; treated as "not public".
 _HIDDEN_ERROR_TYPES = frozenset({"NOT_FOUND", "FORBIDDEN"})
 

@@ -7,8 +7,11 @@ the Read the Docs data comes from small fixtures.
 # Tests dereference results that would fail the test anyway if they were None.
 # pyright: reportOptionalMemberAccess=false, reportOptionalIterable=false
 
+import dataclasses
 import datetime as dt
+import io
 import json
+import os
 import zlib
 from pathlib import Path
 from typing import Any
@@ -25,12 +28,18 @@ from tools.adoption.models import DataError, RtdProject, write_json
 from tools.adoption.process import pipeline
 from tools.adoption.process.corrections import KNOWN_ISSUES, correct_version
 from tools.adoption.process.github import GitHub, RepoFiles, RepoInfo
-from tools.adoption.process.live_site import LiveResult, parse_page
+from tools.adoption.process.live_site import (
+    LiveResult,
+    parse_page,
+    rtd_meta,
+    served_by,
+)
 from tools.adoption.process.locate import (
     locate_docs,
     python_requirements,
     sphinx_configuration,
 )
+from tools.adoption.process.proxied import confirms, root_url
 from tools.adoption.process.requirements import (
     parse_pyproject,
     parse_requirements_txt,
@@ -45,6 +54,7 @@ from tools.adoption.process.ulwazi_releases import (
 )
 from tools.adoption.process.ulwazi_repo import RepoUlwazi, analyse_repo, parse_conf
 from tools.adoption.process.upstream import Upstream, git_blob_sha
+from tools.adoption.progress import Progress, configure_logging, format_duration
 
 OID = "a" * 40
 PRIVATE_NAME = "secret-private-project"
@@ -148,6 +158,23 @@ def test_shipped_config_is_valid():
     config = load_config()
     assert config.mode == "auto"
     assert config.rtd_organization
+    assert config.include_proxied
+    assert "ubuntu.com" in config.proxy_domains
+
+
+def test_proxy_domains(tmp_path):
+    config = load_config(
+        write_config(tmp_path, '[detection]\nproxy_domains = ["Ubuntu.com."]\n')
+    )
+    assert config.proxy_domains == ("ubuntu.com",)
+    assert config.is_proxy_url("https://ubuntu.com/docs/snapcraft/9/")
+    assert config.is_proxy_url("https://documentation.ubuntu.com/x/")  # subdomain
+    assert not config.is_proxy_url("https://notubuntu.com/docs/")
+    assert not config.is_proxy_url("http://ubuntu.com/docs/")
+    assert not config.is_proxy_url("https://ubuntu.com.evil.example/")
+    assert not config.is_proxy_url(None)
+    with pytest.raises(ConfigError, match="proxy_domains"):
+        load_config(write_config(tmp_path, '[detection]\nproxy_domains = "x"\n'))
 
 
 def test_exclusion_needs_a_reason(tmp_path):
@@ -299,10 +326,17 @@ def test_privacy_rules():
                 raise RtdError("HTTP 500")
             return "public" if slug == "open-docs" else "private"
 
-    kept = detect_from_api(FakeRtd(), "canonical", include_builds=False)
+    candidates: list[RtdProject] = []
+    kept = detect_from_api(
+        FakeRtd(), "canonical", include_builds=False, private_candidates=candidates
+    )
     assert [p.slug for p in kept] == ["public-one", "open-docs"]
     assert kept[1].repo_url == "https://github.com/canonical/open-docs"
+    assert kept[1].default_version == "main"
     assert PRIVATE_NAME not in json.dumps([vars(p) for p in kept])
+    # Private projects with a GitHub repository may be public on the RTD-proxy:
+    # they are handed over separately, for a local-only file.
+    assert [p.slug for p in candidates] == [PRIVATE_NAME, "broken", "no-version"]
 
 
 def test_file_import_drops_private_and_translations(tmp_path):
@@ -573,6 +607,24 @@ def test_parse_conf_reads_theme_and_extensions():
     assert parse_conf("html_theme = 'furo'\nthis is not python(\n").theme == "furo"
 
 
+def test_parse_conf_reads_the_published_address():
+    snapcraft = (  # trimmed from canonical/snapcraft docs/conf.py
+        'ogp_site_url = "https://ubuntu.com/docs/snapcraft"\n'
+        'html_baseurl = f"{ogp_site_url}/{release}/"\n'
+    )
+    assert parse_conf(snapcraft).site_url == "https://ubuntu.com/docs/snapcraft"
+    baseurl = 'ogp_site_url = os.environ["X"]\nhtml_baseurl = "https://u.com/d/"\n'
+    assert parse_conf(baseurl).site_url == "https://u.com/d/"
+    for source in (
+        'html_baseurl = os.environ.get("READTHEDOCS_CANONICAL_URL", "/")\n',
+        'ogp_site_url = "http://insecure.example/"\n',
+        'html_baseurl = f"{unknown}/docs/"\n',
+        'ogp_site_url = "https://x.example/{placeholder}"\n',
+        "",
+    ):
+        assert parse_conf(source).site_url is None, source
+
+
 def test_repo_analysis_reads_conf_and_requirements():
     files, _ = make_files(
         {
@@ -667,6 +719,46 @@ def test_parse_live_page():
         {"furo.css": "12345678"},
     )
     assert parse_page("<html></html>") == (False, {})
+
+
+def test_live_page_names_the_serving_project():
+    tag = '<meta name="readthedocs-project-slug" content="canonical-sphinx-stack" />'
+    assert served_by(f"<head>{tag}</head>") == "canonical-sphinx-stack"
+    reordered = "<meta content='other' NAME='readthedocs-project-slug'>"
+    assert served_by(reordered) == "other"
+    # The meta tag wins; the final response's header is the fallback.
+    assert served_by(tag, {"X-RTD-Project": "from-header"}) == "canonical-sphinx-stack"
+    assert served_by("<html></html>", {"x-rtd-project": "from-header"}) == (
+        "from-header"
+    )
+    assert served_by("<html></html>", {"x-rtd-project": " "}) is None
+    assert served_by('<meta name="readthedocs-version-slug" content="latest">') is None
+
+
+def test_live_page_tells_where_it_was_served():
+    # Trimmed from https://ubuntu.com/hardware/docs/boards/ (2026-11-28).
+    html = (
+        '<meta name="readthedocs-project-slug" content="hw-support" />'
+        '<meta name="readthedocs-resolver-filename" content="/boards/" />'
+        '<meta name="readthedocs-http-status" content="200" />'
+    )
+    assert rtd_meta(html) == {
+        "project-slug": "hw-support",
+        "resolver-filename": "/boards/",
+        "http-status": "200",
+    }
+    boards = proxy_page("hw-support", "https://ubuntu.com/hardware/docs/boards/?x=1")
+    boards.served_path = "/boards/"
+    assert not boards.at_root
+    assert root_url(boards) == "https://ubuntu.com/hardware/docs/"
+    home = proxy_page("snap-proxy", "https://ubuntu.com/docs/snap/9/")
+    assert home.at_root
+    assert root_url(home) == "https://ubuntu.com/docs/snap/9/"
+    odd = proxy_page("x", "https://ubuntu.com/a/")
+    odd.served_path = "/elsewhere/"
+    assert root_url(odd) is None
+    missing = LiveResult(checked=True, status=200, served_status=404)
+    assert missing.not_found
 
 
 def live(
@@ -789,6 +881,68 @@ def test_summary_counts():
     }
     assert summary["sphinx_stack_versions"] == {"3.0": 2, "2.0": 2}
     assert summary["errors"] == 1
+
+
+class FakeTerminal(io.StringIO):
+    def __init__(self, *, tty: bool) -> None:
+        super().__init__()
+        self._tty = tty
+
+    def isatty(self) -> bool:
+        return self._tty
+
+
+def test_progress_bar_on_a_terminal_and_in_logs(caplog, monkeypatch):
+    monkeypatch.setenv("TERM", "xterm")
+    monkeypatch.setattr(
+        "shutil.get_terminal_size", lambda _=None: os.terminal_size((80, 24))
+    )
+    now = [100.0]
+    screen = FakeTerminal(tty=True)
+    with Progress("Inspecting", 4, stream=screen, clock=lambda: now[0]) as bar:
+        now[0] += 1
+        bar.advance()
+        assert bar.line() == "Inspecting [#####...............]  25% (1/4)"
+        now[0] += 9
+        bar.update(99)  # never beyond the total
+        assert bar.done == 4
+    # One line in place, kept when the phase ends, with the time it took.
+    assert screen.getvalue().count("\n") == 1
+    assert screen.getvalue().endswith(
+        "Inspecting [####################] 100% (4/4)  10s\n"
+    )
+    assert "\r" in screen.getvalue()
+
+    # A failure only removes the bar.
+    failed = FakeTerminal(tty=True)
+    with pytest.raises(RuntimeError), Progress("x", 2, stream=failed):
+        raise RuntimeError
+    assert failed.getvalue().endswith("\r\x1b[K")
+
+    # Not a terminal: no escape codes, a log line every 25% and one at the end.
+    pipe = FakeTerminal(tty=False)
+    with caplog.at_level("INFO", logger="adoption"):
+        with Progress("Checking", 8, stream=pipe) as bar:
+            bar.advance(4)
+            bar.advance(4)
+    assert pipe.getvalue() == ""
+    assert [r.getMessage() for r in caplog.records[:4]] == [
+        "Checking: 8 items",
+        "Checking: 25% (4/8)",
+        "Checking: 50% (4/8)",
+        "Checking: 75% (8/8)",
+    ]
+    assert caplog.records[-1].getMessage().startswith("Checking: done in ")
+    assert (format_duration(41.2), format_duration(125)) == ("41s", "2m 05s")
+
+    # An empty phase is complete, and a narrow terminal drops the bar.
+    empty = Progress("Nothing", 0, stream=pipe).line()
+    assert empty == "Nothing [####################] 100% (0/0)"
+    monkeypatch.setattr(
+        "shutil.get_terminal_size", lambda _=None: os.terminal_size((30, 24))
+    )
+    assert "[" not in Progress("A long label here", 9, stream=pipe).line()
+    configure_logging(verbose=False)  # safe to call again
 
 
 def test_history_replaces_the_same_day_and_computes_deltas(tmp_path):
@@ -962,6 +1116,307 @@ def test_a_repository_error_is_recorded_not_raised(tmp_path):
     )
     assert records[0]["scope"]["reason"] == "error"
     assert "502" in records[0]["scope"]["note"]
+
+
+def served(
+    slug: str | None,
+    *,
+    uses: bool = False,
+    url: str | None = None,
+    path: str | None = "/",
+    status: int = 200,
+) -> LiveResult:
+    """A fetched page, as the live check records it."""
+    assets = {"css/vanilla-main.css": "00000003"} if uses else {}
+    return LiveResult(
+        checked=True,
+        ok=status < 400,
+        status=status,
+        error=None if status < 400 else f"HTTP {status}",
+        final_url=url,
+        served_by=slug,
+        served_path=path,
+        served_status=status if slug else None,
+        uses_ulwazi=uses,
+        assets=assets,
+    )
+
+
+def proxy_page(slug: str, url: str, *, uses: bool = False) -> LiveResult:
+    return served(slug, url=url, uses=uses)
+
+
+def test_resolve_redirects_folds_merges_and_flags(tmp_path):
+    config = load_config(write_config(tmp_path, ""))
+    slugs = [*"abcdexy", "part", "gone", "lost", "own404"]
+    entries = pipeline.prepare_entries([project(slug) for slug in slugs], config)
+    by_slug = {e.project.slug: e for e in entries}
+    pages = {
+        "a": served("b"),  # a -> b -> c: a is counted as c
+        "b": served("c"),
+        "c": served("c"),  # a project serving its own page
+        "d": served("unlisted"),  # private and unconfirmed: never named
+        "e": served(None),  # no meta tag
+        "x": served("y"),  # a loop: trust neither side
+        "y": served("x"),
+        "part": served("c", path="/part/"),  # a part of c
+        # Redirects that end on a missing page, on the proxy and elsewhere.
+        "gone": served("secret-proxy", url="https://ubuntu.com/gone/", status=404),
+        "lost": served(
+            PRIVATE_NAME,
+            url=f"https://{PRIVATE_NAME}.readthedocs-hosted.com/",
+            status=404,
+        ),
+        # Its own address is missing, without a redirect: not a redirect error.
+        "own404": served(
+            "own404", url="https://documentation.ubuntu.com/own404/", status=404
+        ),
+    }
+    for slug, page in pages.items():
+        by_slug[slug].live = page
+
+    assert pipeline.resolve_redirects(entries, config) == (2, 1, 2)
+    folded = {
+        e.project.slug: e.folded_into.project.slug for e in entries if e.folded_into
+    }
+    assert folded == {"a": "c", "b": "c"}
+    assert [f.project.slug for f in by_slug["c"].formerly] == ["a", "b"]
+    assert by_slug["part"].merged_into is by_slug["c"]
+    assert by_slug["part"].folded_into is None
+    assert by_slug["gone"].error == (
+        "The documentation URL redirects to https://ubuntu.com/gone/, "
+        "which returns HTTP 404"
+    )
+    assert by_slug["lost"].error == (
+        "The documentation URL redirects to another site, which returns HTTP 404"
+    )
+    assert by_slug["own404"].error is None
+    for slug in "dexy":
+        entry = by_slug[slug]
+        assert (entry.folded_into, entry.merged_into, entry.error) == (None, None, None)
+
+
+def test_a_redirected_project_is_counted_once(tmp_path, monkeypatch):
+    services = build_services(tmp_path)
+    services.config = dataclasses.replace(services.config, live_site_checks=True)
+    pages = {
+        "adopted": served("adopted", uses=True),
+        "plain": served("adopted", uses=True),  # the retired URL redirects
+        "mkdocs": served("hidden"),  # served by the dropped private project
+    }
+    monkeypatch.setattr(
+        pipeline,
+        "check_live",
+        lambda url: pages[url.rstrip("/").rsplit("/", 1)[-1]],
+    )
+    records = {
+        r["slug"]: r
+        for r in pipeline.process_projects(
+            [
+                project("adopted"),
+                project("plain"),
+                project("mkdocs"),
+                project("hidden", PRIVATE_NAME),
+            ],
+            services,
+            previous={
+                "plain": {"ulwazi": {"uses": True, "since": "2026-10-01"}},
+            },
+            today=TODAY,
+        )
+    }
+    assert "plain" not in records  # counted as the project it redirects to
+    adopted = records["adopted"]
+    assert adopted["formerly"] == [
+        {
+            "slug": "plain",
+            "name": "plain",
+            "docs_url": "https://documentation.ubuntu.com/plain/",
+        }
+    ]
+    formerly = next(e for e in adopted["evidence"] if e["label"] == "Formerly")
+    assert "built from canonical/plain" in formerly["text"]
+    assert adopted["ulwazi"]["state"] == "live"
+    # A switch of address is not an adoption: the old project's date is kept.
+    assert adopted["ulwazi"]["since"] == "2026-10-01"
+    assert (adopted["access"], adopted["scope"]["merged_into"]) == ("public", None)
+    assert records["mkdocs"]["scope"] == {
+        "reason": "not_sphinx_stack",
+        "note": None,
+        "merged_into": None,
+    }
+    assert "hidden" not in json.dumps(records)
+
+    summary = summarize(
+        list(records.values()), latest_stack="3.0", latest_ulwazi=None, today=TODAY
+    )
+    assert (summary["total"], summary["sphinx_stack"], summary["ulwazi"]) == (2, 1, 1)
+    assert (summary["folded"], summary["proxied"]) == (1, 0)
+
+
+def private_project(slug: str, repo: str) -> RtdProject:
+    return dataclasses.replace(
+        project(slug, repo),
+        docs_url=f"https://canonical-{slug}.readthedocs-hosted.com/",
+        default_version="latest",
+    )
+
+
+def proxy_services(tmp_path: Path) -> tuple[pipeline.Services, list[RtdProject]]:
+    """Public projects and private candidates, some published on the proxy."""
+    services = build_services(tmp_path)
+    services.config = dataclasses.replace(services.config, live_site_checks=True)
+    github = services.github
+    assert isinstance(github, FakeGitHub)
+
+    def docs(site: str | None) -> dict[str, str]:
+        conf = 'html_theme = "ulwazi"\n'
+        if site:
+            conf += f'ogp_site_url = "{site}"\nhtml_baseurl = f"{{ogp_site_url}}/"\n'
+        return {"docs/_dev/version": "2.0\n", "docs/conf.py": conf}
+
+    sites = {
+        "snap": None,  # found through the old public project's redirect
+        "core": "https://documentation.ubuntu.com/core",  # found through conf.py
+        "login": "https://ubuntu.com/docs/login",  # an SSO page: no meta tag
+        "elsewhere": "https://elsewhere.example/docs",  # not a proxy domain
+        "wrong": "https://ubuntu.com/docs/wrong",  # serves another project
+        "closed": "https://ubuntu.com/docs/closed",  # private repository
+    }
+    for name, site in sites.items():
+        github.repos[("canonical", name, OID)] = docs(site)
+        github.visible[("canonical", name)] = None if name == "closed" else info(name)
+    candidates = [private_project(f"{name}-proxy", name) for name in sites]
+    return services, candidates
+
+
+def test_proxied_projects_are_confirmed_before_they_are_named(
+    tmp_path, monkeypatch, caplog
+):
+    services, candidates = proxy_services(tmp_path)
+    pages = {
+        "https://documentation.ubuntu.com/snap/": proxy_page(
+            "snap-proxy", "https://ubuntu.com/docs/snap/9/", uses=True
+        ),
+        "https://documentation.ubuntu.com/core": proxy_page(
+            "core-proxy", "https://documentation.ubuntu.com/core/latest/"
+        ),
+        "https://ubuntu.com/docs/login": served(None, url="https://login.ubuntu.com/"),
+        "https://ubuntu.com/docs/wrong": proxy_page(
+            "core-proxy", "https://ubuntu.com/docs/wrong/"
+        ),
+    }
+    fetched: list[str] = []
+
+    def fake_live(url: str) -> LiveResult:
+        fetched.append(url)
+        return pages.get(url) or served(None, url=url, status=404)
+
+    monkeypatch.setattr(pipeline, "check_live", fake_live)
+
+    class FakeRtd:
+        def last_successful_build(self, slug, version):
+            assert version == "latest"
+            return ("2026-11-25T10:00:00Z", "c" * 40) if slug == "snap-proxy" else None
+
+    services.rtd = FakeRtd()  # type: ignore[assignment]
+    caplog.set_level("DEBUG", logger="adoption")
+    records = {
+        r["slug"]: r
+        for r in pipeline.process_projects(
+            [project("snap"), project("plain")],
+            services,
+            previous={},
+            today=TODAY,
+            candidates=candidates,
+        )
+    }
+    assert sorted(records) == ["core-proxy", "plain", "snap-proxy"]
+    snap = records["snap-proxy"]
+    assert (snap["access"], snap["docs_url"]) == (
+        "proxied",
+        "https://ubuntu.com/docs/snap/9/",
+    )
+    assert [item["slug"] for item in snap["formerly"]] == ["snap"]
+    formerly = next(e for e in snap["evidence"] if e["label"] == "Formerly")
+    assert "built from the same repository" in formerly["text"]
+    assert any(e["label"] == "RTD-proxy" for e in snap["evidence"])
+    assert snap["ulwazi"]["state"] == "live"
+    assert snap["scope"]["reason"] is None
+    assert snap["activity"]["last_build_at"] == "2026-11-25T10:00:00Z"
+    assert records["core-proxy"]["docs_url"] == (
+        "https://documentation.ubuntu.com/core/latest/"
+    )
+    assert records["core-proxy"]["formerly"] == []
+
+    # Only proxy addresses are fetched; the redirect's page is not fetched twice.
+    assert "https://elsewhere.example/docs" not in fetched
+    assert "https://ubuntu.com/docs/closed" not in fetched
+    assert fetched.count("https://documentation.ubuntu.com/snap/") == 1
+    # Unconfirmed candidates leave no trace in the records or the log.
+    published = json.dumps(records) + caplog.text
+    for name in ("login", "elsewhere", "wrong", "closed"):
+        assert f"{name}-proxy" not in published
+    assert "2 private projects are public through the RTD-proxy" in caplog.text
+
+    summary = summarize(
+        list(records.values()), latest_stack="3.0", latest_ulwazi=None, today=TODAY
+    )
+    assert (summary["proxied"], summary["folded"]) == (2, 1)
+
+
+def test_partial_runs_only_follow_redirects_to_proxied_projects(tmp_path, monkeypatch):
+    services, candidates = proxy_services(tmp_path)
+    page = proxy_page("snap-proxy", "https://ubuntu.com/docs/snap/9/")
+    monkeypatch.setattr(pipeline, "check_live", lambda url: page)
+    records = pipeline.process_projects(
+        [project("snap")],
+        services,
+        previous={},
+        today=TODAY,
+        candidates=candidates,
+        discover=False,  # conf.py addresses are not followed
+    )
+    assert [r["slug"] for r in records] == ["snap-proxy"]
+    # Without live checks nothing private is ever looked at.
+    services.config = dataclasses.replace(services.config, live_site_checks=False)
+    records = pipeline.process_projects(
+        [project("snap")], services, previous={}, today=TODAY, candidates=candidates
+    )
+    assert [r["slug"] for r in records] == ["snap"]
+
+
+def test_confirmation_rules(tmp_path):
+    config = load_config(write_config(tmp_path, ""))
+    good = proxy_page("p", "https://ubuntu.com/docs/p/")
+    assert confirms(good, "p", config)
+    assert not confirms(good, "other", config)
+    assert not confirms(
+        proxy_page("p", "https://p.readthedocs-hosted.com/"), "p", config
+    )
+    assert not confirms(
+        served("p", url="https://ubuntu.com/x/", status=404), "p", config
+    )
+    soft_404 = proxy_page("p", "https://ubuntu.com/docs/p/")
+    soft_404.served_status = 404
+    assert not confirms(soft_404, "p", config)
+    assert not confirms(None, "p", config)
+
+
+def test_detection_refuses_a_private_folder_inside_published_data(tmp_path):
+    from tools.adoption import cli  # noqa: PLC0415
+
+    data = tmp_path / "data"
+    code = cli.main(
+        [
+            "--data-dir",
+            str(data),
+            "--private-dir",
+            str(data / "private"),
+            "process",
+        ]
+    )
+    assert code == cli.EXIT_FAILURE
 
 
 def test_run_writes_outputs_and_refuses_when_too_many_fail(tmp_path, monkeypatch):

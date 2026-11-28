@@ -24,7 +24,17 @@ ulwazi_package = "ulwazi"
 # (the 3.0 release ships a stale file). See tools/adoption/process/corrections.py.
 correct_known_version_issues = true
 # Fetch each project's live documentation to find the deployed Ulwazi version.
+# It also finds projects whose address redirects to another project's
+# documentation (see "Redirected and proxied projects" in the README).
 live_site_checks = true
+# Count private RTD projects whose documentation is public through the
+# RTD-proxy (needs live_site_checks). Each one must be confirmed by an
+# anonymous visit to one of the proxy_domains, and its repository must be
+# public; until then it is never named in any output.
+include_proxied = true
+# The corporate domains the RTD-proxy serves documentation on (subdomains
+# included). Only addresses on these domains are fetched to confirm a project.
+proxy_domains = ["documentation.ubuntu.com", "ubuntu.com", "canonical.com"]
 
 [safety]
 # Refuse to publish new data when more than this share of projects failed.
