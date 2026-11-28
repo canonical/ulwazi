@@ -141,8 +141,14 @@ reads every file there). See `tools/adoption/README.md` for the methodology.
 ```bash
 make adoption-sample   # render the dashboard from made-up data
 make adoption-serve    # http://127.0.0.1:8001
-make adoption          # real run: needs RTD_TOKEN and a GitHub token
+make adoption-scan     # gather the data (needs RTD_TOKEN and a GitHub token)
+make adoption-build    # regenerate the page from the collected data
+make adoption          # scan, then build (this is what CI runs)
 ```
+
+The adoption make logic lives in `tools/adoption/Makefile`; the top-level
+`Makefile` only has the prefixed aliases above. Options are make variables
+(`ONLY`, `LIMIT`, `NO_LIVE`, `DATA_DIR`, ...); see the README.
 
 - The Sphinx Stack 3.0 release ships a version file that says `2.0`;
   `process/corrections.py` corrects it from other files and switches itself off

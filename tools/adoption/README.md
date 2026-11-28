@@ -18,11 +18,52 @@ make adoption-serve        # http://127.0.0.1:8001
 # Real data:
 export RTD_TOKEN=...       # Read the Docs API token (profile settings)
 gh auth login              # or export GITHUB_TOKEN=...
-make adoption              # detect + process + render
+make adoption-scan         # gather the data (detect + process)
+make adoption-build        # regenerate the dashboard page
+make adoption              # both, one after the other
 make adoption-serve
 ```
 
-Individual layers, with `uv run --only-group adoption python -m tools.adoption`:
+## Make targets
+
+All the automation is in `tools/adoption/Makefile` (try `make -C tools/adoption`
+for its help). The top-level `Makefile` has aliases with an `adoption-` prefix:
+
+| Top level         | In `tools/adoption/` | What it does                                                                    |
+| ----------------- | -------------------- | ------------------------------------------------------------------------------- |
+| `adoption-scan`   | `scan`               | `detect`, then `process`: list the public RTD projects and inspect each one     |
+| `adoption-build`  | `build`              | `render`: regenerate the page from the collected data (installs Sass if needed) |
+| `adoption`        | `all`                | `scan`, then `build`                                                            |
+| `adoption-serve`  | `serve`              | serve the generated page locally                                                |
+| `adoption-sample` | `sample`             | build the page from made-up data, leaving the real data untouched               |
+
+Only `build` and `sample` need Node.js: the dashboard's stylesheet is SCSS on
+top of Vanilla Framework, and Sass and Vanilla are npm packages. The compiled
+CSS is not committed. `scan` needs only Python and `uv`.
+
+Options are make variables, passed on the command line, for example
+`make adoption-scan ONLY="juju-docs maas" NO_LIVE=1`. Relative paths are
+relative to the repository root. Variables from the environment are ignored on
+purpose. An empty value, `0`, `false` and `no` switch a `NO_*` option off.
+
+| Variable                                       | Used by | Meaning                                                      |
+| ---------------------------------------------- | ------- | ------------------------------------------------------------ |
+| `DATA_DIR`, `CACHE_DIR`, `BUILD_DIR`, `CONFIG` | all     | Folders and configuration file (defaults: see the CLI below) |
+| `RTD_FILE`                                     | `scan`  | Import projects from a CSV/JSON export instead of the API    |
+| `NO_BUILDS`                                    | `scan`  | Skip the RTD build dates                                     |
+| `ONLY`, `LIMIT`                                | `scan`  | A partial run (see below)                                    |
+| `NO_LIVE`                                      | `scan`  | Skip the live-site checks                                    |
+| `INPUT`, `NO_CSS`                              | `build` | Render another `adoption.json`; skip compiling the SCSS      |
+| `PORT`                                         | `serve` | Port (default 8001)                                          |
+
+A partial run (`ONLY` or `LIMIT`) writes `adoption.partial.json` and leaves
+`adoption.json` and the history alone; `make adoption-build INPUT=...` renders it.
+`LIMIT` also shortens `rtd-projects.json`, so run a full `adoption-scan` before
+the next real `adoption-build`.
+
+## The command line
+
+The make targets call `uv run --only-group adoption python -m tools.adoption`:
 
 | Command   | Layer            | Reads                       | Writes                                  |
 | --------- | ---------------- | --------------------------- | --------------------------------------- |
@@ -127,12 +168,30 @@ an author and a date. See the comments in the file for all options:
 - `tools/adoption/.cache/` (git-ignored) caches RTD details and builds, raw
   repository files by commit and Ulwazi wheel fingerprints. A second run makes
   almost no network requests.
-- `.github/workflows/adoption.yaml` runs daily, on manual dispatch, and when the
-  tool changes on `main`. It needs the `RTD_TOKEN` secret. It refuses to
-  replace the data when more than `safety.max_error_ratio` of the projects
-  failed (exit code 2; `adoption.rejected.json` is uploaded for inspection).
-- To publish on GitHub Pages: set _Settings → Pages → Source_ to _GitHub
-  Actions_ and the repository variable `ADOPTION_PAGES` to `true`.
+- `.github/workflows/adoption.yaml` runs `make adoption` daily, on manual
+  dispatch, and when the tool changes on `main`. It needs the `RTD_TOKEN`
+  secret. It refuses to replace the data when more than
+  `safety.max_error_ratio` of the projects failed (the tool exits with code 2,
+  so the run fails; `adoption.rejected.json` is uploaded for inspection).
+
+## Publish
+
+The workflow publishes the dashboard on the GitHub Pages of the repository
+(<https://canonical.github.io/ulwazi/>). A repository admin sets it up once:
+
+1. Merge the branch to `main`: scheduled and manual runs use the default branch.
+2. Add the secret `RTD_TOKEN` (_Settings → Secrets and variables → Actions_): a
+   Read the Docs Business API token that can see the `canonical` organization.
+   Prefer a bot or service account.
+3. Set _Settings → Pages → Source_ to _GitHub Actions_.
+4. Add the repository variable `ADOPTION_PAGES` with the value `true`. Without it
+   the workflow still collects and stores the data but does not deploy.
+5. Run _Actions → Adoption dashboard → Run workflow_ with _publish_ ticked. From
+   then on it runs daily at 03:30 UTC.
+
+The page is public, like the repository: it lists only projects whose
+documentation is public. If the organization has branch rules, they must let the
+workflow push to the `adoption-data` branch.
 
 ## Develop
 

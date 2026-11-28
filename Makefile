@@ -173,26 +173,26 @@ endif
 	uv run coverage html
 	uv run python tests/coverage_summary.py
 
-# Adoption dashboard (tools/adoption). See tools/adoption/README.md.
-ADOPTION_PORT ?= 8001
-ADOPTION := uv run --only-group adoption python -m tools.adoption
+# Adoption dashboard (tools/adoption). The automation lives in
+# tools/adoption/Makefile; these are aliases with a specific prefix. Variables
+# given here (ONLY, LIMIT, NO_LIVE, DATA_DIR, ...) are passed on to it; they
+# are listed in `make -C tools/adoption help`. See tools/adoption/README.md.
+.PHONY: adoption-scan
+adoption-scan:  ## Gather adoption data from Read the Docs and GitHub (needs RTD_TOKEN)
+	@$(MAKE) --no-print-directory -C tools/adoption scan
+
+.PHONY: adoption-build
+adoption-build: install-npm  ##- Regenerate the adoption dashboard page from the collected data
+	@$(MAKE) --no-print-directory -C tools/adoption build
 
 .PHONY: adoption
-adoption: install-npm  ## Detect, process and render the adoption dashboard (needs RTD_TOKEN)
-	npm install --no-audit --no-fund
-	$(ADOPTION) all
-
-.PHONY: adoption-render
-adoption-render: install-npm  ##- Render the dashboard from the data already collected
-	npm install --no-audit --no-fund
-	$(ADOPTION) render
+adoption: install-npm  ## Gather the adoption data, then regenerate the dashboard (scan + build)
+	@$(MAKE) --no-print-directory -C tools/adoption all
 
 .PHONY: adoption-serve
-adoption-serve:  ##- Serve the rendered dashboard at http://127.0.0.1:$(ADOPTION_PORT)
-	$(ADOPTION) serve --port $(ADOPTION_PORT)
+adoption-serve:  ##- Serve the generated dashboard locally (PORT, default 8001)
+	@$(MAKE) --no-print-directory -C tools/adoption serve
 
 .PHONY: adoption-sample
-adoption-sample: install-npm  ##- Render the dashboard from made-up sample data
-	npm install --no-audit --no-fund
-	PYTHONPATH=. uv run --only-group adoption python tests/adoption_samples.py tools/adoption/.sample-data
-	$(ADOPTION) --data-dir tools/adoption/.sample-data render
+adoption-sample: install-npm  ##- Build the dashboard from made-up sample data
+	@$(MAKE) --no-print-directory -C tools/adoption sample

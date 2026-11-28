@@ -46,6 +46,10 @@ def build_parser() -> argparse.ArgumentParser:
 
     process = commands.add_parser("process", help="layer 2: detect versions")
     _add_process_options(process)
+    # `all` already has --limit (from the detection options) and passes it on.
+    process.add_argument(
+        "--limit", type=int, help="process only the first N projects (partial run)"
+    )
 
     render = commands.add_parser("render", help="layer 3: build the dashboard")
     _add_render_options(render)

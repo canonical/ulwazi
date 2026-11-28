@@ -83,11 +83,10 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           set -euo pipefail
-          uv run --only-group adoption python -m tools.adoption \
-            --data-dir "$DATA_DIR/data" \
-            --cache-dir tools/adoption/.cache \
-            --build-dir "$RUNNER_TEMP/site" \
-            all
+          make adoption \
+            DATA_DIR="$DATA_DIR/data" \
+            CACHE_DIR=tools/adoption/.cache \
+            BUILD_DIR="$RUNNER_TEMP/site"
 
       - name: Summarize
         if: always()
