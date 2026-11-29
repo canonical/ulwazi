@@ -98,7 +98,6 @@ def _add_process_options(parser: argparse.ArgumentParser) -> None:
 
 def _add_render_options(parser: argparse.ArgumentParser) -> None:
     parser.add_argument("--input", type=Path, help="adoption.json to render")
-    parser.add_argument("--no-css", action="store_true", help="skip compiling the SCSS")
 
 
 def _detect(args: argparse.Namespace, config: Config) -> None:
@@ -177,7 +176,6 @@ def _render(args: argparse.Namespace) -> None:
         args.input or args.data_dir / pipeline.ADOPTION_FILE,
         args.data_dir / "history.jsonl",
         args.build_dir,
-        compile_css=not args.no_css,
     )
 
 

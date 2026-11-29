@@ -67,6 +67,14 @@ adoption = [
     "jinja2>=3.1",
     "packaging>=26.0",
 ]
+# Its tests (make -C tools/adoption test), separate from the theme's.
+adoption-test = [
+    "axe-playwright-python>=0.1.8",
+    "beautifulsoup4>=4.14.3",
+    "playwright>=1.61.0",
+    "pytest>=9.0.2",
+    {include-group = "adoption"},
+]
 docs = [
     "beautifulsoup4>=4.14.3",
     "myst-parser~=4.0",
@@ -136,7 +144,7 @@ namespaces = false
 
 [tool.codespell]
 ignore-words-list = "buildd,crate,keyserver,comandos,ro,dedent,dedented"
-skip = ".tox,.git,build,.*_cache,__pycache__,*.tar,*.snap,*.png,./node_modules,.direnv,.venv,venv,.vscode,ulwazi/theme/ulwazi/static/css/*,"
+skip = ".tox,.git,build,.*_cache,__pycache__,*.tar,*.snap,*.png,./node_modules,.direnv,.venv,venv,.vscode,ulwazi/theme/ulwazi/static/css/*,tools/adoption/render/static/vanilla-base.css,tools/adoption/_build,tools/adoption/data,tools/adoption/.cache,"
 quiet-level = 3
 check-filenames = true
 
@@ -151,8 +159,7 @@ line_length = 88
 [tool.pytest.ini_options]
 minversion = "7.0"
 testpaths = "tests"
-# "." lets tests import the repository's tools package (tools/adoption).
-pythonpath = [".", "tests"]
+pythonpath = "tests"
 xfail_strict = true
 markers = [
     "slow: slow tests",
@@ -350,7 +357,7 @@ known-first-party = ["tools"]
 max-args = 8
 
 [tool.ruff.lint.per-file-ignores]
-"tests/**.py" = [ # Some things we want for the main project are unnecessary in tests.
+"{tests,tools/adoption/tests}/**.py" = [ # Some things we want for the main project are unnecessary in tests.
     "D",       # Ignore docstring rules in tests
     "ANN",     # Ignore type annotations in tests
     "ARG",     # Allow unused arguments in tests (e.g. for fake functions/methods/classes)

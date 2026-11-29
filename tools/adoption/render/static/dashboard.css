@@ -1,23 +1,18 @@
-// Stylesheet of the adoption dashboard.
-//
-// Built on the same Vanilla Framework base as the Ulwazi theme: Vanilla's reset,
-// typography, forms, buttons and light/dark colour variables (--vf-color-*),
-// plus a small set of dashboard components. It is compiled with
-// `make adoption-css` using the sass from node_modules.
+/*
+  Stylesheet of the adoption dashboard: plain CSS, no build step.
 
-@import "vanilla-framework";
-@import "vanilla-settings";
+  It sits on top of vanilla-base.css (Vanilla Framework's reset, typography,
+  forms, buttons and light/dark colour variables, --vf-color-*), which the
+  page loads first. Edit this file directly.
+*/
 
-@include vf-base;
-
-// ---------------------------------------------------------------------------
-// Tokens
-// ---------------------------------------------------------------------------
-
+/* Tokens */
 :root {
   --adopt-header-height: 3rem;
   --adopt-toolbar-height: 3.25rem;
   --adopt-radius: 0.125rem;
+  --adopt-brand-orange: #e95420;
+  --adopt-accent-orange: #c13f0b;
   --adopt-seg-0: #0e8420;
   --adopt-seg-1: #24598f;
   --adopt-seg-2: #8a5a00;
@@ -69,28 +64,22 @@ body {
   position: absolute;
   top: -4rem;
   z-index: 10;
-
-  &:focus {
-    top: 0.5rem;
-  }
+}
+.adopt-skip:focus {
+  top: 0.5rem;
 }
 
-// ---------------------------------------------------------------------------
-// Header (dark, like the Ulwazi navigation)
-// ---------------------------------------------------------------------------
-
+/* Header (dark, like the Ulwazi navigation) */
 .adopt-header {
   background: #262626;
   color: #fff;
   min-height: var(--adopt-header-height);
-
-  a {
-    color: #fff;
-  }
-
-  a:hover {
-    text-decoration: underline;
-  }
+}
+.adopt-header a {
+  color: #fff;
+}
+.adopt-header a:hover {
+  text-decoration: underline;
 }
 
 .adopt-header__inner {
@@ -111,7 +100,7 @@ body {
 }
 
 .adopt-brand__mark {
-  background: $color-brand-orange;
+  background: var(--adopt-brand-orange);
   border-radius: 50%;
   display: inline-block;
   height: 0.875rem;
@@ -144,34 +133,31 @@ body {
   line-height: 1.25rem;
   margin: 0;
   padding: calc(0.25rem - 1px) 0.75rem;
-
-  &:hover {
-    background: var(--vf-color-background-hover);
-  }
+}
+.adopt-button:hover {
+  background: var(--vf-color-background-hover);
 }
 
 .adopt-header .adopt-button {
   border-color: #8c8c8c;
   color: #fff;
-
-  &:hover {
-    background: #3a3a3a;
-  }
+}
+.adopt-header .adopt-button:hover {
+  background: #3a3a3a;
 }
 
-// ---------------------------------------------------------------------------
-// Statistics: compact, so the table starts on the first screen
-// ---------------------------------------------------------------------------
-
+/* Statistics: compact, so the table starts on the first screen */
 .adopt-stats {
   background: var(--vf-color-background-default);
   border-bottom: 1px solid var(--vf-color-border-default);
   padding: 0.75rem 0;
 }
 
-// Three shared rows: (1) headline figure | tiles, (2) Ulwazi progress bar |
-// Sphinx Stack version bar, (3) headline text | legend. The headline and the
-// version block use subgrid so both bars sit in row 2, at the same height.
+/*
+  Three shared rows: (1) headline figure | tiles, (2) Ulwazi progress bar |
+  Sphinx Stack version bar, (3) headline text | legend. The headline and the
+  version block use subgrid so both bars sit in row 2, at the same height.
+*/
 .adopt-stats__grid {
   align-items: stretch;
   display: grid;
@@ -233,16 +219,15 @@ body {
   border-radius: var(--adopt-radius);
   height: 0.5rem;
   overflow: hidden;
-
-  span {
-    background: $color-accent-orange;
-    display: block;
-    height: 100%;
-  }
+}
+.adopt-progress span {
+  background: var(--adopt-accent-orange);
+  display: block;
+  height: 100%;
 }
 
 .is-dark .adopt-progress span {
-  background: $color-brand-orange;
+  background: var(--adopt-brand-orange);
 }
 
 .adopt-headline__text {
@@ -250,10 +235,9 @@ body {
   font-size: 0.8125rem;
   margin: 0;
   padding: 0;
-
-  strong {
-    color: var(--vf-color-text-default);
-  }
+}
+.adopt-headline__text strong {
+  color: var(--vf-color-text-default);
 }
 
 .adopt-tiles {
@@ -263,11 +247,10 @@ body {
   list-style: none;
   margin: 0;
   padding: 0;
-
-  li {
-    margin: 0;
-    padding: 0;
-  }
+}
+.adopt-tiles li {
+  margin: 0;
+  padding: 0;
 }
 
 .adopt-tile {
@@ -285,15 +268,13 @@ body {
   padding: 0.5rem 0.75rem;
   text-align: center;
   width: 100%;
-
-  &:hover {
-    background: var(--vf-color-background-hover);
-  }
-
-  &[aria-pressed="true"] {
-    border-color: var(--vf-color-text-default);
-    box-shadow: inset 0 0 0 1px var(--vf-color-text-default);
-  }
+}
+.adopt-tile:hover {
+  background: var(--vf-color-background-hover);
+}
+.adopt-tile[aria-pressed="true"] {
+  border-color: var(--vf-color-text-default);
+  box-shadow: inset 0 0 0 1px var(--vf-color-text-default);
 }
 
 .adopt-tile__label {
@@ -342,22 +323,34 @@ body {
   margin: 0;
   min-width: 2px;
   padding: 0;
-
-  &:hover,
-  &[aria-pressed="true"] {
-    filter: brightness(1.25);
-  }
-
-  &[aria-pressed="true"] {
-    outline: 2px solid var(--vf-color-text-default);
-    outline-offset: -2px;
-  }
+}
+.adopt-seg:hover,
+.adopt-seg[aria-pressed="true"] {
+  filter: brightness(1.25);
+}
+.adopt-seg[aria-pressed="true"] {
+  outline: 2px solid var(--vf-color-text-default);
+  outline-offset: -2px;
 }
 
-@for $index from 0 through 4 {
-  .adopt-seg--#{$index} {
-    background: var(--adopt-seg-#{$index});
-  }
+.adopt-seg--0 {
+  background: var(--adopt-seg-0);
+}
+
+.adopt-seg--1 {
+  background: var(--adopt-seg-1);
+}
+
+.adopt-seg--2 {
+  background: var(--adopt-seg-2);
+}
+
+.adopt-seg--3 {
+  background: var(--adopt-seg-3);
+}
+
+.adopt-seg--4 {
+  background: var(--adopt-seg-4);
 }
 
 .adopt-legend {
@@ -368,11 +361,10 @@ body {
   list-style: none;
   margin: 0;
   padding: 0;
-
-  li {
-    margin: 0;
-    padding: 0;
-  }
+}
+.adopt-legend li {
+  margin: 0;
+  padding: 0;
 }
 
 .adopt-dot {
@@ -383,10 +375,7 @@ body {
   width: 0.5rem;
 }
 
-// ---------------------------------------------------------------------------
-// Toolbar
-// ---------------------------------------------------------------------------
-
+/* Toolbar */
 .adopt-toolbar {
   background: var(--vf-color-background-alt);
   border-bottom: 1px solid var(--vf-color-border-default);
@@ -423,14 +412,12 @@ body {
   margin: 0;
   padding: 0;
   white-space: nowrap;
-
-  span {
-    color: var(--vf-color-text-muted);
-  }
-
-  select {
-    width: auto;
-  }
+}
+.adopt-field span {
+  color: var(--vf-color-text-muted);
+}
+.adopt-field select {
+  width: auto;
 }
 
 .adopt-count {
@@ -456,10 +443,7 @@ body {
   display: none;
 }
 
-// ---------------------------------------------------------------------------
-// Table
-// ---------------------------------------------------------------------------
-
+/* Table */
 .adopt-table-wrap {
   padding-bottom: 1rem;
 }
@@ -471,23 +455,21 @@ body {
   margin: 0;
   table-layout: auto;
   width: 100%;
-
-  // Vanilla styles bare `th`/`td`; tighten them for a dense data table.
-  th,
-  td {
-    border-top: 0;
-    padding: 0.5rem 0.75rem;
-    vertical-align: top;
-  }
-
-  thead th {
-    background: var(--vf-color-background-default);
-    border-bottom: 1px solid var(--vf-color-border-high-contrast);
-    padding: 0;
-    position: sticky;
-    top: var(--adopt-toolbar-height);
-    z-index: 2;
-  }
+}
+/* Vanilla styles bare `th`/`td`; tighten them for a dense data table. */
+.adopt-table th,
+.adopt-table td {
+  border-top: 0;
+  padding: 0.5rem 0.75rem;
+  vertical-align: top;
+}
+.adopt-table thead th {
+  background: var(--vf-color-background-default);
+  border-bottom: 1px solid var(--vf-color-border-high-contrast);
+  padding: 0;
+  position: sticky;
+  top: var(--adopt-toolbar-height);
+  z-index: 2;
 }
 
 .adopt-sort {
@@ -505,18 +487,16 @@ body {
   position: relative;
   text-align: left;
   width: 100%;
-
-  &::after {
-    color: var(--vf-color-text-muted);
-    content: "\2195";
-    font-size: 0.75rem;
-    position: absolute;
-    right: 0.5rem;
-  }
-
-  &:hover {
-    background: var(--vf-color-background-hover);
-  }
+}
+.adopt-sort::after {
+  color: var(--vf-color-text-muted);
+  content: "\2195";
+  font-size: 0.75rem;
+  position: absolute;
+  right: 0.5rem;
+}
+.adopt-sort:hover {
+  background: var(--vf-color-background-hover);
 }
 
 th[aria-sort="ascending"] .adopt-sort::after {
@@ -529,24 +509,19 @@ th[aria-sort="descending"] .adopt-sort::after {
   content: "\2193";
 }
 
-.adopt-row {
-  &[hidden] {
-    display: none;
-  }
-
-  td {
-    border-bottom: 1px solid var(--vf-color-border-low-contrast);
-  }
-
-  &:hover td {
-    background: var(--vf-color-background-hover);
-  }
-
-  // Out-of-scope rows stay readable (AA contrast) but recede.
-  &.is-out .adopt-name,
-  &.is-out .adopt-repo {
-    color: var(--vf-color-text-muted);
-  }
+.adopt-row[hidden] {
+  display: none;
+}
+.adopt-row td {
+  border-bottom: 1px solid var(--vf-color-border-low-contrast);
+}
+.adopt-row:hover td {
+  background: var(--vf-color-background-hover);
+}
+/* Out-of-scope rows stay readable (AA contrast) but recede. */
+.adopt-row.is-out .adopt-name,
+.adopt-row.is-out .adopt-repo {
+  color: var(--vf-color-text-muted);
 }
 
 .adopt-cell {
@@ -573,10 +548,9 @@ th[aria-sort="descending"] .adopt-sort::after {
 
 a.adopt-sub {
   text-decoration: none;
-
-  &:hover {
-    text-decoration: underline;
-  }
+}
+a.adopt-sub:hover {
+  text-decoration: underline;
 }
 
 .adopt-reason {
@@ -606,15 +580,13 @@ a.adopt-sub {
   margin: 0;
   padding: 0.25rem;
   width: 1.75rem;
-
-  &:hover {
-    background: var(--vf-color-background-active);
-    color: var(--vf-color-text-default);
-  }
-
-  &[aria-expanded="true"] .adopt-chevron {
-    transform: rotate(180deg);
-  }
+}
+.adopt-expand:hover {
+  background: var(--vf-color-background-active);
+  color: var(--vf-color-text-default);
+}
+.adopt-expand[aria-expanded="true"] .adopt-chevron {
+  transform: rotate(180deg);
 }
 
 .adopt-chip {
@@ -673,15 +645,14 @@ a.adopt-sub {
 
 .adopt-evidence {
   display: none;
-
-  td {
-    background: var(--vf-color-background-alt);
-    border-bottom: 1px solid var(--vf-color-border-default);
-    padding: 0.5rem 0.75rem 0.75rem;
-  }
+}
+.adopt-evidence td {
+  background: var(--vf-color-background-alt);
+  border-bottom: 1px solid var(--vf-color-border-default);
+  padding: 0.5rem 0.75rem 0.75rem;
 }
 
-// Without JavaScript there is no toggle, so the details stay visible.
+/* Without JavaScript there is no toggle, so the details stay visible. */
 html:not(.js) .adopt-evidence {
   display: table-row;
 }
@@ -696,17 +667,15 @@ html:not(.js) .adopt-evidence {
   gap: 0.25rem 1rem;
   grid-template-columns: max-content 1fr;
   margin: 0;
-
-  dt {
-    color: var(--vf-color-text-muted);
-    margin: 0;
-  }
-
-  dd {
-    margin: 0;
-    overflow-wrap: anywhere;
-    padding: 0;
-  }
+}
+.adopt-evidence__list dt {
+  color: var(--vf-color-text-muted);
+  margin: 0;
+}
+.adopt-evidence__list dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+  padding: 0;
 }
 
 .adopt-empty {
@@ -714,38 +683,31 @@ html:not(.js) .adopt-evidence {
   text-align: center;
 }
 
-// ---------------------------------------------------------------------------
-// Details and footer
-// ---------------------------------------------------------------------------
-
+/* Details and footer */
 .adopt-more {
   padding-bottom: 1rem;
-
-  details {
-    margin: 0 0 0.5rem;
-  }
-
-  summary {
-    cursor: pointer;
-    font-weight: 500;
-  }
+}
+.adopt-more details {
+  margin: 0 0 0.5rem;
+}
+.adopt-more summary {
+  cursor: pointer;
+  font-weight: 500;
 }
 
 .adopt-trend {
   margin: 0.75rem 0;
   max-width: 40rem;
-
-  svg {
-    background: var(--vf-color-background-default);
-    border: 1px solid var(--vf-color-border-default);
-    display: block;
-    width: 100%;
-  }
-
-  figcaption {
-    color: var(--vf-color-text-muted);
-    font-size: 0.8125rem;
-  }
+}
+.adopt-trend svg {
+  background: var(--vf-color-background-default);
+  border: 1px solid var(--vf-color-border-default);
+  display: block;
+  width: 100%;
+}
+.adopt-trend figcaption {
+  color: var(--vf-color-text-muted);
+  font-size: 0.8125rem;
 }
 
 .adopt-trend__line {
@@ -776,51 +738,41 @@ html:not(.js) .adopt-evidence {
   color: var(--vf-color-text-muted);
   font-size: 0.8125rem;
   padding: 1rem 0;
-
-  p {
-    margin: 0;
-    padding: 0;
-  }
+}
+.adopt-footer p {
+  margin: 0;
+  padding: 0;
 }
 
-// ---------------------------------------------------------------------------
-// Responsive: cards on narrow screens
-// ---------------------------------------------------------------------------
-
+/* Responsive: cards on narrow screens */
 @media (max-width: 62rem) {
   .adopt-stats__grid {
     grid-template-columns: 1fr;
     grid-template-rows: auto;
   }
-
   .adopt-headline,
   .adopt-versions,
   .adopt-tiles {
     grid-column: auto;
     grid-row: auto;
   }
-
   .adopt-headline,
   .adopt-versions {
     gap: 0.375rem;
     grid-template-rows: none;
   }
-
   .adopt-tiles {
     grid-template-columns: repeat(2, 1fr);
   }
 }
-
 @media (max-width: 45rem) {
   .adopt-header__meta {
     flex-basis: 100%;
     order: 3;
   }
-
   .adopt-toolbar {
     position: static;
   }
-
   .adopt-toolbar__inner {
     display: grid;
     gap: 0.5rem;
@@ -828,27 +780,22 @@ html:not(.js) .adopt-evidence {
     padding-bottom: 0.5rem;
     padding-top: 0.5rem;
   }
-
   .adopt-search {
-    grid-column: 1 / -1;
+    grid-column: 1/-1;
     max-width: none;
   }
-
   .js .adopt-field {
     align-items: stretch;
     display: grid;
     gap: 0.125rem;
   }
-
   .adopt-field select {
     width: 100%;
   }
-
   .adopt-count {
-    grid-column: 1 / -1;
+    grid-column: 1/-1;
     margin: 0;
   }
-
   .adopt-table thead {
     border: 0;
     clip: rect(0 0 0 0);
@@ -860,37 +807,31 @@ html:not(.js) .adopt-evidence {
     white-space: nowrap;
     width: 1px;
   }
-
   .adopt-table,
   .adopt-table tbody,
   .adopt-table tr,
   .adopt-table td {
     display: block;
   }
-
   .adopt-row {
     background: var(--vf-color-background-default);
     border: 1px solid var(--vf-color-border-default);
     margin-top: 0.75rem;
-
-    td {
-      border-bottom: 0;
-      padding: 0.375rem 0.75rem;
-    }
-
-    td::before {
-      color: var(--vf-color-text-muted);
-      content: attr(data-label);
-      display: block;
-      font-size: 0.75rem;
-      line-height: 1rem;
-    }
   }
-
+  .adopt-row td {
+    border-bottom: 0;
+    padding: 0.375rem 0.75rem;
+  }
+  .adopt-row td::before {
+    color: var(--vf-color-text-muted);
+    content: attr(data-label);
+    display: block;
+    font-size: 0.75rem;
+    line-height: 1rem;
+  }
   .adopt-col-expand {
     display: none !important;
   }
-
   .adopt-evidence {
     display: none !important;
   }

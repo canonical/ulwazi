@@ -139,8 +139,9 @@ part of the `ulwazi` package, and must stay outside `ulwazi/` (the CSS pruner
 reads every file there). See `tools/adoption/README.md` for the methodology.
 
 ```bash
-make adoption-sample   # render the dashboard from made-up data
+make adoption-sample   # render the dashboard from the committed sample
 make adoption-serve    # http://127.0.0.1:8001
+make adoption-test     # the dashboard's own tests (not part of `make test`)
 make adoption-scan     # gather the data (needs RTD_TOKEN and a GitHub token)
 make adoption-build    # regenerate the page from the collected data
 make adoption          # scan, then build (this is what CI runs)
@@ -152,7 +153,7 @@ The adoption make logic lives in `tools/adoption/Makefile`; the top-level
 
 - The Sphinx Stack 3.0 release ships a version file that says `2.0`;
   `process/corrections.py` corrects it from other files and switches itself off
-  when upstream fixes the tag. Keep its tests in `tests/test_adoption_pipeline.py`.
+  when upstream fixes the tag. Keep its tests in `tools/adoption/tests/test_pipeline.py`.
   Only use signs the 3.0 release commits made (Ulwazi replacing
   `canonical-sphinx`, dependency bumps): files added to upstream `main` between
   tags, and `update_sp.py` (it copies itself from `main`), also appear in 2.0
@@ -160,11 +161,17 @@ The adoption make logic lives in `tools/adoption/Makefile`; the top-level
   baseline commit.
 - Never write a private project or repository name into any output; the
   tests check this. Data lives on the `adoption-data` branch, never on code
-  branches (`tools/adoption/data/` is git-ignored).
-- The dashboard's compiled CSS is built at render time from
-  `tools/adoption/render/assets/dashboard.scss` and is not committed.
-- Tests: `tests/test_adoption_pipeline.py` and `tests/test_adoption_dashboard.py`
-  (category "Test infrastructure"); they are listed in the test inventory.
+  branches (`tools/adoption/data/` is git-ignored). The only committed data
+  is `tools/adoption/sample/`: a public-only subset of real data
+  (`make -C tools/adoption sample-refresh`, see `samples.py`).
+- Styles are plain CSS with no build step: edit
+  `tools/adoption/render/static/dashboard.css`. `vanilla-base.css` next to it
+  is vendored (Vanilla's `vf-base`); only after a Vanilla upgrade, regenerate
+  it with `make -C tools/adoption vanilla-base` (the only target needing npm).
+- Keep the dashboard separate from the theme: its tests live in
+  `tools/adoption/tests/` (run by `make adoption-test` and the
+  `adoption-tests.yaml` workflow), not in `tests/`, `TEST_CATEGORIES` or the
+  test inventory; `MANIFEST.in` prunes `tools/` from the sdist.
 
 ### Cleaning
 

@@ -10,8 +10,8 @@ package. Keep it outside `ulwazi/`: the CSS pruner reads every file there.
 ## Quick start
 
 ```bash
-# Look at the dashboard with made-up data (no tokens needed). The sample
-# data goes to tools/adoption/.sample-data/, never into the real history:
+# Look at the dashboard with the committed sample (no tokens needed): a
+# subset of real data with public projects only, see "Sample data" below:
 make adoption-sample
 make adoption-serve        # http://127.0.0.1:8001
 
@@ -29,17 +29,19 @@ make adoption-serve
 All the automation is in `tools/adoption/Makefile` (try `make -C tools/adoption`
 for its help). The top-level `Makefile` has aliases with an `adoption-` prefix:
 
-| Top level         | In `tools/adoption/` | What it does                                                                    |
-| ----------------- | -------------------- | ------------------------------------------------------------------------------- |
-| `adoption-scan`   | `scan`               | `detect`, then `process`: list the public RTD projects and inspect each one     |
-| `adoption-build`  | `build`              | `render`: regenerate the page from the collected data (installs Sass if needed) |
-| `adoption`        | `all`                | `scan`, then `build`                                                            |
-| `adoption-serve`  | `serve`              | serve the generated page locally                                                |
-| `adoption-sample` | `sample`             | build the page from made-up data, leaving the real data untouched               |
+| Top level         | In `tools/adoption/` | What it does                                                                |
+| ----------------- | -------------------- | --------------------------------------------------------------------------- |
+| `adoption-scan`   | `scan`               | `detect`, then `process`: list the public RTD projects and inspect each one |
+| `adoption-build`  | `build`              | `render`: regenerate the page from the collected data                       |
+| `adoption`        | `all`                | `scan`, then `build`                                                        |
+| `adoption-serve`  | `serve`              | serve the generated page locally                                            |
+| `adoption-sample` | `sample`             | build the page from the committed sample, leaving the real data untouched   |
+| `adoption-test`   | `test`               | run the dashboard's tests (see [Develop](#develop))                         |
+|                   | `sample-refresh`     | replace the sample with a public subset of the collected data               |
+|                   | `vanilla-base`       | regenerate the vendored Vanilla styles (needs npm; see [Styles](#styles))   |
 
-Only `build` and `sample` need Node.js: the dashboard's stylesheet is SCSS on
-top of Vanilla Framework, and Sass and Vanilla are npm packages. The compiled
-CSS is not committed. `scan` needs only Python and `uv`.
+Everything except `vanilla-base` needs only Python and `uv`: the stylesheets
+are plain CSS, copied as they are.
 
 Options are make variables, passed on the command line, for example
 `make adoption-scan ONLY="juju-docs maas" NO_LIVE=1`. Relative paths are
@@ -54,7 +56,7 @@ purpose. An empty value, `0`, `false` and `no` switch a `NO_*` option off.
 | `NO_BUILDS`                                    | `scan`  | Skip the RTD build dates                                     |
 | `ONLY`, `LIMIT`                                | `scan`  | A partial run (see below)                                    |
 | `NO_LIVE`                                      | `scan`  | Skip the live-site checks                                    |
-| `INPUT`, `NO_CSS`                              | `build` | Render another `adoption.json`; skip compiling the SCSS      |
+| `INPUT`                                        | `build` | Render another `adoption.json`                               |
 | `PORT`                                         | `serve` | Port (default 8001)                                          |
 
 A partial run (`ONLY` or `LIMIT`) writes `adoption.partial.json` and leaves
@@ -272,10 +274,47 @@ workflow push to the `adoption-data` branch.
 ## Develop
 
 ```bash
-uv run --group dev pytest tests/test_adoption_pipeline.py tests/test_adoption_dashboard.py
+make adoption-test   # or: make -C tools/adoption test
 make lint
 ```
 
-`tests/adoption_samples.py` generates the sample data used by the tests and
-`make adoption-sample`. When a Sphinx Stack release changes what the detection
-relies on, update `process/corrections.py` and its tests.
+The tests live in `tools/adoption/tests/`, apart from the theme's: `make test`
+does not run them, and the `adoption-tests.yaml` workflow runs them when the
+tool changes. They are deliberately few. `test_pipeline.py` covers what would
+be costly or invisible if it broke: privacy, the Sphinx Stack 3.0 correction,
+redirects and the RTD-proxy, scope rules and the refusal to publish.
+`test_dashboard.py` renders the sample, and one slow smoke test opens it in
+Chromium (`-m 'not slow'` skips it). When a Sphinx Stack release changes what
+the detection relies on, update `process/corrections.py` and its tests.
+
+### Sample data
+
+`tools/adoption/sample/` is the only adoption data in the repository. It is a
+subset of a real run, made by `samples.py`: a couple of public projects of
+every kind (scope, Sphinx Stack version, Ulwazi state, corrected, redirected).
+Projects published through the RTD-proxy, and links to projects outside the
+sample, are left out, and the statistics are recomputed for the subset. To
+refresh it after a full scan:
+
+```bash
+make adoption-scan
+make -C tools/adoption sample-refresh
+```
+
+Review the diff before committing it. The tests read their expectations from
+the sample, so a refresh does not break them.
+
+### Styles
+
+The page loads two plain stylesheets from `render/static/`, with no build
+step:
+
+- `dashboard.css`: the dashboard's own styles. Edit it directly.
+- `vanilla-base.css`: Vanilla Framework's base styles (reset, typography,
+  forms, buttons and the light/dark `--vf-color-*` variables) with the Ulwazi
+  theme settings. It is vendored: regenerate it only after a Vanilla upgrade,
+  with `make -C tools/adoption vanilla-base` (needs npm).
+
+The theme's own `vanilla-main.css` is not reused: it is pruned to the classes
+the theme uses, and its documentation layout (a grid body, 14 px text) breaks
+the dashboard.

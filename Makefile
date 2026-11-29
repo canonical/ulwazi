@@ -182,11 +182,11 @@ adoption-scan:  ## Gather adoption data from Read the Docs and GitHub (needs RTD
 	@$(MAKE) --no-print-directory -C tools/adoption scan
 
 .PHONY: adoption-build
-adoption-build: install-npm  ##- Regenerate the adoption dashboard page from the collected data
+adoption-build:  ##- Regenerate the adoption dashboard page from the collected data
 	@$(MAKE) --no-print-directory -C tools/adoption build
 
 .PHONY: adoption
-adoption: install-npm  ## Gather the adoption data, then regenerate the dashboard (scan + build)
+adoption:  ## Gather the adoption data, then regenerate the dashboard (scan + build)
 	@$(MAKE) --no-print-directory -C tools/adoption all
 
 .PHONY: adoption-serve
@@ -194,5 +194,9 @@ adoption-serve:  ##- Serve the generated dashboard locally (PORT, default 8001)
 	@$(MAKE) --no-print-directory -C tools/adoption serve
 
 .PHONY: adoption-sample
-adoption-sample: install-npm  ##- Build the dashboard from made-up sample data
+adoption-sample:  ##- Build the dashboard from the committed sample of real public data
 	@$(MAKE) --no-print-directory -C tools/adoption sample
+
+.PHONY: adoption-test
+adoption-test:  ##- Run the adoption dashboard's own tests (not part of `make test`)
+	@$(MAKE) --no-print-directory -C tools/adoption test

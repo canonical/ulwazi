@@ -13,9 +13,9 @@ htmlcov/
 .coverage.*
 coverage.xml
 results/
-# Adoption dashboard: data lives on the adoption-data branch, never on code branches.
+# Adoption dashboard: data lives on the adoption-data branch, never on code
+# branches. Only tools/adoption/sample/ (public projects only) is committed.
 tools/adoption/data/
-tools/adoption/.sample-data/
 tools/adoption/.cache/
 tools/adoption/.private/
 tools/adoption/_build/

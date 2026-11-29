@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import ast
 import re
+import warnings
 from dataclasses import dataclass, field
 
 from tools.adoption.models import Evidence
@@ -91,7 +92,11 @@ def parse_conf(source: str) -> ConfFacts:  # noqa: PLR0912
     """
     facts = ConfFacts()
     try:
-        tree = ast.parse(source)
+        # Python warns about the project's own code (an invalid escape like
+        # "\." in a plain string, for example): not ours to report.
+        with warnings.catch_warnings():
+            warnings.simplefilter("ignore", SyntaxWarning)
+            tree = ast.parse(source)
     except SyntaxError:
         if match := _THEME_FALLBACK.search(source):
             facts.theme = match[1]
