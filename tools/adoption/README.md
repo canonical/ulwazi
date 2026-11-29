@@ -66,17 +66,21 @@ the next real `adoption-build`.
 
 ### Why a scan takes minutes
 
-- **Reading the Read the Docs projects** is the slow part of a first run. The
-  API allows 60 requests a minute, so the tool waits about a second between
-  requests, and every project needs one or two (its last successful build, and
-  for a private project the privacy of its default version). 150 projects take
-  two to three minutes. The answers are cached for 20 hours, so a second scan
-  is much faster; `NO_BUILDS=1` skips the build dates altogether.
-- **Inspecting repositories** reads a few files from each one. They are cached
-  by commit, so only changed repositories cost anything on later runs.
+- **Reading the Read the Docs projects** is the slow part. The API allows 60
+  requests a minute, so the tool waits about a second between requests. The
+  `canonical` organization lists about 400 projects, most of them private.
+  Every private project needs one request (the privacy of its default
+  version), and every listed project one more (its last successful build).
+  On 29 Nov 2026 that was 329 + 163 = 492 requests, 8 m 36 s. The answers
+  are cached for 20 hours, so a second scan on the same day takes seconds.
+  The daily CI run is 24 hours after the previous one, so it always reads
+  them again. `NO_BUILDS=1` skips the build dates.
+- **Inspecting repositories** reads a few files from each one (about 250
+  repositories, under a minute). Files are cached by commit, so only changed
+  repositories cost anything on later runs.
 - **Checking live sites** downloads each project's published home page (four
-  at a time), about 20 seconds for 150 sites, then the proxy addresses of the
-  private candidates whose repository is public. `NO_LIVE=1` skips both.
+  at a time), then the proxy addresses of the private candidates whose
+  repository is public. These pages are never cached. `NO_LIVE=1` skips both.
 
 Each phase shows a one-line progress bar with the time it took. In a terminal it
 is redrawn in place; in CI logs, which are not terminals, the same phase logs a
@@ -161,6 +165,13 @@ decrease is shown as `0 this week`.
 
 ## How the versions are determined
 
+The tool reads the projects' files and never runs them: `conf.py` is parsed
+with Python's `ast` module. Python's warnings about a project's own code (for
+example `SyntaxWarning: "\." is an invalid escape sequence` in a regular
+expression that is not a raw string) are silenced, since they are not the
+tool's to report. A `conf.py` that does not parse at all falls back to a
+search for `html_theme` and `"ulwazi"`.
+
 ### Sphinx Stack
 
 1. The docs folder is found from the `docs_path` override,
@@ -241,9 +252,12 @@ an author and a date. See the comments in the file for all options:
 - `tools/adoption/data/` (git-ignored) holds the JSON. In CI it lives on the
   orphan `adoption-data` branch, one commit per change, which is the history
   of the project.
-- `tools/adoption/.cache/` (git-ignored) caches RTD details and builds, raw
-  repository files by commit and Ulwazi wheel fingerprints. A second run makes
-  almost no network requests.
+- `tools/adoption/.cache/` (git-ignored) caches the RTD answers (build dates
+  and version privacy for 20 hours, project details until the project
+  changes), raw repository files by commit and Ulwazi wheel fingerprints. A
+  second run on the same day skips nearly all RTD requests and file
+  downloads; repository metadata and live sites are always fetched again.
+  CI restores this folder from the previous run.
 - `tools/adoption/.private/` (git-ignored) holds the proxy candidates. In CI
   it stays in the job's checkout: it is not committed, cached or uploaded.
 - `.github/workflows/adoption.yaml` runs `make adoption` daily, on manual
