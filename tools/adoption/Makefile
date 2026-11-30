@@ -29,7 +29,7 @@ export UV_FROZEN := true
 #
 # Folders and configuration (the defaults are set by the tool itself):
 #   DATA_DIR       JSON data (default: tools/adoption/data)
-#   CACHE_DIR      request cache (default: tools/adoption/.cache)
+#   CACHE_DIR      cache of content-keyed data (default: tools/adoption/.cache)
 #   BUILD_DIR      the generated site (default: tools/adoption/_build)
 #   CONFIG         configuration file (default: tools/adoption/config.toml)
 #   PRIVATE_DIR    local-only proxy candidates (default: tools/adoption/.private);

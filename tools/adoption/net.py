@@ -150,14 +150,15 @@ class Cached:
     """A cache hit. ``data`` is ``None`` when a 404 was cached."""
 
     data: bytes | None
-    age: float
 
 
 class Cache:
     """Store bytes under ``<dir>/<namespace>/<sha256(key)>``.
 
-    A missing remote file is cached as a marker so it is not requested again.
-    Writes are atomic so parallel workers and interrupted runs are safe.
+    Entries never expire, so a key must change whenever its content does (a
+    commit id, a checksum, a modification time). A missing remote file is
+    cached as a marker so it is not requested again. Writes are atomic so
+    parallel workers and interrupted runs are safe.
     """
 
     def __init__(self, directory: Path | None) -> None:
@@ -169,18 +170,13 @@ class Cache:
         digest = hashlib.sha256(key.encode("utf-8")).hexdigest()
         return self.directory / namespace / digest[:2] / digest
 
-    def get(
-        self, namespace: str, key: str, *, max_age: float | None = None
-    ) -> Cached | None:
-        """Return the cached entry, or ``None`` if absent or older than ``max_age``."""
+    def get(self, namespace: str, key: str) -> Cached | None:
+        """Return the cached entry, or ``None`` if there is none."""
         path = self._path(namespace, key)
         if path is None or not path.is_file():
             return None
-        age = time.time() - path.stat().st_mtime
-        if max_age is not None and age > max_age:
-            return None
         data = path.read_bytes()
-        return Cached(None if data == MISSING else data, age)
+        return Cached(None if data == MISSING else data)
 
     def put(self, namespace: str, key: str, data: bytes | None) -> None:
         """Store ``data`` (``None`` records that the resource does not exist)."""
@@ -201,8 +197,6 @@ API = "https://api.github.com"
 RAW = "https://raw.githubusercontent.com"
 
 GRAPHQL_BATCH = 40
-
-TAG_CACHE_SECONDS = 24 * 3600
 
 _FULL_OID = re.compile(r"^[0-9a-f]{40}$")
 
@@ -404,13 +398,10 @@ class GitHub:
     # -- raw files ---------------------------------------------------------
 
     def raw(self, owner: str, name: str, ref: str, path: str) -> bytes | None:
-        """Read a file at ``ref`` (a commit id is cached forever, a tag for a day)."""
-        immutable = bool(_FULL_OID.match(ref))
+        """Read a file at ``ref``; only a commit id is cached (a tag can move)."""
+        cacheable = bool(_FULL_OID.match(ref))
         key = f"{owner}/{name}@{ref}:{path}"
-        hit = self._cache.get(
-            "raw", key, max_age=None if immutable else TAG_CACHE_SECONDS
-        )
-        if hit is not None:
+        if cacheable and (hit := self._cache.get("raw", key)) is not None:
             return hit.data
         url = f"{RAW}/{owner}/{name}/{quote(ref, safe='')}/{quote(path)}"
         try:
@@ -418,11 +409,13 @@ class GitHub:
         except FetchError as error:
             raise GitHubError(str(error)) from error
         if response.status == HTTP_NOT_FOUND:
-            self._cache.put("raw", key, None)
+            if cacheable:
+                self._cache.put("raw", key, None)
             return None
         if not response.ok:
             raise GitHubError(f"HTTP {response.status} reading {owner}/{name}:{path}")
-        self._cache.put("raw", key, response.body)
+        if cacheable:
+            self._cache.put("raw", key, response.body)
         return response.body
 
 

@@ -154,8 +154,6 @@ MIN_INTERVAL = 1.05
 
 PAGE_SIZE = 100
 
-BUILD_CACHE_SECONDS = 20 * 3600
-
 BUILD_PAGE_SIZE = 25
 
 LOG_EVERY = 50  # projects between two progress lines
@@ -220,34 +218,20 @@ class RtdClient:
         self, slug: str, version: str | None
     ) -> tuple[str, str | None] | None:
         """Return ``(finished, commit)`` of the newest successful build, if any."""
-        hit = self._cache.get("rtd-build", slug, max_age=BUILD_CACHE_SECONDS)
-        if hit and hit.data:
-            cached = json.loads(hit.data)
-            return (cached["finished"], cached.get("commit")) if cached else None
         query = urlencode({"limit": BUILD_PAGE_SIZE, "running": "false"})
         page = self._get(f"{self.base_url}/api/v3/projects/{slug}/builds/?{query}")
-        found: tuple[str, str | None] | None = None
         for build in page.get("results", []):
             if not build.get("success") or not build.get("finished"):
                 continue
             if version and build.get("version") not in (version, None):
                 continue
-            found = (str(build["finished"]), build.get("commit"))
-            break
-        payload = {"finished": found[0], "commit": found[1]} if found else None
-        self._cache.put("rtd-build", slug, json.dumps(payload).encode("utf-8"))
-        return found
+            return str(build["finished"]), build.get("commit")
+        return None
 
     def version_privacy(self, slug: str, version: str) -> str | None:
-        """Return the ``privacy_level`` of one version (Business only), cached."""
-        key = f"{slug}@{version}"
-        hit = self._cache.get("rtd-version", key, max_age=BUILD_CACHE_SECONDS)
-        if hit and hit.data:
-            return json.loads(hit.data).get("privacy_level")
+        """Return the ``privacy_level`` of one version (Business only)."""
         data = self._get(f"{self.base_url}/api/v3/projects/{slug}/versions/{version}/")
         level = data.get("privacy_level")
-        payload = {"privacy_level": level}
-        self._cache.put("rtd-version", key, json.dumps(payload).encode("utf-8"))
         return None if level is None else str(level)
 
 
@@ -408,7 +392,7 @@ RTD_PROJECTS_FILE = "rtd-projects.json"
 
 # Private projects that may be published through the RTD-proxy. This file is
 # local only: it is written outside the data folder (which is published) and
-# outside the request cache (which CI shares between workflows).
+# outside the cache (which CI shares between workflows).
 PRIVATE_CANDIDATES_FILE = "rtd-private.json"
 
 

@@ -71,10 +71,9 @@ the next real `adoption-build`.
   `canonical` organization lists about 400 projects, most of them private.
   Every private project needs one request (the privacy of its default
   version), and every listed project one more (its last successful build).
-  On 29 Nov 2026 that was 329 + 163 = 492 requests, 8 m 36 s. The answers
-  are cached for 20 hours, so a second scan on the same day takes seconds.
-  The daily CI run is 24 hours after the previous one, so it always reads
-  them again. `NO_BUILDS=1` skips the build dates.
+  On 29 Nov 2026 that was 329 + 163 = 492 requests, 8 m 36 s. These answers
+  are never cached, so every scan reads them again and always sees the
+  current privacy and builds. `NO_BUILDS=1` skips the build dates.
 - **Inspecting repositories** reads a few files from each one (about 250
   repositories, under a minute). Files are cached by commit, so only changed
   repositories cost anything on later runs.
@@ -107,7 +106,7 @@ runs write `adoption.partial.json` and leave the history alone), `--no-live`
 | --------------- | --------------------------------------------------------------------------------- |
 | `cli.py`        | the commands above                                                                |
 | `config.py`     | `config.toml` and the data contract between the layers                            |
-| `net.py`        | HTTP client, request cache, GitHub client                                         |
+| `net.py`        | HTTP client, file cache, GitHub client                                            |
 | `detect.py`     | layer 1: RTD API or export, public projects and proxy candidates                  |
 | `repository.py` | docs folder, requirements, `conf.py`, Sphinx Stack version and the 3.0 correction |
 | `ulwazi.py`     | Ulwazi release fingerprints, the live-site check, the Ulwazi result               |
@@ -266,12 +265,14 @@ an author and a date. See the comments in the file for all options:
 - `tools/adoption/data/` (git-ignored) holds the JSON. In CI it lives on the
   orphan `adoption-data` branch, one commit per change, which is the history
   of the project.
-- `tools/adoption/.cache/` (git-ignored) caches the RTD answers (build dates
-  and version privacy for 20 hours, project details until the project
-  changes), raw repository files by commit and Ulwazi wheel fingerprints. A
-  second run on the same day skips nearly all RTD requests and file
-  downloads; repository metadata and live sites are always fetched again.
-  CI restores this folder from the previous run.
+- `tools/adoption/.cache/` (git-ignored) caches only data that cannot go
+  stale, because its key changes with its content: RTD project details (keyed
+  by the project's modification time), raw repository files (keyed by commit)
+  and Ulwazi wheel fingerprints (keyed by wheel checksum). Entries never
+  expire. Everything that can change without a new key is read again on every
+  run: the RTD project list, version privacy and build dates, repository
+  metadata, upstream Sphinx Stack tags and live sites. CI restores this folder
+  from the previous run.
 - `tools/adoption/.private/` (git-ignored) holds the proxy candidates. In CI
   it stays in the job's checkout: it is not committed, cached or uploaded.
 - `.github/workflows/adoption.yaml` runs the tests (job `test`), then
