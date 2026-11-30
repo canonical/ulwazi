@@ -1,12 +1,24 @@
-"""Turn ``adoption.json`` into the values the dashboard template shows."""
+"""Layer 3: turn ``adoption.json`` into a static dashboard."""
 
 from __future__ import annotations
 
+import csv
 import datetime as dt
+import json
+import logging
 import re
+import shutil
+from pathlib import Path
 from typing import Any
 
-from tools.adoption.detect.rtd_api import parse_timestamp
+import jinja2
+
+from tools.adoption import SCHEMA_VERSION
+from tools.adoption.config import DataError, read_json
+from tools.adoption.detect import parse_timestamp
+from tools.adoption.stats import read_history
+
+# --- View model --------------------------------------------------------------
 
 REASON_LABELS = {
     "opted_out": "Opted out",
@@ -17,15 +29,22 @@ REASON_LABELS = {
     "merged": "Merged",
     "error": "Error",
 }
+
 PROXY_TITLE = (
     "The Read the Docs project is private; its documentation is public on a "
     "Canonical domain through the RTD-proxy."
 )
+
 NONE_STACK = "none"
+
 DAYS_PER_MONTH = 30
+
 DAYS_PER_YEAR = 365
+
 RECENT_DAYS = 30
+
 CHART_WIDTH, CHART_HEIGHT = 600, 120
+
 CHART_PAD_X, CHART_PAD_Y = 8, 10
 
 
@@ -350,3 +369,85 @@ def build_view(
         "ulwazi_delta": _delta_text((summary.get("deltas") or {}).get("ulwazi")),
         "total_tracked": summary["sphinx_stack"],
     }
+
+
+# --- Site output -------------------------------------------------------------
+
+LOG = logging.getLogger("adoption")
+
+SITE = Path(__file__).with_name("site")
+
+# Plain files, copied as they are: no build step (see site/dashboard.css).
+STATIC_FILES = ("vanilla-base.css", "dashboard.css", "dashboard.js")
+
+CSV_COLUMNS = (
+    "slug",
+    "name",
+    "docs_url",
+    "repository",
+    "repository_url",
+    "docs_path",
+    "scope",
+    "access",
+    "formerly",
+    "merged_into",
+    "sphinx_stack",
+    "sphinx_stack_declared",
+    "sphinx_stack_corrected",
+    "ulwazi",
+    "ulwazi_state",
+    "last_build",
+)
+
+
+class RenderError(Exception):
+    """Raised when the dashboard cannot be built."""
+
+
+def write_csv(path: Path, rows: list[dict[str, Any]]) -> None:
+    """Write the table as CSV for spreadsheets."""
+    with path.open("w", encoding="utf-8", newline="") as handle:
+        writer = csv.DictWriter(handle, fieldnames=CSV_COLUMNS)
+        writer.writeheader()
+        for row in rows:
+            writer.writerow({column: row.get(column, "") for column in CSV_COLUMNS})
+
+
+def render_site(
+    adoption_json: Path,
+    history_file: Path,
+    build_dir: Path,
+    *,
+    now: dt.datetime | None = None,
+) -> Path:
+    """Write ``index.html`` and its assets to ``build_dir``; return the page path."""
+    data = read_json(adoption_json)
+    if data.get("schema_version") != SCHEMA_VERSION:
+        raise DataError(
+            f"{adoption_json} has schema_version {data.get('schema_version')!r}; "
+            f"expected {SCHEMA_VERSION}"
+        )
+    now = now or dt.datetime.now(dt.UTC)
+    history = read_history(history_file)
+    view = build_view(data, history, now=now)
+
+    environment = jinja2.Environment(
+        loader=jinja2.FileSystemLoader(SITE),
+        autoescape=jinja2.select_autoescape(["html", "j2"]),
+        undefined=jinja2.StrictUndefined,
+        trim_blocks=True,
+        lstrip_blocks=True,
+    )
+    html = environment.get_template("index.html.j2").render(**view)
+
+    build_dir.mkdir(parents=True, exist_ok=True)
+    page = build_dir / "index.html"
+    page.write_text(html, encoding="utf-8")
+    for name in STATIC_FILES:
+        shutil.copyfile(SITE / name, build_dir / name)
+    (build_dir / "adoption.json").write_text(
+        json.dumps(data, indent=2, ensure_ascii=False) + "\n", encoding="utf-8"
+    )
+    write_csv(build_dir / "projects.csv", view["csv_rows"])
+    LOG.info("Wrote %s", page)
+    return page

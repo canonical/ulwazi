@@ -144,7 +144,7 @@ namespaces = false
 
 [tool.codespell]
 ignore-words-list = "buildd,crate,keyserver,comandos,ro,dedent,dedented"
-skip = ".tox,.git,build,.*_cache,__pycache__,*.tar,*.snap,*.png,./node_modules,.direnv,.venv,venv,.vscode,ulwazi/theme/ulwazi/static/css/*,tools/adoption/render/static/vanilla-base.css,tools/adoption/_build,tools/adoption/data,tools/adoption/.cache,"
+skip = ".tox,.git,build,.*_cache,__pycache__,*.tar,*.snap,*.png,./node_modules,.direnv,.venv,venv,.vscode,ulwazi/theme/ulwazi/static/css/*,tools/adoption/site/vanilla-base.css,tools/adoption/_build,tools/adoption/data,tools/adoption/.cache,"
 quiet-level = 3
 check-filenames = true
 

@@ -8,6 +8,8 @@ include common.mk
 
 DOCS_SCRIPTS_TO_LINT := docs/preview_theme.py
 SOURCES += $(DOCS_SCRIPTS_TO_LINT) tools
+# Generated, compressed CSS of the adoption dashboard (see tools/adoption/Makefile).
+PRETTIER_FILES += "!tools/adoption/site/vanilla-base.css"
 
 .PHONY: format
 format: format-ruff format-codespell format-prettier format-pre-commit  ## Run all automatic formatters

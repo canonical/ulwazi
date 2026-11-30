@@ -21,7 +21,7 @@ ulwazi_package = "ulwazi"
 
 [detection]
 # Report Sphinx Stack 3.0 for projects whose version file still says "2.0"
-# (the 3.0 release ships a stale file). See tools/adoption/process/corrections.py.
+# (the 3.0 release ships a stale file). See tools/adoption/repository.py.
 correct_known_version_issues = true
 # Fetch each project's live documentation to find the deployed Ulwazi version.
 # It also finds projects whose address redirects to another project's

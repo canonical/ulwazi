@@ -1,4 +1,12 @@
-"""Statistics, history and change tracking over processed projects."""
+"""Statistics, history and the committed sample of real data.
+
+``make -C tools/adoption sample-refresh`` replaces ``sample/`` with a subset
+of a real ``adoption.json``. Only rows of public Read the Docs projects are
+kept (``access == "public"``): projects published through the RTD-proxy are
+left out, and so is every link to a project outside the sample. The
+statistics are recomputed for the subset, so the sample has a single history
+row and no weekly changes.
+"""
 
 from __future__ import annotations
 
@@ -10,8 +18,14 @@ from typing import Any
 
 from packaging.version import InvalidVersion, Version
 
+from tools.adoption.config import read_json, write_json
+
+# --- Statistics and history --------------------------------------------------
+
 HISTORY_FILE = "history.jsonl"
+
 DELTA_DAYS = 7
+
 HISTORY_FIELDS = ("total", "sphinx_stack", "latest", "ulwazi", "out_of_scope")
 
 
@@ -107,3 +121,70 @@ def deltas(
         return dict.fromkeys(HISTORY_FIELDS)
     base = earlier[-1]
     return {key: summary[key] - base[key] for key in HISTORY_FIELDS}
+
+
+# --- Sample data -------------------------------------------------------------
+
+SAMPLE_DIR = Path(__file__).parent / "sample"
+
+# Sphinx Stack versions shown as they are in the sample; the others by series.
+SAMPLE_STACK_VERSIONS = ("< 1.0", "2.0", "3.0")
+
+
+def _group(project: dict[str, Any]) -> tuple[Any, ...]:
+    reason = project["scope"]["reason"]
+    version = project["sphinx_stack"]["version"]
+    if version and version not in SAMPLE_STACK_VERSIONS:
+        version = version.split(".")[0] + ".x"
+    return (
+        reason,
+        None if reason else version,
+        project["ulwazi"]["state"],
+        project["sphinx_stack"]["corrected"],
+        bool(project.get("formerly")),
+    )
+
+
+def select(projects: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """Pick one public project of every kind the page shows."""
+    groups: dict[tuple[Any, ...], list[dict[str, Any]]] = {}
+    for project in sorted(projects, key=lambda p: p["slug"]):
+        if project.get("access") == "public":
+            groups.setdefault(_group(project), []).append(project)
+    chosen = [members[0] for members in groups.values()]
+    keep = {None} | {p["slug"] for p in chosen}
+    # A row merged into a project outside the sample would name that project.
+    return [
+        p for p in chosen if (p["scope"].get("merged_into") or {}).get("slug") in keep
+    ]
+
+
+def make_sample(data: dict[str, Any]) -> tuple[dict[str, Any], dict[str, Any]]:
+    """Return the sample ``adoption.json`` payload and its single history row."""
+    records = select(data["projects"])
+    old = data["summary"]
+    today = dt.date.fromisoformat(old["date"])
+    summary = summarize(
+        records,
+        latest_stack=old["latest_sphinx_stack"],
+        latest_ulwazi=old["latest_ulwazi"],
+        today=today,
+    )
+    history_row = {"date": summary["date"], **{k: summary[k] for k in HISTORY_FIELDS}}
+    summary["deltas"] = deltas(summary, [history_row], today=today)
+    payload = {
+        **data,
+        "summary": summary,
+        "projects": sorted(records, key=lambda r: r["name"].lower()),
+    }
+    return payload, history_row
+
+
+def refresh(source: Path, destination: Path) -> int:
+    """Write a sample of ``source/adoption.json`` into ``destination``."""
+    payload, history_row = make_sample(read_json(source / "adoption.json"))
+    write_json(destination / "adoption.json", payload)
+    (destination / HISTORY_FILE).write_text(
+        json.dumps(history_row) + "\n", encoding="utf-8"
+    )
+    return len(payload["projects"])

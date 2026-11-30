@@ -34,7 +34,7 @@ for its help). The top-level `Makefile` has aliases with an `adoption-` prefix:
 | `adoption-scan`   | `scan`               | `detect`, then `process`: list the public RTD projects and inspect each one |
 | `adoption-build`  | `build`              | `render`: regenerate the page from the collected data                       |
 | `adoption`        | `all`                | `scan`, then `build`                                                        |
-| `adoption-serve`  | `serve`              | serve the generated page locally                                            |
+| `adoption-serve`  | `serve`              | serve the generated page locally (`python -m http.server`)                  |
 | `adoption-sample` | `sample`             | build the page from the committed sample, leaving the real data untouched   |
 | `adoption-test`   | `test`               | run the dashboard's tests (see [Develop](#develop))                         |
 |                   | `sample-refresh`     | replace the sample with a public subset of the collected data               |
@@ -82,26 +82,40 @@ the next real `adoption-build`.
   at a time), then the proxy addresses of the private candidates whose
   repository is public. These pages are never cached. `NO_LIVE=1` skips both.
 
-Each phase shows a one-line progress bar with the time it took. In a terminal it
-is redrawn in place; in CI logs, which are not terminals, the same phase logs a
-line at every 25%.
+Each phase logs how many items it has and how long it took; reading the RTD
+projects logs a line every 50 projects.
 
 ## The command line
 
 The make targets call `uv run --only-group adoption python -m tools.adoption`:
 
-| Command   | Layer            | Reads                       | Writes                                  |
-| --------- | ---------------- | --------------------------- | --------------------------------------- |
-| `detect`  | 1. Detection     | RTD API, or `--file` export | `data/rtd-projects.json`, `.private/`   |
-| `process` | 2. Processing    | `rtd-projects.json`, GitHub | `data/adoption.json`, `history.jsonl`   |
-| `render`  | 3. Front end     | `adoption.json`, history    | `_build/index.html`, CSS, JS, CSV, JSON |
-| `all`     | all three        |                             |                                         |
-| `serve`   | local web server | `_build/`                   |                                         |
+| Command   | Layer         | Reads                       | Writes                                  |
+| --------- | ------------- | --------------------------- | --------------------------------------- |
+| `detect`  | 1. Detection  | RTD API, or `--file` export | `data/rtd-projects.json`, `.private/`   |
+| `process` | 2. Processing | `rtd-projects.json`, GitHub | `data/adoption.json`, `history.jsonl`   |
+| `render`  | 3. Front end  | `adoption.json`, history    | `_build/index.html`, CSS, JS, CSV, JSON |
+| `sample`  | sample data   | `data/adoption.json`        | the given folder (see Sample data)      |
 
 Useful options: `--file export.csv` (import instead of calling the API),
 `--no-builds` (skip RTD build dates), `--only SLUG ...` and `--limit N` (partial
 runs write `adoption.partial.json` and leave the history alone), `--no-live`
 (skip live-site checks), `-v`.
+
+### Code layout
+
+| Module          | What it holds                                                                     |
+| --------------- | --------------------------------------------------------------------------------- |
+| `cli.py`        | the commands above                                                                |
+| `config.py`     | `config.toml` and the data contract between the layers                            |
+| `net.py`        | HTTP client, request cache, GitHub client                                         |
+| `detect.py`     | layer 1: RTD API or export, public projects and proxy candidates                  |
+| `repository.py` | docs folder, requirements, `conf.py`, Sphinx Stack version and the 3.0 correction |
+| `ulwazi.py`     | Ulwazi release fingerprints, the live-site check, the Ulwazi result               |
+| `pipeline.py`   | layer 2: scope, RTD-proxy, redirects, `adoption.json`                             |
+| `stats.py`      | statistics, history and the sample                                                |
+| `render.py`     | layer 3: the view model and the site; page assets are in `site/`                  |
+
+Each merged module is split into sections (`# --- ... ---` comments).
 
 ## What the dashboard shows
 
@@ -193,8 +207,8 @@ search for `html_theme` and `"ulwazi"`.
    at the `3.0` tag and not at the last upstream commit before the release
    changes, otherwise it is ignored with a warning. The rule applies only while
    the upstream `3.0` tag really ships `2.0`, so it turns itself off once
-   upstream fixes the file. The rule lives in `process/corrections.py`; remove
-   its entry from `KNOWN_ISSUES`, or set `correct_known_version_issues = false`,
+   upstream fixes the file. The rule lives in `repository.py`; remove its
+   entry from `KNOWN_ISSUES`, or set `correct_known_version_issues = false`,
    to retire it.
 
 ### Ulwazi
@@ -260,9 +274,10 @@ an author and a date. See the comments in the file for all options:
   CI restores this folder from the previous run.
 - `tools/adoption/.private/` (git-ignored) holds the proxy candidates. In CI
   it stays in the job's checkout: it is not committed, cached or uploaded.
-- `.github/workflows/adoption.yaml` runs `make adoption` daily, on manual
-  dispatch, and when the tool changes on `main`. It needs the `RTD_TOKEN`
-  secret. It refuses to replace the data when more than
+- `.github/workflows/adoption.yaml` runs the tests (job `test`), then
+  `make adoption` (job `build`) daily, on manual dispatch, and when the tool
+  changes on `main`. Pull requests that touch the tool run the tests only.
+  The build needs the `RTD_TOKEN` secret. It refuses to replace the data when more than
   `safety.max_error_ratio` of the projects failed (the tool exits with code 2,
   so the run fails; `adoption.rejected.json` is uploaded for inspection).
 
@@ -293,19 +308,19 @@ make lint
 ```
 
 The tests live in `tools/adoption/tests/`, apart from the theme's: `make test`
-does not run them, and the `adoption-tests.yaml` workflow runs them when the
+does not run them, and the `test` job of `adoption.yaml` runs them when the
 tool changes. They are deliberately few. `test_pipeline.py` covers what would
 be costly or invisible if it broke: privacy, the Sphinx Stack 3.0 correction,
 redirects and the RTD-proxy, scope rules and the refusal to publish.
 `test_dashboard.py` renders the sample, and one slow smoke test opens it in
 Chromium (`-m 'not slow'` skips it). When a Sphinx Stack release changes what
-the detection relies on, update `process/corrections.py` and its tests.
+the detection relies on, update `KNOWN_ISSUES` in `repository.py` and its tests.
 
 ### Sample data
 
 `tools/adoption/sample/` is the only adoption data in the repository. It is a
-subset of a real run, made by `samples.py`: a couple of public projects of
-every kind (scope, Sphinx Stack version, Ulwazi state, corrected, redirected).
+subset of a real run, made by `stats.py`: one public project of every kind
+(scope, Sphinx Stack series, Ulwazi state, corrected, redirected).
 Projects published through the RTD-proxy, and links to projects outside the
 sample, are left out, and the statistics are recomputed for the subset. To
 refresh it after a full scan:
@@ -320,14 +335,16 @@ the sample, so a refresh does not break them.
 
 ### Styles
 
-The page loads two plain stylesheets from `render/static/`, with no build
-step:
+The page (`site/index.html.j2`, `site/dashboard.js`) loads two plain
+stylesheets from `site/`, with no build step:
 
 - `dashboard.css`: the dashboard's own styles. Edit it directly.
 - `vanilla-base.css`: Vanilla Framework's base styles (reset, typography,
   forms, buttons and the light/dark `--vf-color-*` variables) with the Ulwazi
-  theme settings. It is vendored: regenerate it only after a Vanilla upgrade,
-  with `make -C tools/adoption vanilla-base` (needs npm).
+  theme settings, compressed. It is vendored and generated: never edit it;
+  regenerate it only after a Vanilla upgrade, with
+  `make -C tools/adoption vanilla-base` (needs npm). Prettier, pre-commit and
+  codespell skip it.
 
 The theme's own `vanilla-main.css` is not reused: it is pruned to the classes
 the theme uses, and its documentation layout (a grid body, 14 px text) breaks

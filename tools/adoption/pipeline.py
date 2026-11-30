@@ -1,73 +1,167 @@
-"""The processing layer: from detected RTD projects to ``adoption.json``."""
+"""Layer 2: from detected RTD projects to ``adoption.json``.
+
+Canonical serves much of its documentation on corporate domains
+(``ubuntu.com/docs/...``, ``canonical.com/...``) through a reverse proxy, the
+*RTD-proxy*. The Read the Docs project behind it is private, so that its own
+``readthedocs-hosted.com`` address asks for a login and is not indexed, but the
+documentation and its repository are public. An older public project often
+redirects its address to the proxied one.
+
+Read the Docs marks every page it serves with ``readthedocs-*`` meta tags,
+also behind the proxy, so an anonymous visit tells which project served a page,
+at which path and with which status. A private project is counted only when
+such a visit confirms it; until then it is never named in any output.
+"""
 
 from __future__ import annotations
 
 import dataclasses
 import datetime as dt
 import logging
+import time
 from collections.abc import Callable
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, TypeVar
+from urllib.parse import urlparse, urlunparse
 
 from tools.adoption import SCHEMA_VERSION
-from tools.adoption.cache import Cache
-from tools.adoption.config import Config, Override
-from tools.adoption.detect.rtd_api import RtdClient, RtdError, parse_timestamp
-from tools.adoption.http import FetchError
-from tools.adoption.models import (
+from tools.adoption.config import (
+    Config,
     DataError,
     Evidence,
+    Override,
     RtdProject,
     read_json,
     read_rtd_projects,
     write_json,
 )
-from tools.adoption.process.github import (
+from tools.adoption.detect import RtdClient, RtdError, parse_timestamp
+from tools.adoption.net import (
+    Cache,
+    FetchError,
     GitHub,
     GitHubError,
     RepoFiles,
     RepoInfo,
     is_safe_repo,
 )
-from tools.adoption.process.live_site import LiveResult, check_live
-from tools.adoption.process.locate import DocsLocation, locate_docs, read_rtd_yaml
-from tools.adoption.process.proxied import (
-    broken_redirect_note,
-    confirms,
-    redirected_away,
-    root_url,
-    without_query,
+from tools.adoption.repository import (
+    DocsLocation,
+    RepoUlwazi,
+    StackResult,
+    Upstream,
+    analyse_repo,
+    detect_stack,
+    locate_docs,
+    read_rtd_yaml,
 )
-from tools.adoption.process.stack import StackResult, detect_stack
-from tools.adoption.process.summary import (
+from tools.adoption.stats import (
     HISTORY_FILE,
     deltas,
     in_scope,
     summarize,
     update_history,
 )
-from tools.adoption.process.ulwazi import UlwaziResult, resolve_ulwazi
-from tools.adoption.process.ulwazi_releases import Catalogue
-from tools.adoption.process.ulwazi_repo import RepoUlwazi, analyse_repo
-from tools.adoption.process.upstream import Upstream
-from tools.adoption.progress import Progress
+from tools.adoption.ulwazi import (
+    Catalogue,
+    LiveResult,
+    UlwaziResult,
+    check_live,
+    resolve_ulwazi,
+)
+
+# --- RTD-proxy and redirect helpers (see the module docstring) ---------------
+
+HTTP_OK = 200
+
+
+def _host(url: str | None) -> str:
+    return (urlparse(url).hostname or "").lower() if url else ""
+
+
+def without_query(url: str) -> str:
+    """Drop the query and fragment of a URL."""
+    return urlunparse(urlparse(url)._replace(query="", fragment=""))
+
+
+def root_url(live: LiveResult | None) -> str | None:
+    """Return the home page of the project that served a page, from its URL.
+
+    ``https://ubuntu.com/hardware/docs/boards/`` served at path ``/boards/``
+    gives ``https://ubuntu.com/hardware/docs/``.
+    """
+    if live is None or not live.final_url:
+        return None
+    url = without_query(live.final_url)
+    path = live.served_path or "/"
+    if path == "/":
+        return url
+    if not path.startswith("/") or not url.endswith(path):
+        return None
+    return url[: -len(path)] + "/"
+
+
+def confirms(live: LiveResult | None, slug: str, config: Config) -> bool:
+    """Return True when an anonymous visit shows ``slug`` on the RTD-proxy.
+
+    The page must load, say it was served by ``slug`` with status 200 and
+    end up on one of the proxy domains, not on a login page.
+    """
+    return bool(
+        live is not None
+        and live.ok
+        and live.served_by == slug
+        and live.served_status in (None, HTTP_OK)
+        and config.is_proxy_url(live.final_url)
+    )
+
+
+def redirected_away(live: LiveResult | None, slug: str, docs_url: str) -> bool:
+    """Return True when ``docs_url`` ends up on another project or site."""
+    if live is None or not live.final_url:
+        return False
+    if live.served_by and live.served_by != slug:
+        return True
+    return _host(live.final_url) != _host(docs_url)
+
+
+def broken_redirect_note(live: LiveResult, config: Config, listed: set[str]) -> str:
+    """Explain a redirect that ends on a missing page, naming only public URLs."""
+    status = live.status if live.status and live.status >= 400 else 404  # noqa: PLR2004
+    final = without_query(live.final_url or "")
+    public = config.is_proxy_url(final) or (live.served_by in listed)
+    where = final if public and final else "another site"
+    return f"The documentation URL redirects to {where}, which returns HTTP {status}"
+
 
 LOG = logging.getLogger("adoption")
 
+# --- Pipeline ----------------------------------------------------------------
+
 ADOPTION_FILE = "adoption.json"
+
 REJECTED_FILE = "adoption.rejected.json"
+
 WORKERS = 8
+
 LIVE_WORKERS = 4
+
 ERROR_NOTE_LENGTH = 200
+
 GITHUB = "github.com"
+
 ACCESS_PUBLIC = "public"
+
 ACCESS_PROXIED = "proxied"  # a private RTD project, public through the RTD-proxy
+
 MAX_PROXY_URLS = 2  # addresses tried per proxy candidate
+
 NOT_TRACKED = ("opted_out", "not_included")
 
 T = TypeVar("T")
+
 R = TypeVar("R")
 
 
@@ -113,21 +207,15 @@ class Entry:
 def _parallel(
     function: Callable[[T], R], items: list[T], workers: int, label: str
 ) -> list[R]:
-    """Run ``function`` on every item in threads, with a progress bar."""
+    """Run ``function`` on every item in threads; log how long it took."""
     if not items:
         return []
-
-    def tracked(item: T) -> R:
-        try:
-            return function(item)
-        finally:
-            bar.advance()
-
-    with (
-        Progress(label, len(items)) as bar,
-        ThreadPoolExecutor(max_workers=workers) as executor,
-    ):
-        return list(executor.map(tracked, items))
+    LOG.info("%s: %d items", label, len(items))
+    started = time.monotonic()
+    with ThreadPoolExecutor(max_workers=workers) as executor:
+        results = list(executor.map(function, items))
+    LOG.info("%s: done in %.0fs", label, time.monotonic() - started)
+    return results
 
 
 def prepare_entries(projects: list[RtdProject], config: Config) -> list[Entry]:

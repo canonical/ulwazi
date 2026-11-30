@@ -1,9 +1,10 @@
 name: Adoption dashboard
 
-# Regenerates the Ulwazi adoption data every day, stores it on the orphan
-# `adoption-data` branch and (optionally) publishes the dashboard on GitHub
-# Pages. Runs never come from pull requests, so no secret reaches a fork.
-# See tools/adoption/README.md.
+# Tests the dashboard tool (tools/adoption/tests, apart from the theme's
+# `make test`), then regenerates the Ulwazi adoption data every day, stores it
+# on the orphan `adoption-data` branch and (optionally) publishes the dashboard
+# on GitHub Pages. Pull requests run the tests only, so no secret reaches a
+# fork. See tools/adoption/README.md.
 
 on:
   schedule:
@@ -20,11 +21,14 @@ on:
     paths:
       - "tools/adoption/**"
       - ".github/workflows/adoption.yaml"
-
-# One run at a time: the data branch is a single linear history.
-concurrency:
-  group: adoption-dashboard
-  cancel-in-progress: false
+      - "pyproject.toml"
+      - "uv.lock"
+  pull_request:
+    paths:
+      - "tools/adoption/**"
+      - ".github/workflows/adoption.yaml"
+      - "pyproject.toml"
+      - "uv.lock"
 
 permissions: {}
 
@@ -33,10 +37,37 @@ env:
   DATA_BRANCH: adoption-data
 
 jobs:
+  test:
+    name: Test the dashboard tool
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10 # v6.0.3
+        with:
+          persist-credentials: false
+
+      - name: Set up uv
+        uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+
+      - name: Install Chromium for the browser smoke test
+        run: uv run --only-group adoption-test python -m playwright install --with-deps chromium
+
+      - name: Run the tests
+        run: make adoption-test
+
   build:
     name: Collect data and build the dashboard
+    needs: test
+    if: github.event_name != 'pull_request'
     runs-on: ubuntu-latest
     timeout-minutes: 60
+    # One run at a time: the data branch is a single linear history.
+    concurrency:
+      group: adoption-dashboard
+      cancel-in-progress: false
     permissions:
       contents: write # push the data branch
     steps:
@@ -136,7 +167,7 @@ jobs:
     needs: build
     # Opt in with the repository variable ADOPTION_PAGES=true after setting
     # Settings > Pages > Source to "GitHub Actions".
-    if: vars.ADOPTION_PAGES == 'true' && (github.event_name != 'workflow_dispatch' || inputs.publish)
+    if: vars.ADOPTION_PAGES == 'true' && github.event_name != 'pull_request' && (github.event_name != 'workflow_dispatch' || inputs.publish)
     runs-on: ubuntu-latest
     permissions:
       pages: write

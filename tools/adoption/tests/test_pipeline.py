@@ -17,25 +17,36 @@ from typing import Any
 
 import pytest
 
-from tools.adoption import cli
-from tools.adoption.cache import Cache
-from tools.adoption.config import ConfigError, load_config
-from tools.adoption.detect.rtd_api import RtdClient, RtdError, detect_from_api
-from tools.adoption.detect.rtd_file import detect_from_file
-from tools.adoption.models import DataError, RtdProject, write_json
-from tools.adoption.process import pipeline
-from tools.adoption.process.corrections import KNOWN_ISSUES
-from tools.adoption.process.github import GitHub, RepoFiles, RepoInfo
-from tools.adoption.process.live_site import LiveResult, parse_page, served_by
-from tools.adoption.process.locate import locate_docs
-from tools.adoption.process.proxied import confirms
-from tools.adoption.process.requirements import Req
-from tools.adoption.process.stack import detect_stack
-from tools.adoption.process.summary import deltas, summarize, update_history
-from tools.adoption.process.ulwazi import resolve_ulwazi
-from tools.adoption.process.ulwazi_releases import Catalogue, Release, asset_checksum
-from tools.adoption.process.ulwazi_repo import RepoUlwazi, parse_conf
-from tools.adoption.process.upstream import Upstream
+from tools.adoption import cli, pipeline
+from tools.adoption.config import (
+    ConfigError,
+    DataError,
+    RtdProject,
+    load_config,
+    write_json,
+)
+from tools.adoption.detect import RtdClient, RtdError, detect_from_api, detect_from_file
+from tools.adoption.net import Cache, GitHub, RepoFiles, RepoInfo
+from tools.adoption.pipeline import confirms
+from tools.adoption.repository import (
+    KNOWN_ISSUES,
+    RepoUlwazi,
+    Req,
+    Upstream,
+    detect_stack,
+    locate_docs,
+    parse_conf,
+)
+from tools.adoption.stats import deltas, summarize, update_history
+from tools.adoption.ulwazi import (
+    Catalogue,
+    LiveResult,
+    Release,
+    asset_checksum,
+    parse_page,
+    resolve_ulwazi,
+    served_by,
+)
 
 TODAY = dt.date(2026, 11, 27)
 OID = "a" * 40
@@ -351,7 +362,7 @@ def test_asset_checksums_and_releases():
 
 def test_conf_py_is_read_quietly(recwarn):
     # Regression: a project's "https://github\.com" (not a raw string) made
-    # Python print SyntaxWarnings in the middle of the progress bar.
+    # Python print SyntaxWarnings in the middle of the log.
     conf = 'html_theme = "ulwazi"\nlinkcheck_ignore = ["https://github\\.com/.*"]\n'
     assert parse_conf(conf).theme == "ulwazi"
     assert not [w for w in recwarn if issubclass(w.category, SyntaxWarning)]

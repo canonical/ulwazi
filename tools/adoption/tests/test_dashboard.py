@@ -1,6 +1,6 @@
 """Tests of the dashboard page, rendered from the committed sample.
 
-The sample is a subset of real data (see ``samples.py``), so the expectations
+The sample is a subset of real data (see ``stats.py``), so the expectations
 are read from it rather than written down: ``make sample-refresh`` must not
 break them. States the real data may lack (RTD-proxy, pending deploy,
 version ranges, merged projects) are added to a copy of the sample.
@@ -21,10 +21,9 @@ from typing import Any
 import pytest
 from bs4 import BeautifulSoup
 
-from tools.adoption.models import DataError, read_json
-from tools.adoption.render import STATIC_FILES, render_site
-from tools.adoption.render.view import REASON_LABELS
-from tools.adoption.samples import SAMPLE_DIR, make_sample
+from tools.adoption.config import DataError, read_json
+from tools.adoption.render import REASON_LABELS, STATIC_FILES, render_site
+from tools.adoption.stats import SAMPLE_DIR, make_sample
 
 NOW = dt.datetime(2026, 11, 29, 12, 0, tzinfo=dt.UTC)
 SAMPLE = read_json(SAMPLE_DIR / "adoption.json")
@@ -72,7 +71,8 @@ def test_page_shows_the_sample(tmp_path):
     assert tiles["RTD projects"] == str(summary["total"])
     assert tiles["Sphinx Stack detected"] == str(summary["sphinx_stack"])
     assert tiles["Out of scope"] == str(summary["out_of_scope"])
-    assert f"{summary['ulwazi_percent']}" in soup.select_one(".adopt-percent").text
+    percent = soup.select_one(".adopt-percent__value").text
+    assert percent == f"{summary['ulwazi_percent']:g}"
     assert len(soup.select("tr.adopt-row")) == len(SAMPLE["projects"])
 
     project = first(lambda p: p["sphinx_stack"]["detected"] and p["repo"]["url"])

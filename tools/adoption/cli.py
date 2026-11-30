@@ -3,30 +3,32 @@
 from __future__ import annotations
 
 import argparse
-import functools
-import http.server
 import logging
 import os
-import sys
 from collections.abc import Sequence
 from pathlib import Path
 
-from tools.adoption.cache import Cache
-from tools.adoption.config import Config, ConfigError, load_config
+from tools.adoption import pipeline
+from tools.adoption.config import (
+    Config,
+    ConfigError,
+    DataError,
+    RtdProject,
+    load_config,
+)
 from tools.adoption.detect import (
     PRIVATE_CANDIDATES_FILE,
     RTD_PROJECTS_FILE,
+    RtdClient,
+    RtdError,
+    detect_from_api,
+    detect_from_file,
     write_private_candidates,
     write_rtd_projects,
 )
-from tools.adoption.detect.rtd_api import RtdClient, RtdError, detect_from_api
-from tools.adoption.detect.rtd_file import detect_from_file
-from tools.adoption.http import FetchError
-from tools.adoption.models import DataError, RtdProject
-from tools.adoption.process import pipeline
-from tools.adoption.process.github import GitHubError, find_token
-from tools.adoption.progress import configure_logging
+from tools.adoption.net import Cache, FetchError, GitHubError, find_token
 from tools.adoption.render import RenderError, render_site
+from tools.adoption.stats import refresh
 
 HERE = Path(__file__).parent
 LOG = logging.getLogger("adoption")
@@ -55,49 +57,32 @@ def build_parser() -> argparse.ArgumentParser:
     commands = parser.add_subparsers(dest="command", required=True)
 
     detect = commands.add_parser("detect", help="layer 1: list public RTD projects")
-    _add_detect_options(detect)
+    detect.add_argument(
+        "--file", type=Path, help="import projects from a CSV/JSON export"
+    )
+    detect.add_argument(
+        "--assume-public",
+        action="store_true",
+        help="treat rows without privacy_level as public (file import)",
+    )
+    detect.add_argument("--no-builds", action="store_true", help="skip RTD build dates")
+    detect.add_argument("--limit", type=int, help="stop after this many projects")
 
     process = commands.add_parser("process", help="layer 2: detect versions")
-    _add_process_options(process)
-    # `all` already has --limit (from the detection options) and passes it on.
+    process.add_argument("--only", nargs="+", metavar="SLUG", help="process only these")
+    process.add_argument("--no-live", action="store_true", help="skip live-site checks")
     process.add_argument(
         "--limit", type=int, help="process only the first N projects (partial run)"
     )
 
     render = commands.add_parser("render", help="layer 3: build the dashboard")
-    _add_render_options(render)
+    render.add_argument("--input", type=Path, help="adoption.json to render")
 
-    everything = commands.add_parser("all", help="run all three layers")
-    _add_detect_options(everything)
-    _add_process_options(everything)
-    _add_render_options(everything)
-
-    serve = commands.add_parser("serve", help="serve the built dashboard locally")
-    serve.add_argument("--host", default="127.0.0.1")
-    serve.add_argument("--port", type=int, default=8001)
+    sample = commands.add_parser(
+        "sample", help="write a public subset of --data-dir to OUTPUT"
+    )
+    sample.add_argument("output", type=Path)
     return parser
-
-
-def _add_detect_options(parser: argparse.ArgumentParser) -> None:
-    parser.add_argument(
-        "--file", type=Path, help="import projects from a CSV/JSON export"
-    )
-    parser.add_argument(
-        "--assume-public",
-        action="store_true",
-        help="treat rows without privacy_level as public (file import)",
-    )
-    parser.add_argument("--no-builds", action="store_true", help="skip RTD build dates")
-    parser.add_argument("--limit", type=int, help="stop after this many projects")
-
-
-def _add_process_options(parser: argparse.ArgumentParser) -> None:
-    parser.add_argument("--only", nargs="+", metavar="SLUG", help="process only these")
-    parser.add_argument("--no-live", action="store_true", help="skip live-site checks")
-
-
-def _add_render_options(parser: argparse.ArgumentParser) -> None:
-    parser.add_argument("--input", type=Path, help="adoption.json to render")
 
 
 def _detect(args: argparse.Namespace, config: Config) -> None:
@@ -164,7 +149,7 @@ def _process(args: argparse.Namespace, config: Config) -> None:
         cache_dir=args.cache_dir,
         github_token=find_token(),
         only=args.only,
-        limit=getattr(args, "limit", None),
+        limit=args.limit,
         live=not args.no_live,
         private_file=args.private_dir / PRIVATE_CANDIDATES_FILE,
         rtd=rtd,
@@ -179,35 +164,23 @@ def _render(args: argparse.Namespace) -> None:
     )
 
 
-def _serve(args: argparse.Namespace) -> None:
-    if not (args.build_dir / "index.html").is_file():
-        raise RenderError(f"{args.build_dir}/index.html is missing; run 'render' first")
-    handler = functools.partial(
-        http.server.SimpleHTTPRequestHandler, directory=str(args.build_dir)
-    )
-    with http.server.ThreadingHTTPServer((args.host, args.port), handler) as server:
-        LOG.info("Serving http://%s:%d (Ctrl+C to stop)", args.host, args.port)
-        try:
-            server.serve_forever()
-        except KeyboardInterrupt:
-            LOG.info("Stopped")
-
-
 def main(argv: Sequence[str] | None = None) -> int:
     """Run the tool and return the process exit code."""
     args = build_parser().parse_args(argv)
-    configure_logging(verbose=args.verbose)
+    logging.basicConfig(
+        level=logging.DEBUG if args.verbose else logging.INFO,
+        format="%(levelname)s %(message)s",
+    )
     try:
-        if args.command == "serve":
-            _serve(args)
-            return 0
-        config = load_config(args.config) if args.command != "render" else None
-        if config is not None and args.command in {"detect", "all"}:
-            _detect(args, config)
-        if config is not None and args.command in {"process", "all"}:
-            _process(args, config)
-        if args.command in {"render", "all"}:
+        if args.command == "detect":
+            _detect(args, load_config(args.config))
+        elif args.command == "process":
+            _process(args, load_config(args.config))
+        elif args.command == "render":
             _render(args)
+        else:
+            count = refresh(args.data_dir, args.output)
+            LOG.info("Wrote %d projects to %s", count, args.output)
     except pipeline.PublishRefusedError as error:
         LOG.error("%s", error)  # noqa: TRY400 - a message, not a traceback
         return EXIT_REFUSED

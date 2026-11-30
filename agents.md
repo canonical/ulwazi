@@ -152,7 +152,7 @@ The adoption make logic lives in `tools/adoption/Makefile`; the top-level
 (`ONLY`, `LIMIT`, `NO_LIVE`, `DATA_DIR`, ...); see the README.
 
 - The Sphinx Stack 3.0 release ships a version file that says `2.0`;
-  `process/corrections.py` corrects it from other files and switches itself off
+  `KNOWN_ISSUES` in `repository.py` corrects it from other files and switches itself off
   when upstream fixes the tag. Keep its tests in `tools/adoption/tests/test_pipeline.py`.
   Only use signs the 3.0 release commits made (Ulwazi replacing
   `canonical-sphinx`, dependency bumps): files added to upstream `main` between
@@ -163,14 +163,17 @@ The adoption make logic lives in `tools/adoption/Makefile`; the top-level
   tests check this. Data lives on the `adoption-data` branch, never on code
   branches (`tools/adoption/data/` is git-ignored). The only committed data
   is `tools/adoption/sample/`: a public-only subset of real data
-  (`make -C tools/adoption sample-refresh`, see `samples.py`).
+  (`make -C tools/adoption sample-refresh`, see `stats.py`).
+- The code is a few cohesive modules (see "Code layout" in the README), split
+  into `# --- ... ---` sections; prefer adding to a section over new files.
 - Styles are plain CSS with no build step: edit
-  `tools/adoption/render/static/dashboard.css`. `vanilla-base.css` next to it
-  is vendored (Vanilla's `vf-base`); only after a Vanilla upgrade, regenerate
-  it with `make -C tools/adoption vanilla-base` (the only target needing npm).
+  `tools/adoption/site/dashboard.css`. `vanilla-base.css` next to it is
+  vendored, compressed and generated (Vanilla's `vf-base`); never edit it, and
+  only after a Vanilla upgrade regenerate it with
+  `make -C tools/adoption vanilla-base` (the only target needing npm).
 - Keep the dashboard separate from the theme: its tests live in
-  `tools/adoption/tests/` (run by `make adoption-test` and the
-  `adoption-tests.yaml` workflow), not in `tests/`, `TEST_CATEGORIES` or the
+  `tools/adoption/tests/` (run by `make adoption-test` and the `test` job of
+  the `adoption.yaml` workflow), not in `tests/`, `TEST_CATEGORIES` or the
   test inventory; `MANIFEST.in` prunes `tools/` from the sdist.
 
 ### Cleaning
