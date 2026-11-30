@@ -138,6 +138,10 @@ site:
     source: theme-toggle.js browser journey across two pages
     checks:
       - tests/test_features.py::test_features_slow
+  - name: Side navigation colour scheme follows the theme
+    source: default.css html.is-dark rule; computed color-scheme of the side navigation in Chromium, in the dark-mode journey
+    checks:
+      - tests/test_features.py::test_features_slow
   - name: Search result and breadcrumb navigation
     source: search page, one queried result and its breadcrumb in Chromium
     checks:
