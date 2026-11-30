@@ -142,23 +142,15 @@ def request(
 
 # --- File cache --------------------------------------------------------------
 
-MISSING = b"\x00adoption-cache-missing\x00"
-
-
-@dataclass(frozen=True)
-class Cached:
-    """A cache hit. ``data`` is ``None`` when a 404 was cached."""
-
-    data: bytes | None
-
 
 class Cache:
     """Store bytes under ``<dir>/<namespace>/<sha256(key)>``.
 
     Entries never expire, so a key must change whenever its content does (a
-    commit id, a checksum, a modification time). A missing remote file is
-    cached as a marker so it is not requested again. Writes are atomic so
-    parallel workers and interrupted runs are safe.
+    commit id, a checksum, a modification time). Only successful answers are
+    stored: a failure or a 404 may be temporary, and a cached one would be
+    wrong for good. Writes are atomic so parallel workers and interrupted runs
+    are safe.
     """
 
     def __init__(self, directory: Path | None) -> None:
@@ -170,24 +162,39 @@ class Cache:
         digest = hashlib.sha256(key.encode("utf-8")).hexdigest()
         return self.directory / namespace / digest[:2] / digest
 
-    def get(self, namespace: str, key: str) -> Cached | None:
-        """Return the cached entry, or ``None`` if there is none."""
+    def get(self, namespace: str, key: str) -> bytes | None:
+        """Return the cached bytes, or ``None`` if there are none."""
         path = self._path(namespace, key)
         if path is None or not path.is_file():
             return None
-        data = path.read_bytes()
-        return Cached(None if data == MISSING else data)
+        return path.read_bytes()
 
-    def put(self, namespace: str, key: str, data: bytes | None) -> None:
-        """Store ``data`` (``None`` records that the resource does not exist)."""
+    def put(self, namespace: str, key: str, data: bytes) -> None:
+        """Store ``data``."""
         path = self._path(namespace, key)
         if path is None:
             return
         path.parent.mkdir(parents=True, exist_ok=True)
         # Unique per write: worker threads may store the same key concurrently.
         temporary = path.with_name(f"{path.name}.{uuid.uuid4().hex}.tmp")
-        temporary.write_bytes(MISSING if data is None else data)
+        temporary.write_bytes(data)
         temporary.replace(path)
+
+    def get_json(self, namespace: str, key: str) -> dict[str, Any] | None:
+        """Return a cached JSON object; an unreadable entry counts as absent."""
+        data = self.get(namespace, key)
+        if data is None:
+            return None
+        try:
+            value = json.loads(data)
+        except ValueError:  # includes undecodable bytes and truncated JSON
+            LOG.warning("Ignoring the unreadable cache entry %s/%s", namespace, key)
+            return None
+        return value if isinstance(value, dict) else None  # pyright: ignore[reportUnknownVariableType]
+
+    def put_json(self, namespace: str, key: str, value: dict[str, Any]) -> None:
+        """Store a JSON object."""
+        self.put(namespace, key, json.dumps(value).encode("utf-8"))
 
 
 # --- GitHub ------------------------------------------------------------------
@@ -402,15 +409,13 @@ class GitHub:
         cacheable = bool(_FULL_OID.match(ref))
         key = f"{owner}/{name}@{ref}:{path}"
         if cacheable and (hit := self._cache.get("raw", key)) is not None:
-            return hit.data
+            return hit
         url = f"{RAW}/{owner}/{name}/{quote(ref, safe='')}/{quote(path)}"
         try:
             response = request(url, limiter=self._raw_limiter, timeout=30)
         except FetchError as error:
             raise GitHubError(str(error)) from error
         if response.status == HTTP_NOT_FOUND:
-            if cacheable:
-                self._cache.put("raw", key, None)
             return None
         if not response.ok:
             raise GitHubError(f"HTTP {response.status} reading {owner}/{name}:{path}")

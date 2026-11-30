@@ -10,14 +10,17 @@ safety stop. Nothing here touches the network: GitHub is an in-memory fake.
 
 import dataclasses
 import datetime as dt
+import hashlib
+import io
 import json
+import zipfile
 import zlib
 from pathlib import Path
 from typing import Any
 
 import pytest
 
-from tools.adoption import cli, pipeline
+from tools.adoption import cli, net, pipeline, ulwazi
 from tools.adoption.config import (
     ConfigError,
     DataError,
@@ -26,7 +29,7 @@ from tools.adoption.config import (
     write_json,
 )
 from tools.adoption.detect import RtdClient, RtdError, detect_from_api, detect_from_file
-from tools.adoption.net import Cache, GitHub, RepoFiles, RepoInfo
+from tools.adoption.net import Cache, FetchError, GitHub, RepoFiles, RepoInfo, Response
 from tools.adoption.pipeline import confirms
 from tools.adoption.repository import (
     KNOWN_ISSUES,
@@ -39,6 +42,7 @@ from tools.adoption.repository import (
 )
 from tools.adoption.stats import deltas, summarize, update_history
 from tools.adoption.ulwazi import (
+    STATIC_PREFIX,
     Catalogue,
     LiveResult,
     Release,
@@ -358,6 +362,75 @@ def test_asset_checksums_and_releases():
     assert CATALOGUE.match({"css/vanilla-main.css": "deadbeef"}) == []
     built = dt.datetime(2026, 10, 20, tzinfo=dt.UTC)
     assert CATALOGUE.newest_matching("~=1.0", built).version == "1.0.2"
+
+
+def test_cache_never_keeps_a_bad_answer(tmp_path, monkeypatch):
+    cache = Cache(tmp_path)
+    # An unreadable or wrongly shaped entry is a miss, not a crash.
+    cache.put("ns", "truncated", b'{"a": ')
+    cache.put("ns", "binary", b"\xff\xfe")
+    cache.put("ns", "list", b"[1]")
+    assert [cache.get_json("ns", key) for key in ("truncated", "binary", "list")] == [
+        None,
+        None,
+        None,
+    ]
+    cache.put_json("ns", "good", {"a": 1})
+    assert cache.get_json("ns", "good") == {"a": 1}
+
+    # A 404 is never remembered (it may be temporary), and neither is a tag
+    # (it can move); a file at a commit is.
+    answers = [Response(404, b"", ""), Response(200, b"text", "")]
+    monkeypatch.setattr(net, "request", lambda *args, **kwargs: answers.pop(0))
+    github = GitHub(None, cache)
+    assert github.raw("o", "r", OID, "f") is None
+    assert github.raw("o", "r", OID, "f") == b"text"
+    monkeypatch.setattr(net, "request", lambda *args, **kwargs: pytest.fail("cached"))
+    assert github.raw("o", "r", OID, "f") == b"text"
+    answers = [Response(200, b"v1", ""), Response(200, b"v2", "")]
+    monkeypatch.setattr(net, "request", lambda *args, **kwargs: answers.pop(0))
+    assert github.raw("o", "r", "3.0", "f") == b"v1"
+    assert github.raw("o", "r", "3.0", "f") == b"v2"
+
+
+def test_wheel_is_checked_against_pypi(tmp_path, monkeypatch):
+    buffer = io.BytesIO()
+    with zipfile.ZipFile(buffer, "w") as archive:
+        archive.writestr(f"{STATIC_PREFIX}css/vanilla-main.css", "body {}")
+    wheel = buffer.getvalue()
+    digest = hashlib.sha256(wheel).hexdigest()
+    index = {
+        "releases": {
+            "1.0.0": [
+                {
+                    "packagetype": "bdist_wheel",
+                    "url": "https://files.example/ulwazi.whl",
+                    "digests": {"sha256": digest},
+                    "upload_time_iso_8601": "2026-10-12T00:00:00Z",
+                }
+            ]
+        }
+    }
+    served = {"body": wheel}
+
+    def fake_request(url: str, **kwargs: Any) -> Response:
+        body = json.dumps(index).encode() if url.endswith("/json") else served["body"]
+        return Response(200, body, url)
+
+    monkeypatch.setattr(ulwazi, "request", fake_request)
+    cache = Cache(tmp_path)
+
+    served["body"] = wheel + b"tampered"
+    with pytest.raises(FetchError, match="sha256"):
+        Catalogue.load(cache, "ulwazi")
+    assert cache.get("ulwazi-assets", digest) is None
+
+    served["body"] = wheel
+    catalogue = Catalogue.load(cache, "ulwazi")
+    assert catalogue.releases[0].assets == {
+        "css/vanilla-main.css": asset_checksum(b"body {}")
+    }
+    assert cache.get_json("ulwazi-assets", digest) is not None
 
 
 def test_conf_py_is_read_quietly(recwarn):

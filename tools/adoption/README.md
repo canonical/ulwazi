@@ -75,8 +75,9 @@ the next real `adoption-build`.
   are never cached, so every scan reads them again and always sees the
   current privacy and builds. `NO_BUILDS=1` skips the build dates.
 - **Inspecting repositories** reads a few files from each one (about 250
-  repositories, under a minute). Files are cached by commit, so only changed
-  repositories cost anything on later runs.
+  repositories, under a minute). Files that exist at a commit are cached by
+  commit, so only changed repositories cost much on later runs; missing files
+  (404) are asked for again every time.
 - **Checking live sites** downloads each project's published home page (four
   at a time), then the proxy addresses of the private candidates whose
   repository is public. These pages are never cached. `NO_LIVE=1` skips both.
@@ -271,8 +272,12 @@ an author and a date. See the comments in the file for all options:
   and Ulwazi wheel fingerprints (keyed by wheel checksum). Entries never
   expire. Everything that can change without a new key is read again on every
   run: the RTD project list, version privacy and build dates, repository
-  metadata, upstream Sphinx Stack tags and live sites. CI restores this folder
-  from the previous run.
+  metadata, upstream Sphinx Stack tags and live sites. Only successful answers
+  are stored (never a failure or a 404, which may be temporary), a downloaded
+  Ulwazi wheel must match the checksum PyPI lists for it, and an unreadable
+  entry is ignored and fetched again. To reset the cache, delete the folder (in
+  CI, delete the `adoption-cache-*` entries in the repository's Actions
+  caches). CI restores this folder from the previous run.
 - `tools/adoption/.private/` (git-ignored) holds the proxy candidates. In CI
   it stays in the job's checkout: it is not committed, cached or uploaded.
 - `.github/workflows/adoption.yaml` runs the tests (job `test`), then

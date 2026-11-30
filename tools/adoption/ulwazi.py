@@ -10,8 +10,8 @@ live site cannot tell, the repository's ``conf.py`` and requirements decide.
 from __future__ import annotations
 
 import datetime as dt
+import hashlib
 import io
-import json
 import logging
 import re
 import zipfile
@@ -95,16 +95,16 @@ class Catalogue:
                 continue
             wheel = wheels[0]
             sha256 = wheel["digests"]["sha256"]
-            hit = cache.get("ulwazi-assets", sha256)
-            if hit and hit.data:
-                assets = json.loads(hit.data)
-            else:
+            assets = cache.get_json("ulwazi-assets", sha256)
+            if assets is None:
                 LOG.info("Fingerprinting Ulwazi %s", version)
                 download = request(wheel["url"], timeout=120)
                 if not download.ok:
                     raise FetchError(f"Cannot download Ulwazi {version}")
+                if hashlib.sha256(download.body).hexdigest() != sha256:
+                    raise FetchError(f"Ulwazi {version} does not match its PyPI sha256")
                 assets = _fingerprint_wheel(download.body)
-                cache.put("ulwazi-assets", sha256, json.dumps(assets).encode("utf-8"))
+                cache.put_json("ulwazi-assets", sha256, assets)
             uploaded = dt.datetime.fromisoformat(
                 wheel["upload_time_iso_8601"].replace("Z", "+00:00")
             )

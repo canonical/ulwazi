@@ -204,14 +204,12 @@ class RtdClient:
 
     def detail(self, slug: str, modified: str | None) -> dict[str, Any]:
         """Fetch project details (privacy level, config path), cached by ``modified``."""
-        key = f"{slug}@{modified or 'unknown'}"
-        if modified:
-            hit = self._cache.get("rtd-detail", key)
-            if hit and hit.data:
-                return json.loads(hit.data)
+        key = f"{slug}@{modified}"
+        if modified and (hit := self._cache.get_json("rtd-detail", key)) is not None:
+            return hit
         data = self._get(f"{self.base_url}/api/v3/projects/{slug}/")
         if modified:
-            self._cache.put("rtd-detail", key, json.dumps(data).encode("utf-8"))
+            self._cache.put_json("rtd-detail", key, data)
         return data
 
     def last_successful_build(
