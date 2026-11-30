@@ -100,44 +100,46 @@ def read_rtd_yaml(files: RepoFiles, configured_path: str | None) -> str | None:
     return None
 
 
-def _candidates(rtd_yaml: str | None, override: str | None) -> list[tuple[str, str]]:
-    ordered: list[tuple[str, str]] = []
-    if override:
-        ordered.append((override.strip("/") or ".", "configured override"))
-    if rtd_yaml and (configuration := sphinx_configuration(rtd_yaml)):
-        ordered.append(
-            (
-                posixpath.dirname(configuration.removeprefix("./")) or ".",
-                "sphinx.configuration in the Read the Docs file",
-            )
-        )
-    ordered.extend((directory, "common location") for directory in FALLBACK_DIRECTORIES)
-    seen: set[str] = set()
-    unique = []
-    for directory, how in ordered:
-        if directory not in seen:
-            seen.add(directory)
-            unique.append((directory, how))
-    return unique
+def _version_file(files: RepoFiles, directory: str) -> str | None:
+    for version_file in VERSION_FILES:
+        path = join(directory, version_file)
+        if files.exists(path):
+            return path
+    return None
 
 
 def locate_docs(
     files: RepoFiles, *, rtd_yaml: str | None, override: str | None = None
 ) -> DocsLocation | None:
-    """Find the docs folder, preferring one that has a Sphinx Stack version file.
+    """Find the docs folder, giving explicit locations precedence.
 
     Order: manual override, ``sphinx.configuration`` of ``.readthedocs.yaml``,
-    common folder names, and finally a scan of the repository's file list.
+    common folder names, and finally a scan of the repository's file list. In
+    common folders, look for a Sphinx Stack version file before ``conf.py``.
     """
-    candidates = _candidates(rtd_yaml, override)
-    for directory, how in candidates:
-        for version_file in VERSION_FILES:
-            path = join(directory, version_file)
-            if files.exists(path):
-                return DocsLocation(directory, how, path)
-    for directory, how in candidates:
+    configured: dict[str, str] = {}
+    if override:
+        configured[override.strip("/") or "."] = "configured override"
+    if rtd_yaml and (configuration := sphinx_configuration(rtd_yaml)):
+        directory = posixpath.dirname(configuration.removeprefix("./")) or "."
+        configured.setdefault(
+            directory, "sphinx.configuration in the Read the Docs file"
+        )
+
+    for directory, how in configured.items():
+        version_file = _version_file(files, directory)
+        if version_file is not None or files.exists(join(directory, "conf.py")):
+            return DocsLocation(directory, how, version_file)
+
+    common = [
+        directory for directory in FALLBACK_DIRECTORIES if directory not in configured
+    ]
+    for directory in common:
+        if version_file := _version_file(files, directory):
+            return DocsLocation(directory, "common location", version_file)
+    for directory in common:
         if files.exists(join(directory, "conf.py")):
-            return DocsLocation(directory, how)
+            return DocsLocation(directory, "common location")
     return _from_tree(files)
 
 

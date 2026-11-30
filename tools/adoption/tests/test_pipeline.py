@@ -182,7 +182,7 @@ def test_detection_keeps_only_public_projects(tmp_path):
     # missing default version keeps it out.
     class FakeRtd(RtdClient):
         def __init__(self) -> None:
-            super().__init__(business, "token", Cache(None))
+            super().__init__(business, "token")
 
         def list_projects(self, organization):
             yield {"slug": "public-one", "privacy_level": "public"}
@@ -255,6 +255,31 @@ def test_locate_docs():
     assert locate_docs(files, rtd_yaml=None).version_file == "docs/.sphinx/version"
     files, _ = make_files({"README.md": ""})
     assert locate_docs(files, rtd_yaml=None) is None
+
+
+def test_locate_docs_prefers_explicit_locations():
+    files, _ = make_files(
+        {
+            "docs/_dev/version": "3.0",
+            "docs/conf.py": "",
+            "product/site/conf.py": "",
+            "manual/conf.py": "",
+        }
+    )
+    rtd_yaml = "sphinx:\n  configuration: product/site/conf.py\n"
+
+    overridden = locate_docs(files, rtd_yaml=rtd_yaml, override="manual")
+    assert (overridden.path, overridden.version_file) == ("manual", None)
+    different_stack = "sphinx:\n  configuration: docs/conf.py\n"
+    assert (
+        locate_docs(files, rtd_yaml=different_stack, override="manual").path == "manual"
+    )
+    configured = locate_docs(files, rtd_yaml=rtd_yaml)
+    assert (configured.path, configured.version_file) == ("product/site", None)
+    assert (
+        locate_docs(files, rtd_yaml=rtd_yaml, override="missing").path == "product/site"
+    )
+    assert locate_docs(files, rtd_yaml=None, override="missing").path == "docs"
 
 
 def test_version_file_legacy_and_missing_stack():
@@ -573,8 +598,8 @@ def build_services(tmp_path: Path, extra_config: str = "") -> pipeline.Services:
 
 def process(services: pipeline.Services, projects: list[RtdProject], **kwargs: Any):
     kwargs.setdefault("previous", {})
-    records = pipeline.process_projects(projects, services, today=TODAY, **kwargs)
-    return {r["slug"]: r for r in records}
+    result = pipeline.process_projects(projects, services, today=TODAY, **kwargs)
+    return {r["slug"]: r for r in result.records}
 
 
 def test_scope_rules_and_errors(tmp_path):
@@ -737,6 +762,33 @@ def test_a_redirected_project_is_counted_once(tmp_path, monkeypatch):
     assert (summary["ulwazi_percent"], summary["folded"]) == (100.0, 1)
 
 
+@pytest.mark.parametrize(
+    ("slug", "destination_uses_ulwazi", "state", "uses_ulwazi"),
+    [("plain", True, "none", False), ("adopted", False, "repo", True)],
+)
+def test_unlisted_redirect_uses_repository_evidence(
+    tmp_path, monkeypatch, slug, destination_uses_ulwazi, state, uses_ulwazi
+):
+    services = build_services(tmp_path)
+    services.config = dataclasses.replace(services.config, live_site_checks=True)
+    destination = "unlisted-project"
+    page = served(
+        destination,
+        uses=destination_uses_ulwazi,
+        url=f"https://documentation.ubuntu.com/{destination}/",
+    )
+    monkeypatch.setattr(pipeline, "check_live", lambda _url: page)
+
+    record = process(services, [project(slug)])[slug]
+    assert record["scope"]["reason"] is None
+    ulwazi = record["ulwazi"]
+    assert (ulwazi["state"], ulwazi["uses"]) == (state, uses_ulwazi)
+    assert ulwazi["live_checked"]
+    assert not ulwazi["live_ok"]
+    assert ulwazi["primary_checksum"] is None
+    assert destination not in json.dumps(record)
+
+
 def test_proxied_projects_are_confirmed_before_they_are_named(
     tmp_path, monkeypatch, caplog
 ):
@@ -878,3 +930,72 @@ def test_run_refuses_to_replace_the_data_when_too_many_fail(tmp_path, monkeypatc
         run()
     assert (data / "adoption.json").read_text() == before
     assert (data / "adoption.rejected.json").is_file()
+
+
+@pytest.mark.parametrize("lost", [("adopted",), ("adopted", "plain")])
+def test_run_keeps_snapshot_and_history_when_repository_visibility_drops(
+    tmp_path, monkeypatch, lost
+):
+    data = tmp_path / "data"
+    services = build_services(tmp_path)
+    write_json(
+        data / "rtd-projects.json",
+        {
+            "schema_version": 1,
+            "projects": [
+                vars(project("adopted")),
+                vars(project("plain")),
+                vars(project("unlisted", PRIVATE_NAME)),
+            ],
+        },
+    )
+    monkeypatch.setattr(Catalogue, "load", staticmethod(lambda *_args: CATALOGUE))
+    monkeypatch.setattr(pipeline, "GitHub", lambda *_args: services.github)
+
+    def run(today):
+        return pipeline.run(
+            config=services.config,
+            data_dir=data,
+            cache_dir=None,
+            github_token=None,
+            live=False,
+            today=today,
+        )
+
+    # A source repository that has never been visible does not count as a loss.
+    assert run(TODAY)["summary"]["total"] == 2
+    snapshot = (data / "adoption.json").read_bytes()
+    history = (data / "history.jsonl").read_bytes()
+    assert isinstance(services.github, FakeGitHub)
+    for name in lost:
+        services.github.visible.pop(("canonical", name))
+
+    with pytest.raises(pipeline.PublishRefusedError):
+        run(TODAY + dt.timedelta(days=1))
+
+    assert (data / "adoption.json").read_bytes() == snapshot
+    assert (data / "history.jsonl").read_bytes() == history
+    rejected = (data / "adoption.rejected.json").read_text(encoding="utf-8")
+    assert json.loads(rejected)["summary"]["total"] == 2 - len(lost)
+    assert PRIVATE_NAME not in rejected
+
+
+def test_first_full_run_refuses_an_empty_snapshot(tmp_path, monkeypatch):
+    services = build_services(tmp_path)
+    write_json(
+        tmp_path / "rtd-projects.json",
+        {"schema_version": 1, "projects": [vars(project("unlisted", PRIVATE_NAME))]},
+    )
+    monkeypatch.setattr(Catalogue, "load", staticmethod(lambda *_args: CATALOGUE))
+    monkeypatch.setattr(pipeline, "GitHub", lambda *_args: services.github)
+    with pytest.raises(pipeline.PublishRefusedError, match="No public project records"):
+        pipeline.run(
+            config=services.config,
+            data_dir=tmp_path,
+            cache_dir=None,
+            github_token=None,
+            live=False,
+            today=TODAY,
+        )
+    assert not (tmp_path / "adoption.json").exists()
+    assert not (tmp_path / "history.jsonl").exists()

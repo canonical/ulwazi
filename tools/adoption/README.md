@@ -53,7 +53,7 @@ purpose. An empty value, `0`, `false` and `no` switch a `NO_*` option off.
 | `DATA_DIR`, `CACHE_DIR`, `BUILD_DIR`, `CONFIG` | all     | Folders and configuration file (defaults: see the CLI below) |
 | `PRIVATE_DIR`                                  | `scan`  | Local-only proxy candidates (default `.private/`)            |
 | `RTD_FILE`                                     | `scan`  | Import projects from a CSV/JSON export instead of the API    |
-| `NO_BUILDS`                                    | `scan`  | Skip the RTD build dates                                     |
+| `NO_BUILDS`                                    | `scan`  | Skip RTD build dates, including for RTD-proxy projects       |
 | `ONLY`, `LIMIT`                                | `scan`  | A partial run (see below)                                    |
 | `NO_LIVE`                                      | `scan`  | Skip the live-site checks                                    |
 | `INPUT`                                        | `build` | Render another `adoption.json`                               |
@@ -73,7 +73,7 @@ the next real `adoption-build`.
   version), and every listed project one more (its last successful build).
   On 29 Nov 2026 that was 329 + 163 = 492 requests, 8 m 36 s. These answers
   are never cached, so every scan reads them again and always sees the
-  current privacy and builds. `NO_BUILDS=1` skips the build dates.
+  current privacy and builds. `NO_BUILDS=1` skips build dates in both stages.
 - **Inspecting repositories** reads a few files from each one (about 250
   repositories, under a minute). Files that exist at a commit are cached by
   commit, so only changed repositories cost much on later runs; missing files
@@ -97,9 +97,9 @@ The make targets call `uv run --only-group adoption python -m tools.adoption`:
 | `sample`  | sample data   | `data/adoption.json`        | the given folder (see Sample data)      |
 
 Useful options: `--file export.csv` (import instead of calling the API),
-`--no-builds` (skip RTD build dates), `--only SLUG ...` and `--limit N` (partial
-runs write `adoption.partial.json` and leave the history alone), `--no-live`
-(skip live-site checks), `-v`.
+`--no-builds` (skip RTD build date requests in `detect` or `process`),
+`--only SLUG ...` and `--limit N` (partial runs write `adoption.partial.json`
+and leave the history alone), `--no-live` (skip live-site checks), `-v`.
 
 ### Code layout
 
@@ -170,8 +170,9 @@ follows the redirects and reads them.
 - **A redirect that ends on a missing page** is an _Error_, with the final
   address in the details when it is public.
 
-A serving project that is not in the list and not confirmed (private, or
-outside the organization) is never named, and the row is left as it is.
+When a live page identifies an unlisted serving project, the original row
+stays in the table and uses repository evidence for Ulwazi adoption. The
+destination project's identity is omitted from the evidence.
 All of this needs the live-site check (`NO_LIVE=1` turns it off).
 
 The statistics show the change against the run about a week earlier. A
@@ -231,8 +232,11 @@ search for `html_theme` and `"ulwazi"`.
   default version is public, as with Ulwazi's own documentation, or it is
   private and confirmed on the RTD-proxy (see above). Other private projects
   (and anything whose privacy level is unknown) never reach the published
-  data, and private or invisible GitHub repositories are dropped without a
-  trace.
+  data.
+- Repository links, branch names and commits require a confirmed public
+  GitHub repository. The tool drops tracked projects whose GitHub repository
+  is private or unavailable. Out-of-scope rows with an unverified repository
+  show the public docs and scope reason, with repository details omitted.
 - Private projects built from a GitHub repository are proxy candidates.
   `detect` keeps them in `tools/adoption/.private/rtd-private.json`
   (git-ignored, readable only by you; `--private-dir` moves it). This folder
@@ -263,29 +267,29 @@ an author and a date. See the comments in the file for all options:
 
 ## Data, caching and the daily run
 
-- `tools/adoption/data/` (git-ignored) holds the JSON. In CI it lives on the
-  orphan `adoption-data` branch, one commit per change, which is the history
-  of the project.
-- `tools/adoption/.cache/` (git-ignored) caches only data that cannot go
-  stale, because its key changes with its content: RTD project details (keyed
-  by the project's modification time), raw repository files (keyed by commit)
-  and Ulwazi wheel fingerprints (keyed by wheel checksum). Entries never
-  expire. Everything that can change without a new key is read again on every
-  run: the RTD project list, version privacy and build dates, repository
-  metadata, upstream Sphinx Stack tags and live sites. Only successful answers
-  are stored (never a failure or a 404, which may be temporary), a downloaded
-  Ulwazi wheel must match the checksum PyPI lists for it, and an unreadable
-  entry is ignored and fetched again. To reset the cache, delete the folder (in
-  CI, delete the `adoption-cache-*` entries in the repository's Actions
-  caches). CI restores this folder from the previous run.
+- `tools/adoption/data/` (git-ignored) holds the local inputs and outputs.
+  CI commits `adoption.json` and `history.jsonl` to the orphan `adoption-data`
+  branch. The intermediate `rtd-projects.json` can contain unverified
+  repository details and stays in the runner's working directory.
+- `tools/adoption/.cache/` (git-ignored) caches raw public repository files by
+  commit and Ulwazi wheel fingerprints by checksum. Each run fetches the RTD
+  project list, authenticated project details, version privacy and build
+  dates, plus repository metadata, upstream Sphinx Stack tags and live
+  sites. The tool stores successful responses and verifies Ulwazi wheels
+  against the checksums from PyPI. It fetches any unreadable entry again.
+  CI shares only the `raw` and `ulwazi-assets` directories through the
+  repository's `adoption-public-cache-*` Actions caches.
 - `tools/adoption/.private/` (git-ignored) holds the proxy candidates. In CI
   it stays in the job's checkout: it is not committed, cached or uploaded.
 - `.github/workflows/adoption.yaml` runs the tests (job `test`), then
   `make adoption` (job `build`) daily, on manual dispatch, and when the tool
   changes on `main`. Pull requests that touch the tool run the tests only.
-  The build needs the `RTD_TOKEN` secret. It refuses to replace the data when more than
-  `safety.max_error_ratio` of the projects failed (the tool exits with code 2,
-  so the run fails; `adoption.rejected.json` is uploaded for inspection).
+  The build needs the `RTD_TOKEN` secret. It keeps the previous snapshot and
+  history if a full scan produces no public records or the fraction of failed
+  projects exceeds `safety.max_error_ratio`. A still-tracked project whose
+  repository was visible in the previous snapshot but cannot be verified in
+  the current scan counts as a failure. The tool exits with code 2 and CI
+  uploads `adoption.rejected.json` for inspection.
 
 ## Publish
 

@@ -334,7 +334,7 @@ class GitHub:
             data = self._graphql(f"query {{ {body} }}")
             for i, key in enumerate(batch):
                 node = data.get(f"r{i}")
-                if not node or node.get("isPrivate"):
+                if not node or node.get("isPrivate") is not False:
                     result[key] = None
                     continue
                 branch = node.get("defaultBranchRef") or {}

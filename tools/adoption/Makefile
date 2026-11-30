@@ -36,11 +36,11 @@ export UV_FROZEN := true
 #                  never inside DATA_DIR or CACHE_DIR
 # Detection (scan):
 #   RTD_FILE       import projects from a CSV/JSON export, not the RTD API
-#   NO_BUILDS      skip the RTD build dates
 # Processing (scan):
 #   ONLY           inspect only these RTD slugs, e.g. ONLY="juju-docs maas"
 #   NO_LIVE        skip the live-site checks
 # Both (scan):
+#   NO_BUILDS      skip the RTD build dates, including for RTD-proxy projects
 #   LIMIT          stop after N projects
 #   ONLY and LIMIT make a partial run: adoption.partial.json is written, the
 #   real data and the history stay untouched.
@@ -62,6 +62,7 @@ SAMPLE_DIR := tools/adoption/sample
 VANILLA_BASE := tools/adoption/site/vanilla-base.css
 
 enabled = $(filter-out 0 false no,$(strip $(1)))
+NO_BUILDS_ARG = $(if $(call enabled,$(NO_BUILDS)),--no-builds)
 
 CLI = uv run --only-group adoption python -m tools.adoption \
 	$(if $(CONFIG),--config "$(CONFIG)") \
@@ -72,10 +73,11 @@ CLI = uv run --only-group adoption python -m tools.adoption \
 
 DETECT_ARGS = $(if $(RTD_FILE),--file "$(RTD_FILE)") \
 	$(if $(LIMIT),--limit $(LIMIT)) \
-	$(if $(call enabled,$(NO_BUILDS)),--no-builds)
+	$(NO_BUILDS_ARG)
 PROCESS_ARGS = $(if $(ONLY),--only $(ONLY)) \
 	$(if $(LIMIT),--limit $(LIMIT)) \
-	$(if $(call enabled,$(NO_LIVE)),--no-live)
+	$(if $(call enabled,$(NO_LIVE)),--no-live) \
+	$(NO_BUILDS_ARG)
 RENDER_ARGS = $(if $(INPUT),--input "$(INPUT)")
 
 .PHONY: help

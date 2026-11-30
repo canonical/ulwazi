@@ -26,7 +26,7 @@ from tools.adoption.detect import (
     write_private_candidates,
     write_rtd_projects,
 )
-from tools.adoption.net import Cache, FetchError, GitHubError, find_token
+from tools.adoption.net import FetchError, GitHubError, find_token
 from tools.adoption.render import RenderError, render_site
 from tools.adoption.stats import refresh
 
@@ -72,6 +72,11 @@ def build_parser() -> argparse.ArgumentParser:
     process.add_argument("--only", nargs="+", metavar="SLUG", help="process only these")
     process.add_argument("--no-live", action="store_true", help="skip live-site checks")
     process.add_argument(
+        "--no-builds",
+        action="store_true",
+        help="skip build dates for RTD-proxy projects",
+    )
+    process.add_argument(
         "--limit", type=int, help="process only the first N projects (partial run)"
     )
 
@@ -101,7 +106,7 @@ def _detect(args: argparse.Namespace, config: Config) -> None:
             raise RtdError(
                 "Set RTD_TOKEN to a Read the Docs API token, or use --file with an export"
             )
-        client = RtdClient(config.rtd_base_url, token, Cache(args.cache_dir))
+        client = RtdClient(config.rtd_base_url, token)
         candidates: list[RtdProject] = []
         projects = detect_from_api(
             client,
@@ -140,7 +145,7 @@ def _check_private_dir(args: argparse.Namespace) -> None:
 def _process(args: argparse.Namespace, config: Config) -> None:
     token = os.environ.get("RTD_TOKEN")
     rtd = (
-        RtdClient(config.rtd_base_url, token, Cache(args.cache_dir)) if token else None
+        RtdClient(config.rtd_base_url, token) if token and not args.no_builds else None
     )
     _check_private_dir(args)
     pipeline.run(

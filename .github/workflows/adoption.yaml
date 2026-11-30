@@ -79,12 +79,14 @@ jobs:
       - name: Set up uv
         uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
 
-      - name: Restore the cache
+      - name: Restore the public cache
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
-          path: tools/adoption/.cache
-          key: adoption-cache-${{ github.run_id }}
-          restore-keys: adoption-cache-
+          path: |
+            tools/adoption/.cache/raw
+            tools/adoption/.cache/ulwazi-assets
+          key: adoption-public-cache-${{ github.run_id }}
+          restore-keys: adoption-public-cache-
 
       - name: Fetch the previous data
         run: |
@@ -98,6 +100,9 @@ jobs:
             git -C "$data" remote add origin "https://github.com/${GITHUB_REPOSITORY}.git"
           fi
           mkdir -p "$data/data"
+          # Remove any work files tracked by earlier runs before regenerating them.
+          git -C "$data" rm --quiet --ignore-unmatch -- \
+            data/rtd-projects.json data/adoption.rejected.json data/adoption.partial.json
           echo "DATA_DIR=$data" >> "$GITHUB_ENV"
 
       - name: Detect, process and render
@@ -143,10 +148,9 @@ jobs:
         run: |
           set -euo pipefail
           cd "$DATA_DIR"
-          rm -f data/adoption.rejected.json data/adoption.partial.json
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add data
+          git add -- data/adoption.json data/history.jsonl
           if git diff --cached --quiet; then
             echo "The data did not change."
             exit 0

@@ -65,6 +65,7 @@ from tools.adoption.stats import (
     update_history,
 )
 from tools.adoption.ulwazi import (
+    PRIMARY_ASSET,
     Catalogue,
     LiveResult,
     UlwaziResult,
@@ -229,13 +230,15 @@ def prepare_entries(projects: list[RtdProject], config: Config) -> list[Entry]:
             host = GITHUB
             owner, _, name = override.repo.partition("/")
             manual.append("repository")
-        entry = Entry(project, owner, name, override=override, manual=manual)
         full = f"{owner}/{name}" if owner and name else None
+        if host != GITHUB or not is_safe_repo(owner, name):
+            owner = name = None
+        entry = Entry(project, owner, name, override=override, manual=manual)
         if config.exclusion(project.slug, full):
             entry.reason = "opted_out"
         elif not config.is_included(project.slug, full):
             entry.reason = "not_included"
-        elif host != GITHUB or not (owner and name):
+        elif not (owner and name):
             entry.reason = "unsupported_host"
         entries.append(entry)
     return entries
@@ -282,6 +285,14 @@ class Services:
     catalogue: Catalogue | None
     latest_stack: str | None
     rtd: RtdClient | None = None  # build dates of confirmed proxied projects
+
+
+@dataclass(frozen=True)
+class ProcessedProjects:
+    """Public records and the count of previously visible projects now missing."""
+
+    records: list[dict[str, Any]]
+    visibility_losses: int
 
 
 def _proxy_urls(
@@ -470,6 +481,11 @@ def _record(
         reason = "not_sphinx_stack"
 
     built_at = parse_timestamp(project.last_build_at)
+    live = entry.live
+    if live and live.ok and live.served_by and live.served_by != project.slug:
+        live = LiveResult(
+            checked=True, error="The documentation URL serves another project"
+        )
     pinned = entry.override.ulwazi if entry.override else None
     if pinned:
         entry.manual.append("Ulwazi version")
@@ -480,7 +496,7 @@ def _record(
     else:
         ulwazi = resolve_ulwazi(
             entry.inspection.repo_ulwazi,
-            entry.live,
+            live,
             services.catalogue,
             built_at=built_at,
             pinned=pinned,
@@ -490,16 +506,21 @@ def _record(
 
     docs = entry.inspection.docs
     files = entry.inspection.files
-    repo_url = info.url if info else project.repo_url
+    build_repo_visible = (
+        info is not None
+        and project.repo_host == GITHUB
+        and entry.owner == project.repo_owner
+        and entry.name == project.repo_name
+    )
     return {
         "slug": project.slug,
         "name": project.name,
         "docs_url": project.docs_url,
         "repo": {
-            "url": repo_url,
-            "label": f"{info.owner}/{info.name}" if info else _label(entry),
-            "host": GITHUB if info else project.repo_host,
-            "default_branch": info.default_branch if info else project.default_branch,
+            "url": info.url if info else None,
+            "label": _label(entry),
+            "host": GITHUB if info else None,
+            "default_branch": info.default_branch if info else None,
             "docs_path": docs.path if docs else None,
             "docs_url": files.url(docs.path, kind="tree") if docs and files else None,
             "archived": bool(info and info.archived),
@@ -519,13 +540,13 @@ def _record(
         },
         "ulwazi": {
             **_without(dataclasses.asdict(ulwazi), "evidence"),
-            "primary_checksum": (
-                entry.live.assets.get("css/vanilla-main.css") if entry.live else None
-            ),
+            "primary_checksum": live.assets.get(PRIMARY_ASSET) if live else None,
         },
         "activity": {
             "last_build_at": project.last_build_at,
-            "last_build_commit": project.last_build_commit,
+            "last_build_commit": project.last_build_commit
+            if build_repo_visible
+            else None,
             "docs_last_commit_at": entry.docs_commit_at,
             "head_commit": info.head_oid if info else None,
             "head_commit_at": info.head_date if info else None,
@@ -619,9 +640,8 @@ def _redirect_evidence(entry: Entry) -> list[Evidence]:
 
 
 def _label(entry: Entry) -> str | None:
-    if entry.owner and entry.name:
-        return f"{entry.owner}/{entry.name}"
-    return entry.project.repo_host
+    info = entry.info
+    return f"{info.owner}/{info.name}" if info else None
 
 
 def _without(data: dict[str, Any], *keys: str) -> dict[str, Any]:
@@ -636,8 +656,6 @@ def _private_entries(
     entries = []
     for entry in prepare_entries(candidates, config):
         if entry.reason is not None or entry.project.slug in listed:
-            continue
-        if not is_safe_repo(entry.owner, entry.name):
             continue
         entry.private = True
         entries.append(entry)
@@ -673,8 +691,8 @@ def process_projects(
     live: bool = True,
     candidates: list[RtdProject] | None = None,
     discover: bool = True,
-) -> list[dict[str, Any]]:
-    """Run all detections and return one record per tracked public project.
+) -> ProcessedProjects:
+    """Run the detections and count visibility losses among known projects.
 
     ``candidates`` are private RTD projects that may be public through the
     RTD-proxy. Only those an anonymous visit confirms get a record. With
@@ -691,29 +709,27 @@ def process_projects(
         else []
     )
 
-    tracked = [e for e in entries if e.reason is None]
+    all_entries = [*entries, *private]
     infos = services.github.repo_infos(
-        [(e.owner, e.name) for e in [*tracked, *private] if e.owner and e.name]
+        [(e.owner, e.name) for e in all_entries if e.owner and e.name]
     )
-    dropped = 0
-    for entry in tracked:
-        info = infos.get((entry.owner or "", entry.name or ""))
-        if info is None:
-            entry.reason = "dropped"
-            dropped += 1
+    for entry in all_entries:
+        if not (entry.owner and entry.name):
+            continue
+        info = infos.get((entry.owner, entry.name))
+        if info is None or info.private:
+            if entry.reason is None:
+                entry.reason = "dropped"
         else:
             entry.info = info
-            if info.archived:
+            if entry.reason is None and info.archived:
                 entry.reason = "archived"
-    LOG.info("%d repositories are not public and are left out", dropped)
+    dropped_entries = [e for e in all_entries if e.reason == "dropped"]
+    LOG.info("%d project repositories are private or unavailable", len(dropped_entries))
     # A proxy candidate needs a public repository; the others are forgotten.
-    for entry in private:
-        entry.info = infos.get((entry.owner or "", entry.name or ""))
-        if entry.info is not None and entry.info.archived:
-            entry.reason = "archived"
     private = [e for e in private if e.info is not None]
 
-    inspect_list = [e for e in [*tracked, *private] if e.info and e.reason is None]
+    inspect_list = [e for e in all_entries if e.info and e.reason is None]
     _parallel(
         lambda e: _inspect(e, services),
         inspect_list,
@@ -748,11 +764,49 @@ def process_projects(
         services.github,
     )
 
-    return [
+    records = [
         _record(entry, services, previous, today)
         for entry in entries
         if entry.reason != "dropped" and entry.folded_into is None
     ]
+    visibility_losses = sum(
+        record.get("repo", {}).get("host") == GITHUB
+        and record.get("scope", {}).get("reason") not in NOT_TRACKED
+        for entry in dropped_entries
+        if (record := previous.get(entry.project.slug))
+    )
+    return ProcessedProjects(records, visibility_losses)
+
+
+def _check_publication(
+    processed: ProcessedProjects,
+    payload: dict[str, Any],
+    data_dir: Path,
+    max_error_ratio: float,
+    *,
+    partial: bool,
+) -> None:
+    """Keep the previous snapshot and history if the new results are unreliable."""
+    losses = processed.visibility_losses
+    if losses:
+        LOG.warning(
+            "Could not verify repositories of %d previously visible projects", losses
+        )
+    failures = payload["summary"]["errors"] + losses
+    attempted = losses + sum(
+        r["scope"]["reason"] not in (*NOT_TRACKED, "unsupported_host")
+        for r in processed.records
+    )
+    ratio = failures / attempted if attempted else 0.0
+    if not partial and not processed.records:
+        refusal = "No public project records remained after processing"
+    elif ratio > max_error_ratio:
+        refusal = f"{failures} of {attempted} projects failed ({ratio:.0%} > {max_error_ratio:.0%})"
+    else:
+        return
+    rejected = data_dir / REJECTED_FILE
+    write_json(rejected, payload)
+    raise PublishRefusedError(f"{refusal}. Previous data was kept. See {rejected}")
 
 
 def run(  # noqa: PLR0913
@@ -807,7 +861,7 @@ def run(  # noqa: PLR0913
         previous = {p["slug"]: p for p in read_json(previous_path).get("projects", [])}
 
     partial = bool(only or limit)
-    records = process_projects(
+    processed = process_projects(
         projects,
         services,
         previous=previous,
@@ -816,6 +870,7 @@ def run(  # noqa: PLR0913
         candidates=candidates,
         discover=not partial,
     )
+    records = processed.records
     latest_ulwazi = (
         catalogue.releases[-1].version if catalogue and catalogue.releases else None
     )
@@ -833,17 +888,9 @@ def run(  # noqa: PLR0913
         "summary": summary,
         "projects": sorted(records, key=lambda r: r["name"].lower()),
     }
-    attempted = [
-        r for r in records if r["scope"]["reason"] not in ("opted_out", "not_included")
-    ]
-    ratio = summary["errors"] / len(attempted) if attempted else 0.0
-    if ratio > config.max_error_ratio:
-        write_json(data_dir / REJECTED_FILE, payload)
-        raise PublishRefusedError(
-            f"{summary['errors']} of {len(attempted)} projects failed "
-            f"({ratio:.0%} > {config.max_error_ratio:.0%}); the previous data is kept. "
-            f"Details: {data_dir / REJECTED_FILE}"
-        )
+    _check_publication(
+        processed, payload, data_dir, config.max_error_ratio, partial=partial
+    )
     if partial:
         out = data_dir / "adoption.partial.json"
         write_json(out, payload)

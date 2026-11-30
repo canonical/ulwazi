@@ -37,7 +37,8 @@ include_proxied = true
 proxy_domains = ["documentation.ubuntu.com", "ubuntu.com", "canonical.com"]
 
 [safety]
-# Refuse to publish new data when more than this share of projects failed.
+# Maximum share of project failures, including loss of repository visibility
+# for projects from the previous snapshot. An empty full scan is also refused.
 max_error_ratio = 0.2
 
 # Opt-out: stop tracking a project. A reason is required.

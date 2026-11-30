@@ -14,7 +14,7 @@ from urllib.parse import urlencode, urljoin, urlparse
 
 from tools.adoption import SCHEMA_VERSION
 from tools.adoption.config import DataError, RtdProject, write_json
-from tools.adoption.net import Cache, RateLimiter, request
+from tools.adoption.net import RateLimiter, request
 
 # --- Normalizing Read the Docs records ---------------------------------------
 
@@ -164,16 +164,15 @@ class RtdError(Exception):
 
 
 class RtdClient:
-    """Minimal API v3 client with rate limiting and caching."""
+    """Minimal API v3 client with rate limiting."""
 
-    def __init__(self, base_url: str, token: str, cache: Cache) -> None:
+    def __init__(self, base_url: str, token: str) -> None:
         self.base_url = base_url.rstrip("/")
         self._headers = {
             "Authorization": f"Token {token}",
             "Accept": "application/json",
         }
         self._limiter = RateLimiter(MIN_INTERVAL)
-        self._cache = cache
 
     def _get(self, url: str) -> dict[str, Any]:
         response = request(url, headers=self._headers, limiter=self._limiter)
@@ -202,15 +201,9 @@ class RtdClient:
             next_url = page.get("next")
             url = urljoin(self.base_url + "/", next_url) if next_url else None
 
-    def detail(self, slug: str, modified: str | None) -> dict[str, Any]:
-        """Fetch project details (privacy level, config path), cached by ``modified``."""
-        key = f"{slug}@{modified}"
-        if modified and (hit := self._cache.get_json("rtd-detail", key)) is not None:
-            return hit
-        data = self._get(f"{self.base_url}/api/v3/projects/{slug}/")
-        if modified:
-            self._cache.put_json("rtd-detail", key, data)
-        return data
+    def detail(self, slug: str) -> dict[str, Any]:
+        """Fetch project details, which can include private metadata."""
+        return self._get(f"{self.base_url}/api/v3/projects/{slug}/")
 
     def last_successful_build(
         self, slug: str, version: str | None
@@ -286,7 +279,7 @@ def detect_from_api(
         if "privacy_level" not in item and "readthedocs_yaml_path" not in item:
             item = {
                 **item,
-                **client.detail(str(item.get("slug")), item.get("modified")),
+                **client.detail(str(item.get("slug"))),
             }
         if not is_public(item, base_url=client.base_url, assume_public=assume_public):
             if not docs_are_public(client, item):
@@ -395,7 +388,7 @@ PRIVATE_CANDIDATES_FILE = "rtd-private.json"
 
 
 def write_rtd_projects(path: Path, projects: list[RtdProject], *, source: str) -> None:
-    """Write the detection layer's output (public projects only)."""
+    """Write the local RTD inventory before repository visibility checks."""
     _write(path, projects, source=source)
 
 
