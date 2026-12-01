@@ -153,9 +153,11 @@
       segment.setAttribute("aria-pressed", String(activeSegment));
     });
     controls.q.value = state.q;
-    controls.scope.value = state.scope;
-    controls.stack.value = state.stack;
-    controls.ulwazi.value = state.ulwazi;
+    ["scope", "stack", "ulwazi"].forEach(function (key) {
+      var select = controls[key];
+      select.value = state[key];
+      select.title = select.options[select.selectedIndex].text;
+    });
     writeUrl();
   }
 

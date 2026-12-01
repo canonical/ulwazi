@@ -201,6 +201,32 @@ def test_smoke_in_a_browser(tmp_path):
         assert measured["visibleRows"] >= 5
         assert measured["overflow"] <= 0
 
+        layout_script = """() => {
+            const round = (n) => Math.round(n * 10) / 10;
+            const toolbar = document.querySelector('.adopt-toolbar');
+            const table = document.querySelector('#projects');
+            return {
+              toolbarHeight: round(toolbar.getBoundingClientRect().height),
+              tableTop: round(table.getBoundingClientRect().top),
+              columns: [...document.querySelectorAll('#projects thead th')].map(
+                (th) => round(th.getBoundingClientRect().width)
+              ),
+              overflow: document.documentElement.scrollWidth - innerWidth,
+            };
+        }"""
+        for width in (1366, 1180, 900):
+            page.set_viewport_size({"width": width, "height": 768})
+            baseline = page.evaluate(layout_script)
+            assert baseline["overflow"] <= 0
+            for preset in ("stack", "latest", "out", "all"):
+                page.click(f'.adopt-tile[data-preset="{preset}"]')
+                current = page.evaluate(layout_script)
+                assert current == baseline, f"layout shifted on {preset} at {width}px"
+            page.fill("#filter-q", "zzzz-no-matching-project")
+            assert page.evaluate(layout_script)["columns"] == baseline["columns"]
+            page.click("#filter-reset")
+        page.set_viewport_size({"width": 1366, "height": 768})
+
         segment = page.locator(".adopt-seg").first
         segment.click()
         assert segment.get_attribute("aria-pressed") == "true"
