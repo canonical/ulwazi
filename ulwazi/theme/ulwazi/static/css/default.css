@@ -1,3 +1,8 @@
+/* Dark scrollbars and native controls */
+html.is-dark {
+    color-scheme: dark;
+}
+
 /* .more-links-dropdown {
     display: none;
     overflow-x: visible;
