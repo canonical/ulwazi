@@ -276,8 +276,16 @@
   var toggle = document.getElementById("theme-toggle");
   function setTheme(theme) {
     var root = document.documentElement;
+    // Vanilla's buttons and form fields fade their background colour (for
+    // hover), which would make them lag behind the rest of the page. Switch
+    // with transitions off: flush the new styles, then turn them back on.
+    root.classList.add("adopt-no-transitions");
     root.classList.remove("is-light", "is-dark");
     root.classList.add(theme);
+    void document.body.offsetHeight; // apply the new colours now
+    window.requestAnimationFrame(function () {
+      root.classList.remove("adopt-no-transitions");
+    });
     toggle.setAttribute("aria-pressed", String(theme === "is-dark"));
     toggle.querySelector(".adopt-theme__label").textContent =
       theme === "is-dark" ? "Light mode" : "Dark mode";

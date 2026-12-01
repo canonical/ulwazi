@@ -32,6 +32,13 @@ html {
   scrollbar-gutter: stable;
 }
 
+/* Set by dashboard.js while it switches the colour theme */
+.adopt-no-transitions *,
+.adopt-no-transitions *::before,
+.adopt-no-transitions *::after {
+  transition: none !important;
+}
+
 body {
   background: var(--vf-color-background-alt);
   color: var(--vf-color-text-default);
