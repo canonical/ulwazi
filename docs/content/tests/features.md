@@ -41,7 +41,8 @@ keyboard focus wrapping through the Get help links, closing with **Escape** or
 the close button, returning focus to the opener, reduced motion, and resetting
 after a desktop resize. The journey also selects tabs by click and arrow key,
 checks that dark mode persists between
-pages, clicks a code-block copy button and verifies the clipboard text, and
+pages and that the toggle shows a sun in light mode and a moon in dark mode,
+clicks a code-block copy button and verifies the clipboard text, and
 submits a search and follows a result with the correct breadcrumb.
 Chromium is installed on demand; the case needs browser dependencies, so it
 is not run by the fast PR workflow.

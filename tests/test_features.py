@@ -551,7 +551,13 @@ def test_features_slow(built_site):  # noqa: PLR0915
 
             def theme():
                 toggle = page.locator(".theme-toggle")
+                # The icon shows the current theme; only the sun SVG contains a
+                # circle.
+                sun = re.compile(r"^url\(.*circle.*\)$")
+                moon = re.compile(r"^url\((?!.*circle).*stroke=.*\)$")
+                expect(toggle).to_have_css("background-image", sun)
                 toggle.click()
+                expect(toggle).to_have_css("background-image", moon)
                 expect(page.locator("body")).to_have_class(re.compile(r"\bis-dark\b"))
                 expect(toggle).to_have_attribute("aria-pressed", "true")
                 assert (
@@ -560,8 +566,10 @@ def test_features_slow(built_site):  # noqa: PLR0915
                 navigate("content/rst-cheat-sheet/")
                 expect(page.locator("html")).to_have_class(re.compile(r"\bis-dark\b"))
                 expect(page.locator("body")).to_have_class(re.compile(r"\bis-dark\b"))
-                page.locator(".theme-toggle").click()
+                expect(toggle).to_have_css("background-image", moon)
+                toggle.click()
                 expect(page.locator("body")).to_have_class(re.compile(r"\bis-light\b"))
+                expect(toggle).to_have_css("background-image", sun)
                 assert (
                     page.evaluate("localStorage.getItem('ulwazi-theme')") == "is-light"
                 )
