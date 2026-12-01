@@ -1,0 +1,816 @@
+{
+  "schema_version": 1,
+  "generated_at": "2026-11-29T23:26:05+00:00",
+  "tracking_mode": "auto",
+  "summary": {
+    "date": "2026-11-29",
+    "total": 11,
+    "in_scope": 6,
+    "sphinx_stack": 5,
+    "latest": 1,
+    "ulwazi": 2,
+    "ulwazi_percent": 33.3,
+    "ulwazi_without_stack": 1,
+    "ulwazi_elsewhere": 0,
+    "pending_deploy": 0,
+    "corrected": 1,
+    "proxied": 0,
+    "folded": 4,
+    "out_of_scope": 5,
+    "out_of_scope_reasons": {
+      "archived": 1,
+      "error": 1,
+      "not_sphinx_stack": 2,
+      "unsupported_host": 1
+    },
+    "unique_repositories": 6,
+    "errors": 1,
+    "latest_sphinx_stack": "3.0",
+    "latest_ulwazi": "1.0.3",
+    "sphinx_stack_versions": {
+      "3.0": 1,
+      "2.0": 2,
+      "1.6": 1,
+      "< 1.0": 1
+    },
+    "ulwazi_versions": {
+      "1.0.3": 1,
+      "1.0.0–1.0.2": 1
+    },
+    "deltas": {
+      "total": null,
+      "sphinx_stack": null,
+      "latest": null,
+      "ulwazi": null,
+      "out_of_scope": null
+    }
+  },
+  "projects": [
+    {
+      "slug": "canonical-ai-resources-for-docs",
+      "name": "AI resources for docs",
+      "docs_url": "https://canonical-ai-resources-for-docs.readthedocs-hosted.com/",
+      "repo": {
+        "url": "https://github.com/canonical/AI-resources-for-docs",
+        "label": "canonical/AI-resources-for-docs",
+        "host": "github.com",
+        "default_branch": "main",
+        "docs_path": "docs",
+        "docs_url": "https://github.com/canonical/AI-resources-for-docs/tree/4bda8d2246d73f5ef7bf77f7e8a4af8bb2e072c4/docs",
+        "archived": false
+      },
+      "access": "public",
+      "formerly": [],
+      "scope": {
+        "reason": null,
+        "note": null,
+        "merged_into": null
+      },
+      "sphinx_stack": {
+        "detected": true,
+        "kind": "released",
+        "version": "1.6",
+        "declared": "1.6",
+        "corrected": false,
+        "is_latest": false,
+        "version_file": "docs/.sphinx/version",
+        "version_file_url": "https://github.com/canonical/AI-resources-for-docs/blob/4bda8d2246d73f5ef7bf77f7e8a4af8bb2e072c4/docs/.sphinx/version"
+      },
+      "ulwazi": {
+        "uses": false,
+        "state": "none",
+        "version": null,
+        "precision": null,
+        "repo_theme": null,
+        "requirement": null,
+        "requirement_file": null,
+        "live_checked": true,
+        "live_ok": true,
+        "live_error": null,
+        "since": null,
+        "primary_checksum": null
+      },
+      "activity": {
+        "last_build_at": "2026-11-27T19:20:24.099466Z",
+        "last_build_commit": "4bda8d2246d73f5ef7bf77f7e8a4af8bb2e072c4",
+        "docs_last_commit_at": "2026-11-27T18:08:53Z",
+        "head_commit": "4bda8d2246d73f5ef7bf77f7e8a4af8bb2e072c4",
+        "head_commit_at": "2026-11-27T19:19:53Z"
+      },
+      "manual": [],
+      "evidence": [
+        {
+          "label": "Documentation folder",
+          "text": "docs (found by: sphinx.configuration in the Read the Docs file)",
+          "url": "https://github.com/canonical/AI-resources-for-docs/tree/4bda8d2246d73f5ef7bf77f7e8a4af8bb2e072c4/docs"
+        },
+        {
+          "label": "Version file",
+          "text": "docs/.sphinx/version says 1.6",
+          "url": "https://github.com/canonical/AI-resources-for-docs/blob/4bda8d2246d73f5ef7bf77f7e8a4af8bb2e072c4/docs/.sphinx/version"
+        }
+      ]
+    },
+    {
+      "slug": "canonical-anbox-cloud-documentation",
+      "name": "Anbox Cloud DEPRECATED",
+      "docs_url": "https://canonical-anbox-cloud-documentation.readthedocs-hosted.com/",
+      "repo": {
+        "url": "https://github.com/canonical/anbox-cloud-docs",
+        "label": "canonical/anbox-cloud-docs",
+        "host": "github.com",
+        "default_branch": "main",
+        "docs_path": ".",
+        "docs_url": "https://github.com/canonical/anbox-cloud-docs/tree/34d46b754cf9b33a1eacac62bb09d73cae36b805",
+        "archived": false
+      },
+      "access": "public",
+      "formerly": [],
+      "scope": {
+        "reason": null,
+        "note": null,
+        "merged_into": null
+      },
+      "sphinx_stack": {
+        "detected": true,
+        "kind": "released",
+        "version": "2.0",
+        "declared": "2.0",
+        "corrected": false,
+        "is_latest": false,
+        "version_file": "_dev/version",
+        "version_file_url": "https://github.com/canonical/anbox-cloud-docs/blob/34d46b754cf9b33a1eacac62bb09d73cae36b805/_dev/version"
+      },
+      "ulwazi": {
+        "uses": false,
+        "state": "none",
+        "version": null,
+        "precision": null,
+        "repo_theme": null,
+        "requirement": null,
+        "requirement_file": null,
+        "live_checked": true,
+        "live_ok": true,
+        "live_error": null,
+        "since": null,
+        "primary_checksum": null
+      },
+      "activity": {
+        "last_build_at": "2026-11-25T13:07:28.261486Z",
+        "last_build_commit": "34d46b754cf9b33a1eacac62bb09d73cae36b805",
+        "docs_last_commit_at": "2026-11-25T13:04:38Z",
+        "head_commit": "34d46b754cf9b33a1eacac62bb09d73cae36b805",
+        "head_commit_at": "2026-11-25T13:04:38Z"
+      },
+      "manual": [],
+      "evidence": [
+        {
+          "label": "Documentation folder",
+          "text": ". (found by: sphinx.configuration in the Read the Docs file)",
+          "url": "https://github.com/canonical/anbox-cloud-docs/tree/34d46b754cf9b33a1eacac62bb09d73cae36b805"
+        },
+        {
+          "label": "Version file",
+          "text": "_dev/version says 2.0",
+          "url": "https://github.com/canonical/anbox-cloud-docs/blob/34d46b754cf9b33a1eacac62bb09d73cae36b805/_dev/version"
+        }
+      ]
+    },
+    {
+      "slug": "canonical-awsmp",
+      "name": "awsmp",
+      "docs_url": "https://documentation.ubuntu.com/awsmp/",
+      "repo": {
+        "url": "https://github.com/canonical/awsmp",
+        "label": "canonical/awsmp",
+        "host": "github.com",
+        "default_branch": "main",
+        "docs_path": "docs",
+        "docs_url": "https://github.com/canonical/awsmp/tree/e42c0658fe212e5500de8bc1af21a8e20ae46223/docs",
+        "archived": false
+      },
+      "access": "public",
+      "formerly": [],
+      "scope": {
+        "reason": null,
+        "note": null,
+        "merged_into": null
+      },
+      "sphinx_stack": {
+        "detected": true,
+        "kind": "legacy",
+        "version": "< 1.0",
+        "declared": null,
+        "corrected": false,
+        "is_latest": false,
+        "version_file": null,
+        "version_file_url": null
+      },
+      "ulwazi": {
+        "uses": false,
+        "state": "none",
+        "version": null,
+        "precision": null,
+        "repo_theme": "furo",
+        "requirement": null,
+        "requirement_file": null,
+        "live_checked": true,
+        "live_ok": true,
+        "live_error": null,
+        "since": null,
+        "primary_checksum": null
+      },
+      "activity": {
+        "last_build_at": "2026-11-05T18:40:31.139623Z",
+        "last_build_commit": "e42c0658fe212e5500de8bc1af21a8e20ae46223",
+        "docs_last_commit_at": "2025-06-16T14:20:22Z",
+        "head_commit": "e42c0658fe212e5500de8bc1af21a8e20ae46223",
+        "head_commit_at": "2026-11-05T18:39:35Z"
+      },
+      "manual": [],
+      "evidence": [
+        {
+          "label": "Documentation folder",
+          "text": "docs (found by: sphinx.configuration in the Read the Docs file)",
+          "url": "https://github.com/canonical/awsmp/tree/e42c0658fe212e5500de8bc1af21a8e20ae46223/docs"
+        },
+        {
+          "label": "Legacy Starter Pack",
+          "text": "No version file, but custom_conf.py exists (Starter Pack before 1.0)",
+          "url": "https://github.com/canonical/awsmp/blob/e42c0658fe212e5500de8bc1af21a8e20ae46223/docs/custom_conf.py"
+        },
+        {
+          "label": "Theme",
+          "text": "docs/conf.py sets html_theme = 'furo'",
+          "url": "https://github.com/canonical/awsmp/blob/e42c0658fe212e5500de8bc1af21a8e20ae46223/docs/conf.py"
+        }
+      ]
+    },
+    {
+      "slug": "canonical-canonicalwebteamstore-base",
+      "name": "canonicalwebteam.store-base",
+      "docs_url": "https://canonical-canonicalwebteamstore-base.readthedocs-hosted.com/en/latest/",
+      "repo": {
+        "url": "https://github.com/canonical/canonicalwebteam.store-base",
+        "label": "canonical/canonicalwebteam.store-base",
+        "host": "github.com",
+        "default_branch": "main",
+        "docs_path": null,
+        "docs_url": null,
+        "archived": true
+      },
+      "access": "public",
+      "formerly": [],
+      "scope": {
+        "reason": "archived",
+        "note": null,
+        "merged_into": null
+      },
+      "sphinx_stack": {
+        "detected": false,
+        "kind": "none",
+        "version": null,
+        "declared": null,
+        "corrected": false,
+        "is_latest": false,
+        "version_file": null,
+        "version_file_url": null
+      },
+      "ulwazi": {
+        "uses": false,
+        "state": "none",
+        "version": null,
+        "precision": null,
+        "repo_theme": null,
+        "requirement": null,
+        "requirement_file": null,
+        "live_checked": true,
+        "live_ok": true,
+        "live_error": null,
+        "since": null,
+        "primary_checksum": null
+      },
+      "activity": {
+        "last_build_at": "2026-04-16T02:46:31.541370Z",
+        "last_build_commit": "5a11dd8959b3a604129473f2287e19fed8c79633",
+        "docs_last_commit_at": null,
+        "head_commit": "5a11dd8959b3a604129473f2287e19fed8c79633",
+        "head_commit_at": "2024-08-16T12:00:41Z"
+      },
+      "manual": [],
+      "evidence": []
+    },
+    {
+      "slug": "canonical-charm-refresh",
+      "name": "charm-refresh",
+      "docs_url": "https://canonical-charm-refresh.readthedocs-hosted.com/",
+      "repo": {
+        "url": "https://github.com/canonical/charm-refresh",
+        "label": "canonical/charm-refresh",
+        "host": "github.com",
+        "default_branch": "main",
+        "docs_path": null,
+        "docs_url": null,
+        "archived": false
+      },
+      "access": "public",
+      "formerly": [],
+      "scope": {
+        "reason": "not_sphinx_stack",
+        "note": null,
+        "merged_into": null
+      },
+      "sphinx_stack": {
+        "detected": false,
+        "kind": "none",
+        "version": null,
+        "declared": null,
+        "corrected": false,
+        "is_latest": false,
+        "version_file": null,
+        "version_file_url": null
+      },
+      "ulwazi": {
+        "uses": false,
+        "state": "none",
+        "version": null,
+        "precision": null,
+        "repo_theme": null,
+        "requirement": null,
+        "requirement_file": null,
+        "live_checked": true,
+        "live_ok": true,
+        "live_error": null,
+        "since": null,
+        "primary_checksum": null
+      },
+      "activity": {
+        "last_build_at": "2026-10-16T14:44:06.804366Z",
+        "last_build_commit": "1f95f5829475e80e6825c9fc6a80ff86089b42b9",
+        "docs_last_commit_at": null,
+        "head_commit": "01455bb59d3adfcb529379045fd240614b0db001",
+        "head_commit_at": "2026-10-16T14:38:06Z"
+      },
+      "manual": [],
+      "evidence": [
+        {
+          "label": "Documentation folder",
+          "text": "Not found in the repository",
+          "url": null
+        }
+      ]
+    },
+    {
+      "slug": "canonical-charmed-etcd-new",
+      "name": "Charmed etcd",
+      "docs_url": "https://canonical-charmed-etcd-new.readthedocs-hosted.com/",
+      "repo": {
+        "url": "https://github.com/canonical/charmed-etcd-operator",
+        "label": "canonical/charmed-etcd-operator",
+        "host": "github.com",
+        "default_branch": "3.6/edge",
+        "docs_path": "docs",
+        "docs_url": "https://github.com/canonical/charmed-etcd-operator/tree/66b9d9fc244663794f4e222f4fae05d95d52541d/docs",
+        "archived": false
+      },
+      "access": "public",
+      "formerly": [
+        {
+          "slug": "canonical-charmed-etcd",
+          "name": "Charmed etcd - DEPRECATED",
+          "docs_url": "https://canonical-charmed-etcd.readthedocs-hosted.com/"
+        }
+      ],
+      "scope": {
+        "reason": null,
+        "note": null,
+        "merged_into": null
+      },
+      "sphinx_stack": {
+        "detected": true,
+        "kind": "released",
+        "version": "2.0",
+        "declared": "2.0",
+        "corrected": false,
+        "is_latest": false,
+        "version_file": "docs/_dev/version",
+        "version_file_url": "https://github.com/canonical/charmed-etcd-operator/blob/66b9d9fc244663794f4e222f4fae05d95d52541d/docs/_dev/version"
+      },
+      "ulwazi": {
+        "uses": false,
+        "state": "none",
+        "version": null,
+        "precision": null,
+        "repo_theme": null,
+        "requirement": null,
+        "requirement_file": null,
+        "live_checked": true,
+        "live_ok": true,
+        "live_error": null,
+        "since": null,
+        "primary_checksum": null
+      },
+      "activity": {
+        "last_build_at": "2026-11-27T12:25:20.137162Z",
+        "last_build_commit": "66b9d9fc244663794f4e222f4fae05d95d52541d",
+        "docs_last_commit_at": "2026-10-13T08:23:56Z",
+        "head_commit": "66b9d9fc244663794f4e222f4fae05d95d52541d",
+        "head_commit_at": "2026-11-27T12:24:43Z"
+      },
+      "manual": [],
+      "evidence": [
+        {
+          "label": "Documentation folder",
+          "text": "docs (found by: sphinx.configuration in the Read the Docs file)",
+          "url": "https://github.com/canonical/charmed-etcd-operator/tree/66b9d9fc244663794f4e222f4fae05d95d52541d/docs"
+        },
+        {
+          "label": "Version file",
+          "text": "docs/_dev/version says 2.0",
+          "url": "https://github.com/canonical/charmed-etcd-operator/blob/66b9d9fc244663794f4e222f4fae05d95d52541d/docs/_dev/version"
+        },
+        {
+          "label": "Formerly",
+          "text": "Charmed etcd - DEPRECATED (canonical-charmed-etcd) redirects here and is counted as this project (built from the same repository)",
+          "url": "https://canonical-charmed-etcd.readthedocs-hosted.com/"
+        }
+      ]
+    },
+    {
+      "slug": "canonical-charmed-postgresql-single-kernel",
+      "name": "Charmed PostgreSQL",
+      "docs_url": "https://canonical-charmed-postgresql-single-kernel.readthedocs-hosted.com/16/",
+      "repo": {
+        "url": "https://github.com/canonical/postgresql-single-kernel-library",
+        "label": "canonical/postgresql-single-kernel-library",
+        "host": "github.com",
+        "default_branch": "16/edge",
+        "docs_path": null,
+        "docs_url": null,
+        "archived": false
+      },
+      "access": "public",
+      "formerly": [
+        {
+          "slug": "canonical-charmed-postgresql",
+          "name": "Charmed PostgreSQL - DEPRECATED",
+          "docs_url": "https://canonical-charmed-postgresql.readthedocs-hosted.com/16/"
+        },
+        {
+          "slug": "canonical-charmed-postgresql-k8s",
+          "name": "Charmed PostgreSQL K8s - DEPRECATED",
+          "docs_url": "https://canonical-charmed-postgresql-k8s.readthedocs-hosted.com/14/"
+        }
+      ],
+      "scope": {
+        "reason": "not_sphinx_stack",
+        "note": null,
+        "merged_into": null
+      },
+      "sphinx_stack": {
+        "detected": false,
+        "kind": "none",
+        "version": null,
+        "declared": null,
+        "corrected": false,
+        "is_latest": false,
+        "version_file": null,
+        "version_file_url": null
+      },
+      "ulwazi": {
+        "uses": false,
+        "state": "none",
+        "version": null,
+        "precision": null,
+        "repo_theme": null,
+        "requirement": null,
+        "requirement_file": null,
+        "live_checked": true,
+        "live_ok": true,
+        "live_error": null,
+        "since": null,
+        "primary_checksum": null
+      },
+      "activity": {
+        "last_build_at": "2026-10-14T01:34:21.757699Z",
+        "last_build_commit": "b3e4581af518b7fa62b54418600d6bc2f9fea463",
+        "docs_last_commit_at": null,
+        "head_commit": "6b3714c011e4497fb8cbc323b7f9faab8d775f4b",
+        "head_commit_at": "2026-11-27T10:04:09Z"
+      },
+      "manual": [],
+      "evidence": [
+        {
+          "label": "Documentation folder",
+          "text": "Not found in the repository",
+          "url": null
+        },
+        {
+          "label": "Formerly",
+          "text": "Charmed PostgreSQL - DEPRECATED (canonical-charmed-postgresql) redirects here and is counted as this project (built from canonical/postgresql-operator)",
+          "url": "https://canonical-charmed-postgresql.readthedocs-hosted.com/16/"
+        },
+        {
+          "label": "Formerly",
+          "text": "Charmed PostgreSQL K8s - DEPRECATED (canonical-charmed-postgresql-k8s) redirects here and is counted as this project (built from canonical/postgresql-k8s-operator)",
+          "url": "https://canonical-charmed-postgresql-k8s.readthedocs-hosted.com/14/"
+        }
+      ]
+    },
+    {
+      "slug": "canonical-launchpad-buildd",
+      "name": "launchpad-buildd",
+      "docs_url": "https://documentation.ubuntu.com/launchpad-buildd/",
+      "repo": {
+        "url": null,
+        "label": null,
+        "host": null,
+        "default_branch": null,
+        "docs_path": null,
+        "docs_url": null,
+        "archived": false
+      },
+      "access": "public",
+      "formerly": [],
+      "scope": {
+        "reason": "unsupported_host",
+        "note": null,
+        "merged_into": null
+      },
+      "sphinx_stack": {
+        "detected": false,
+        "kind": "none",
+        "version": null,
+        "declared": null,
+        "corrected": false,
+        "is_latest": false,
+        "version_file": null,
+        "version_file_url": null
+      },
+      "ulwazi": {
+        "uses": false,
+        "state": "none",
+        "version": null,
+        "precision": null,
+        "repo_theme": null,
+        "requirement": null,
+        "requirement_file": null,
+        "live_checked": true,
+        "live_ok": true,
+        "live_error": null,
+        "since": null,
+        "primary_checksum": null
+      },
+      "activity": {
+        "last_build_at": "2026-10-14T11:53:18.256401Z",
+        "last_build_commit": null,
+        "docs_last_commit_at": null,
+        "head_commit": null,
+        "head_commit_at": null
+      },
+      "manual": [],
+      "evidence": []
+    },
+    {
+      "slug": "canonical-openstack",
+      "name": "openstack - OLD",
+      "docs_url": "https://canonical-openstack.readthedocs-hosted.com/2024.1/",
+      "repo": {
+        "url": "https://github.com/canonical/canonical-openstack-docs",
+        "label": "canonical/canonical-openstack-docs",
+        "host": "github.com",
+        "default_branch": "main",
+        "docs_path": "docs",
+        "docs_url": "https://github.com/canonical/canonical-openstack-docs/tree/993e5b6a445666c954c934f9f507dcf5e1cd4456/docs",
+        "archived": false
+      },
+      "access": "public",
+      "formerly": [],
+      "scope": {
+        "reason": "error",
+        "note": "The documentation URL redirects to https://canonical.com/openstack/docs/2024.1/, which returns HTTP 404",
+        "merged_into": null
+      },
+      "sphinx_stack": {
+        "detected": true,
+        "kind": "released",
+        "version": "2.0",
+        "declared": "2.0",
+        "corrected": false,
+        "is_latest": false,
+        "version_file": "docs/_dev/version",
+        "version_file_url": "https://github.com/canonical/canonical-openstack-docs/blob/993e5b6a445666c954c934f9f507dcf5e1cd4456/docs/_dev/version"
+      },
+      "ulwazi": {
+        "uses": false,
+        "state": "none",
+        "version": null,
+        "precision": null,
+        "repo_theme": null,
+        "requirement": null,
+        "requirement_file": null,
+        "live_checked": true,
+        "live_ok": false,
+        "live_error": "HTTP 404",
+        "since": null,
+        "primary_checksum": null
+      },
+      "activity": {
+        "last_build_at": "2026-11-21T03:51:04.974748Z",
+        "last_build_commit": "d3d0b21aefd1dfcc674389118f8bc244e922f82c",
+        "docs_last_commit_at": "2026-11-23T16:15:21Z",
+        "head_commit": "993e5b6a445666c954c934f9f507dcf5e1cd4456",
+        "head_commit_at": "2026-11-23T16:15:21Z"
+      },
+      "manual": [],
+      "evidence": [
+        {
+          "label": "Documentation folder",
+          "text": "docs (found by: sphinx.configuration in the Read the Docs file)",
+          "url": "https://github.com/canonical/canonical-openstack-docs/tree/993e5b6a445666c954c934f9f507dcf5e1cd4456/docs"
+        },
+        {
+          "label": "Version file",
+          "text": "docs/_dev/version says 2.0",
+          "url": "https://github.com/canonical/canonical-openstack-docs/blob/993e5b6a445666c954c934f9f507dcf5e1cd4456/docs/_dev/version"
+        },
+        {
+          "label": "Live site",
+          "text": "Could not be checked: HTTP 404",
+          "url": null
+        }
+      ]
+    },
+    {
+      "slug": "canonical-sphinx-stack",
+      "name": "Sphinx Stack",
+      "docs_url": "https://documentation.ubuntu.com/sphinx-stack/latest/",
+      "repo": {
+        "url": "https://github.com/canonical/sphinx-stack-docs",
+        "label": "canonical/sphinx-stack-docs",
+        "host": "github.com",
+        "default_branch": "main",
+        "docs_path": "docs",
+        "docs_url": "https://github.com/canonical/sphinx-stack-docs/tree/36a13bc810755ea0d672ceefb7230da963423b54/docs",
+        "archived": false
+      },
+      "access": "public",
+      "formerly": [
+        {
+          "slug": "canonical-starter-pack",
+          "name": "Starter pack",
+          "docs_url": "https://canonical-starter-pack.readthedocs-hosted.com/stable/"
+        }
+      ],
+      "scope": {
+        "reason": null,
+        "note": null,
+        "merged_into": null
+      },
+      "sphinx_stack": {
+        "detected": true,
+        "kind": "released",
+        "version": "3.0",
+        "declared": "2.0",
+        "corrected": true,
+        "is_latest": true,
+        "version_file": "docs/_dev/version",
+        "version_file_url": "https://github.com/canonical/sphinx-stack-docs/blob/36a13bc810755ea0d672ceefb7230da963423b54/docs/_dev/version"
+      },
+      "ulwazi": {
+        "uses": true,
+        "state": "live",
+        "version": "1.0.0–1.0.2",
+        "precision": "range",
+        "repo_theme": "ulwazi",
+        "requirement": "~=1.0",
+        "requirement_file": "docs/requirements.txt",
+        "live_checked": true,
+        "live_ok": true,
+        "live_error": null,
+        "since": null,
+        "primary_checksum": "de1c0840"
+      },
+      "activity": {
+        "last_build_at": "2026-10-17T04:13:41.880480Z",
+        "last_build_commit": "36a13bc810755ea0d672ceefb7230da963423b54",
+        "docs_last_commit_at": "2026-10-17T04:12:38Z",
+        "head_commit": "36a13bc810755ea0d672ceefb7230da963423b54",
+        "head_commit_at": "2026-10-17T04:12:38Z"
+      },
+      "manual": [],
+      "evidence": [
+        {
+          "label": "Documentation folder",
+          "text": "docs (found by: sphinx.configuration in the Read the Docs file)",
+          "url": "https://github.com/canonical/sphinx-stack-docs/tree/36a13bc810755ea0d672ceefb7230da963423b54/docs"
+        },
+        {
+          "label": "Version file",
+          "text": "docs/_dev/version says 2.0",
+          "url": "https://github.com/canonical/sphinx-stack-docs/blob/36a13bc810755ea0d672ceefb7230da963423b54/docs/_dev/version"
+        },
+        {
+          "label": "Version corrected",
+          "text": "Version file says 2.0, but this is a known upstream problem: Sphinx Stack 3.0 still ships '2.0'. Detected 3.0 from: requirements.txt lists ulwazi instead of canonical-sphinx; conf.py loads the ulwazi extension instead of canonical_sphinx; requirements.txt needs sphinx-roles >= 1.0; requirements.txt needs sphinx-terminal >= 1.1; requirements.txt needs sphinx-llm >= 1.1; uses sphinx-modern-pdf-style (added in 3.0)",
+          "url": null
+        },
+        {
+          "label": "Formerly",
+          "text": "Starter pack (canonical-starter-pack) redirects here and is counted as this project (built from canonical/sphinx-docs-starter-pack)",
+          "url": "https://canonical-starter-pack.readthedocs-hosted.com/stable/"
+        },
+        {
+          "label": "Theme",
+          "text": "docs/conf.py sets html_theme = 'ulwazi'",
+          "url": "https://github.com/canonical/sphinx-stack-docs/blob/36a13bc810755ea0d672ceefb7230da963423b54/docs/conf.py"
+        },
+        {
+          "label": "Requirement",
+          "text": "docs/requirements.txt requires ulwazi (~=1.0)",
+          "url": "https://github.com/canonical/sphinx-stack-docs/blob/36a13bc810755ea0d672ceefb7230da963423b54/docs/requirements.txt"
+        },
+        {
+          "label": "Live site",
+          "text": "Stylesheet checksum de1c0840 matches Ulwazi 1.0.0–1.0.2",
+          "url": null
+        }
+      ]
+    },
+    {
+      "slug": "canonical-ulwazi",
+      "name": "Ulwazi",
+      "docs_url": "https://documentation.ubuntu.com/ulwazi/",
+      "repo": {
+        "url": "https://github.com/canonical/ulwazi",
+        "label": "canonical/ulwazi",
+        "host": "github.com",
+        "default_branch": "main",
+        "docs_path": "docs",
+        "docs_url": "https://github.com/canonical/ulwazi/tree/aba05e9eaa043063275a4a1c860d75260119577c/docs",
+        "archived": false
+      },
+      "access": "public",
+      "formerly": [],
+      "scope": {
+        "reason": null,
+        "note": null,
+        "merged_into": null
+      },
+      "sphinx_stack": {
+        "detected": false,
+        "kind": "none",
+        "version": null,
+        "declared": null,
+        "corrected": false,
+        "is_latest": false,
+        "version_file": null,
+        "version_file_url": null
+      },
+      "ulwazi": {
+        "uses": true,
+        "state": "live",
+        "version": "1.0.3",
+        "precision": "exact",
+        "repo_theme": "ulwazi",
+        "requirement": null,
+        "requirement_file": null,
+        "live_checked": true,
+        "live_ok": true,
+        "live_error": null,
+        "since": null,
+        "primary_checksum": "7ea7092d"
+      },
+      "activity": {
+        "last_build_at": "2026-11-20T16:45:53.085147Z",
+        "last_build_commit": "aba05e9eaa043063275a4a1c860d75260119577c",
+        "docs_last_commit_at": "2026-11-20T16:42:45Z",
+        "head_commit": "aba05e9eaa043063275a4a1c860d75260119577c",
+        "head_commit_at": "2026-11-20T16:42:45Z"
+      },
+      "manual": [],
+      "evidence": [
+        {
+          "label": "Documentation folder",
+          "text": "docs (found by: sphinx.configuration in the Read the Docs file)",
+          "url": "https://github.com/canonical/ulwazi/tree/aba05e9eaa043063275a4a1c860d75260119577c/docs"
+        },
+        {
+          "label": "Sphinx Stack",
+          "text": "No version file or Starter Pack files found",
+          "url": null
+        },
+        {
+          "label": "Theme",
+          "text": "docs/conf.py sets html_theme = 'ulwazi'",
+          "url": "https://github.com/canonical/ulwazi/blob/aba05e9eaa043063275a4a1c860d75260119577c/docs/conf.py"
+        },
+        {
+          "label": "Live site",
+          "text": "Stylesheet checksum 7ea7092d matches Ulwazi 1.0.3",
+          "url": null
+        }
+      ]
+    }
+  ]
+}
