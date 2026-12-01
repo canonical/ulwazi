@@ -70,16 +70,33 @@ jobs:
       cancel-in-progress: false
     permissions:
       contents: write # push the data branch
+    outputs:
+      configured: ${{ steps.secret.outputs.configured }}
     steps:
+      - name: Check RTD_TOKEN secret
+        id: secret
+        env:
+          RTD_TOKEN: ${{ secrets.RTD_TOKEN }}
+        run: |
+          if [ -z "$RTD_TOKEN" ]; then
+            echo "::notice::RTD_TOKEN secret is not configured; skipping data collection."
+            echo "configured=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "configured=true" >> "$GITHUB_OUTPUT"
+          fi
+
       - name: Checkout code
+        if: steps.secret.outputs.configured == 'true'
         uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10 # v6.0.3
         with:
           persist-credentials: false
 
       - name: Set up uv
+        if: steps.secret.outputs.configured == 'true'
         uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
 
       - name: Restore the public cache
+        if: steps.secret.outputs.configured == 'true'
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: |
@@ -89,15 +106,21 @@ jobs:
           restore-keys: adoption-public-cache-
 
       - name: Fetch the previous data
+        if: steps.secret.outputs.configured == 'true'
         run: |
           set -euo pipefail
           data="$RUNNER_TEMP/adoption-data"
-          if git ls-remote --exit-code --heads "https://github.com/${GITHUB_REPOSITORY}.git" "$DATA_BRANCH" > /dev/null; then
+          status=0
+          git ls-remote --exit-code --heads \
+            "https://github.com/${GITHUB_REPOSITORY}.git" "$DATA_BRANCH" > /dev/null || status=$?
+          if [ "$status" -eq 0 ]; then
             git clone --quiet --depth 1 --branch "$DATA_BRANCH" \
               "https://github.com/${GITHUB_REPOSITORY}.git" "$data"
-          else
+          elif [ "$status" -eq 2 ]; then
             git init --quiet --initial-branch "$DATA_BRANCH" "$data"
             git -C "$data" remote add origin "https://github.com/${GITHUB_REPOSITORY}.git"
+          else
+            exit "$status"
           fi
           mkdir -p "$data/data"
           # Remove any work files tracked by earlier runs before regenerating them.
@@ -106,6 +129,7 @@ jobs:
           echo "DATA_DIR=$data" >> "$GITHUB_ENV"
 
       - name: Detect, process and render
+        if: steps.secret.outputs.configured == 'true'
         env:
           RTD_TOKEN: ${{ secrets.RTD_TOKEN }}
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -117,7 +141,7 @@ jobs:
             BUILD_DIR="$RUNNER_TEMP/site"
 
       - name: Summarize
-        if: always()
+        if: always() && steps.secret.outputs.configured == 'true'
         run: |
           set -euo pipefail
           file="$DATA_DIR/data/adoption.json"
@@ -133,7 +157,7 @@ jobs:
           PY
 
       - name: Upload the rejected data for inspection
-        if: failure()
+        if: failure() && steps.secret.outputs.configured == 'true'
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         with:
           name: adoption-rejected
@@ -142,7 +166,7 @@ jobs:
           retention-days: 7
 
       - name: Commit the data
-        if: github.event_name != 'workflow_dispatch' || inputs.publish
+        if: steps.secret.outputs.configured == 'true' && (github.event_name != 'workflow_dispatch' || inputs.publish)
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
@@ -161,7 +185,7 @@ jobs:
 
       - name: Upload the dashboard
         id: pages
-        if: github.event_name != 'workflow_dispatch' || inputs.publish
+        if: steps.secret.outputs.configured == 'true' && (github.event_name != 'workflow_dispatch' || inputs.publish)
         uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
         with:
           path: ${{ runner.temp }}/site
@@ -171,8 +195,11 @@ jobs:
     needs: build
     # Opt in with the repository variable ADOPTION_PAGES=true after setting
     # Settings > Pages > Source to "GitHub Actions".
-    if: vars.ADOPTION_PAGES == 'true' && github.event_name != 'pull_request' && (github.event_name != 'workflow_dispatch' || inputs.publish)
+    if: needs.build.outputs.configured == 'true' && vars.ADOPTION_PAGES == 'true' && github.event_name != 'pull_request' && (github.event_name != 'workflow_dispatch' || inputs.publish)
     runs-on: ubuntu-latest
+    concurrency:
+      group: adoption-pages
+      cancel-in-progress: false
     permissions:
       pages: write
       id-token: write

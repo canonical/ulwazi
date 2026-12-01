@@ -284,7 +284,8 @@ an author and a date. See the comments in the file for all options:
 - `.github/workflows/adoption.yaml` runs the tests (job `test`), then
   `make adoption` (job `build`) daily, on manual dispatch, and when the tool
   changes on `main`. Pull requests that touch the tool run the tests only.
-  The build needs the `RTD_TOKEN` secret. It keeps the previous snapshot and
+  The build needs the `RTD_TOKEN` secret (and skips collection until it is set).
+  It keeps the previous snapshot and
   history if a full scan produces no public records or the fraction of failed
   projects exceeds `safety.max_error_ratio`. A still-tracked project whose
   repository was visible in the previous snapshot but cannot be verified in
