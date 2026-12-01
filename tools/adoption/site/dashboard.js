@@ -39,13 +39,29 @@
 
   // -- state <-> URL ---------------------------------------------------------
 
+  function hasOption(select, value) {
+    return Array.prototype.some.call(select.options, function (option) {
+      return option.value === value;
+    });
+  }
+
   function readUrl() {
     var params = new URLSearchParams(window.location.search);
-    ["q", "scope", "stack", "ulwazi", "sort", "dir"].forEach(function (key) {
-      if (params.has(key)) {
-        state[key] = params.get(key);
+    if (params.has("q")) {
+      state.q = params.get("q");
+    }
+    ["scope", "stack", "ulwazi"].forEach(function (key) {
+      var value = params.get(key);
+      if (value !== null && hasOption(controls[key], value)) {
+        state[key] = value;
       }
     });
+    if (SORT_FIELDS[params.get("sort")]) {
+      state.sort = params.get("sort");
+    }
+    if (params.get("dir") === "asc" || params.get("dir") === "desc") {
+      state.dir = params.get("dir");
+    }
     state.latest = params.get("latest") === "1";
   }
 
@@ -132,7 +148,9 @@
       tile.setAttribute("aria-pressed", String(tile.dataset.preset === active));
     });
     segments.forEach(function (segment) {
-      segment.setAttribute("aria-pressed", String(state.stack === segment.dataset.stack));
+      var activeSegment =
+        state.scope === "in" && state.stack === segment.dataset.stack;
+      segment.setAttribute("aria-pressed", String(activeSegment));
     });
     controls.q.value = state.q;
     controls.scope.value = state.scope;
@@ -218,10 +236,15 @@
   });
   segments.forEach(function (segment) {
     segment.addEventListener("click", function () {
-      var same = state.stack === segment.dataset.stack;
-      setPreset("all");
+      if (state.scope === "in" && state.stack === segment.dataset.stack) {
+        setPreset("all");
+        return;
+      }
+      state.q = "";
       state.scope = "in";
-      state.stack = same ? "" : segment.dataset.stack;
+      state.stack = segment.dataset.stack;
+      state.ulwazi = "";
+      state.latest = false;
       apply();
     });
   });

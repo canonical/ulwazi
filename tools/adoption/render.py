@@ -120,6 +120,7 @@ def _ulwazi_cell(project: dict[str, Any]) -> dict[str, Any]:
         )
     if not ulwazi["uses"]:
         return _cell(text="N/A", tone="none", filter="no", sort="")
+    title: str | None
     if precision == "estimated":
         text = f"\u2248 {version}"
         title = (
@@ -155,7 +156,7 @@ def _reason_text(project: dict[str, Any]) -> str | None:
         return None
     if reason == "merged" and target:
         return f"Merged into {target['name']}"
-    return REASON_LABELS.get(reason, reason)
+    return REASON_LABELS.get(str(reason), str(reason))
 
 
 def _row(project: dict[str, Any], now: dt.datetime) -> dict[str, Any]:

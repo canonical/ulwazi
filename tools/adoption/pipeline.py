@@ -881,7 +881,7 @@ def run(  # noqa: PLR0913
         today=today,
     )
 
-    payload = {
+    payload: dict[str, Any] = {
         "schema_version": SCHEMA_VERSION,
         "generated_at": dt.datetime.now(dt.UTC).isoformat(timespec="seconds"),
         "tracking_mode": config.mode,
@@ -897,7 +897,7 @@ def run(  # noqa: PLR0913
         LOG.info("Partial run (--only/--limit): wrote %s, history untouched", out)
         return payload
     history = update_history(data_dir / HISTORY_FILE, summary)
-    payload["summary"]["deltas"] = deltas(summary, history, today=today)
+    summary["deltas"] = deltas(summary, history, today=today)
     write_json(previous_path, payload)
     LOG.info(
         "Wrote %s: %d projects, %d tracked, %.1f%% on Ulwazi (%d GitHub API calls)",

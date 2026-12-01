@@ -163,17 +163,27 @@ def test_html_is_escaped_and_other_schemas_are_rejected(tmp_path):
 @pytest.mark.slow
 def test_smoke_in_a_browser(tmp_path):
     """The table is on the first screen, filters work, contrast passes."""
-    from axe_playwright_python.sync_playwright import Axe  # noqa: PLC0415
+    from axe_playwright_python.sync_playwright import (  # type: ignore[import-untyped]  # noqa: PLC0415
+        Axe,
+    )
     from playwright.sync_api import sync_playwright  # noqa: PLC0415
 
     render(tmp_path, SAMPLE)
-    subprocess.run(
-        [sys.executable, "-m", "playwright", "install", "chromium"], check=True
-    )
+    uri = (tmp_path / "build" / "index.html").as_uri()
     with sync_playwright() as playwright:
+        if not Path(playwright.chromium.executable_path).is_file():
+            subprocess.run(
+                [sys.executable, "-m", "playwright", "install", "chromium"], check=True
+            )
         browser = playwright.chromium.launch()
         page = browser.new_page(viewport={"width": 1366, "height": 768})
-        page.goto((tmp_path / "build" / "index.html").as_uri())
+        page.goto(f"{uri}?stack=unknown&dir=invalid")
+        assert page.locator("#filter-stack").input_value() == ""
+        assert page.locator("tr.adopt-row:not([hidden])").count() == len(
+            SAMPLE["projects"]
+        )
+
+        page.goto(uri)
         measured = page.evaluate(
             """() => {
                 const head = document.querySelector('#projects thead').getBoundingClientRect();
@@ -189,6 +199,14 @@ def test_smoke_in_a_browser(tmp_path):
         assert measured["headBottom"] < 768 / 2, "statistics take the first screen"
         assert measured["visibleRows"] >= 5
         assert measured["overflow"] <= 0
+
+        segment = page.locator(".adopt-seg").first
+        segment.click()
+        assert segment.get_attribute("aria-pressed") == "true"
+        assert page.locator("#filter-scope").input_value() == "in"
+        segment.click()
+        assert segment.get_attribute("aria-pressed") == "false"
+        assert page.locator("#filter-scope").input_value() == ""
 
         name = SAMPLE["projects"][0]["slug"]
         page.fill("#filter-q", name)
