@@ -361,10 +361,11 @@ def build_view(
         }
         for p, r in zip(data["projects"], rows, strict=True)
     ]
-    generated = parse_timestamp(data.get("generated_at")) or now
+    generated = (parse_timestamp(data.get("generated_at")) or now).astimezone(dt.UTC)
     return {
         "summary": summary,
         "generated": generated.strftime("%-d %b %Y, %H:%M UTC"),
+        "generated_iso": generated.strftime("%Y-%m-%dT%H:%MZ"),
         "tiles": _tiles(summary),
         "stack_bar": _stack_bar(summary),
         "stack_options": stack_versions,

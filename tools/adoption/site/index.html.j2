@@ -28,11 +28,15 @@
       <span class="adopt-brand__mark" aria-hidden="true"></span>
       <span>Ulwazi adoption</span>
     </a>
-    <p class="adopt-header__meta">
-      Updated {{ generated }}
-      {% if summary.latest_sphinx_stack %}<span aria-hidden="true">&middot;</span> Sphinx Stack {{ summary.latest_sphinx_stack }}{% endif %}
-      {% if summary.latest_ulwazi %}<span aria-hidden="true">&middot;</span> Ulwazi {{ summary.latest_ulwazi }}{% endif %}
-    </p>
+    <ul class="adopt-header__meta" aria-label="Scan details">
+      <li>Last scan: <time class="adopt-header__value" datetime="{{ generated_iso }}">{{ generated }}</time></li>
+      {% set releases = [("Ulwazi", summary.latest_ulwazi), ("Sphinx Stack", summary.latest_sphinx_stack)]|selectattr("1")|list %}
+      {% if releases %}
+      <li>Latest releases:
+        {% for name, version in releases %}<span class="adopt-header__value">{{ name }} {{ version }}</span>{{ ", " if not loop.last }}{% endfor %}
+      </li>
+      {% endif %}
+    </ul>
     <nav class="adopt-header__links" aria-label="Dashboard links">
       <a href="projects.csv">CSV</a>
       <a href="adoption.json">JSON</a>
