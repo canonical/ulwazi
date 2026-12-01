@@ -30,6 +30,7 @@ import tomllib
 import warnings
 from collections.abc import Callable
 from dataclasses import dataclass, field
+from urllib.parse import urlparse
 
 from packaging.requirements import InvalidRequirement, Requirement
 from packaging.specifiers import InvalidSpecifier, SpecifierSet
@@ -198,20 +199,30 @@ def normalize_name(name: str) -> str:
     return re.sub(r"[-_.]+", "-", name).lower()
 
 
+def _vcs_req(text: str) -> Req | None:
+    if egg := _EGG.search(text):
+        return Req(normalize_name(egg[1]), "", vcs=True)
+    if text.startswith("git+"):
+        path = urlparse(text.split("#", 1)[0]).path.split("@", 1)[0].rstrip("/")
+        name = posixpath.basename(path).removesuffix(".git")
+        if _NAME.fullmatch(name):
+            return Req(normalize_name(name), "", vcs=True)
+    return None
+
+
 def _parse_line(line: str) -> Req | None:
     text = line.strip()
     if not text or text.startswith(("#", "-r", "--", "-c")):
         return None
     if text.startswith("-e"):
         text = text[2:].strip()
-    egg = _EGG.search(text)
-    if text.startswith(("git+", "http://", "https://")) and egg:
-        return Req(normalize_name(egg[1]), "", vcs=True)
+    if "://" in text and "@" not in text.split("://", 1)[0]:
+        return _vcs_req(text)
     text = re.sub(r"\s+#.*$", "", text)
     try:
         requirement = Requirement(text)
     except InvalidRequirement:
-        match = _NAME.match(text)
+        match = None if "://" in text else _NAME.match(text)
         return Req(normalize_name(match[0]), "") if match else None
     return Req(
         normalize_name(requirement.name),
@@ -390,6 +401,7 @@ def _requirement_files(docs: str, rtd_yaml: str | None) -> list[str]:
         join(docs, "requirements.txt"),
         join(docs, ".sphinx/requirements.txt"),
         join(docs, "pyproject.toml"),
+        "pyproject.toml",
     ]
     return list(dict.fromkeys(paths))
 

@@ -96,9 +96,9 @@ def root_url(live: LiveResult | None) -> str | None:
     if live is None or not live.final_url:
         return None
     url = without_query(live.final_url)
+    if live.at_root:
+        return url[: -len("index.html")] if url.endswith("/index.html") else url
     path = live.served_path or "/"
-    if path == "/":
-        return url
     if not path.startswith("/") or not url.endswith(path):
         return None
     return url[: -len(path)] + "/"
@@ -430,16 +430,18 @@ def resolve_redirects(entries: list[Entry], config: Config) -> tuple[int, int, i
             broken += 1
             continue
         target, seen = server(entry), {slug}
+        at_root = bool(live and live.at_root)
         # Follow a chain (A -> B -> C) to the project that is really published.
         while target is not None and (onward := server(target)) is not None:
             seen.add(target.project.slug)
             if onward.project.slug in seen:
                 target = None  # a loop: trust neither side
                 break
+            at_root = at_root and bool(target.live and target.live.at_root)
             target = onward
         if target is None or live is None:
             continue
-        if live.at_root:
+        if at_root:
             entry.folded_into = target
             target.formerly.append(entry)
             folded += 1
@@ -626,7 +628,7 @@ def _redirect_evidence(entry: Entry) -> list[Evidence]:
         )
     target = entry.merged_into
     if target is not None:
-        path = entry.live.served_path if entry.live else None
+        path = entry.live.served_path if entry.live and not entry.live.at_root else None
         evidence.append(
             Evidence(
                 "Merged",
@@ -871,9 +873,7 @@ def run(  # noqa: PLR0913
         discover=not partial,
     )
     records = processed.records
-    latest_ulwazi = (
-        catalogue.releases[-1].version if catalogue and catalogue.releases else None
-    )
+    latest_ulwazi = catalogue.latest_version if catalogue else None
     summary = summarize(
         records,
         latest_stack=services.latest_stack,

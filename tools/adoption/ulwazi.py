@@ -136,6 +136,13 @@ class Catalogue:
         ]
         return narrowed or candidates
 
+    @property
+    def latest_version(self) -> str | None:
+        """Return the newest non-prerelease version, or newest overall if none."""
+        stable = [r for r in self.releases if not Version(r.version).is_prerelease]
+        pool = stable or self.releases
+        return pool[-1].version if pool else None
+
     def newest_matching(
         self, specifier: str, built_before: dt.datetime | None = None
     ) -> Release | None:
@@ -208,7 +215,7 @@ class LiveResult:
     @property
     def at_root(self) -> bool:
         """True when the page is the home page of the project that served it."""
-        return not self.served_path or self.served_path == "/"
+        return not self.served_path or self.served_path in ("/", "/index.html")
 
 
 def parse_page(html: str) -> tuple[bool, dict[str, str]]:

@@ -36,9 +36,11 @@ from tools.adoption.repository import (
     RepoUlwazi,
     Req,
     Upstream,
+    analyse_repo,
     detect_stack,
     locate_docs,
     parse_conf,
+    parse_requirements_txt,
 )
 from tools.adoption.stats import deltas, summarize, update_history
 from tools.adoption.ulwazi import (
@@ -387,6 +389,29 @@ def test_asset_checksums_and_releases():
     assert CATALOGUE.match({"css/vanilla-main.css": "deadbeef"}) == []
     built = dt.datetime(2026, 10, 20, tzinfo=dt.UTC)
     assert CATALOGUE.newest_matching("~=1.0", built).version == "1.0.2"
+    with_beta = Catalogue([*CATALOGUE.releases, release("1.1.0b1", "00000004")])
+    assert with_beta.latest_version == "1.0.3"
+
+
+def test_vcs_and_root_pyproject_requirements():
+    reqs = parse_requirements_txt(
+        "git+https://github.com/canonical/ulwazi.git@main\n"
+        "https://github.com/canonical/other/archive/refs/heads/main.zip\n"
+    )
+    assert reqs == {"ulwazi": Req("ulwazi", "", vcs=True)}
+
+    files, _ = make_files(
+        {
+            "docs/conf.py": 'html_theme = "ulwazi"\n',
+            "pyproject.toml": '[dependency-groups]\ndocs = ["ulwazi>=1.0.3"]\n',
+        }
+    )
+    docs = locate_docs(files, rtd_yaml=None)
+    analysed = analyse_repo(files, docs, rtd_yaml=None)
+    assert (analysed.requirement, analysed.requirement_file) == (
+        Req("ulwazi", ">=1.0.3"),
+        "pyproject.toml",
+    )
 
 
 def test_cache_never_keeps_a_bad_answer(tmp_path, monkeypatch):
@@ -688,13 +713,15 @@ def served(
 
 def test_resolve_redirects_folds_merges_and_flags(tmp_path):
     config = load_config(write_config(tmp_path, ""))
-    slugs = [*"abcdexy", "part", "gone", "own404"]
+    slugs = [*"abcdexy", "htmlroot", "to-part", "part", "gone", "own404"]
     entries = pipeline.prepare_entries([project(slug) for slug in slugs], config)
     by_slug = {e.project.slug: e for e in entries}
     pages = {
         "a": served("b"),  # a -> b -> c: both are counted as c
         "b": served("c"),
         "c": served("c"),
+        "htmlroot": served("c", path="/index.html"),  # Sphinx html builder home page
+        "to-part": served("part"),  # root of part, which itself serves a subpage of c
         "d": served("unlisted"),  # private and unconfirmed: never named
         "e": served(None),  # no meta tag
         "x": served("y"),  # a loop: trust neither side
@@ -709,13 +736,21 @@ def test_resolve_redirects_folds_merges_and_flags(tmp_path):
     for slug, page in pages.items():
         by_slug[slug].live = page
 
-    assert pipeline.resolve_redirects(entries, config) == (2, 1, 1)
+    assert pipeline.root_url(
+        served("c", url="https://ubuntu.com/docs/c/", path="/index.html")
+    ) == ("https://ubuntu.com/docs/c/")
+    assert pipeline.root_url(
+        served("c", url="https://ubuntu.com/docs/c/index.html", path="/index.html")
+    ) == ("https://ubuntu.com/docs/c/")
+
+    assert pipeline.resolve_redirects(entries, config) == (3, 2, 1)
     folded = {
         e.project.slug: e.folded_into.project.slug for e in entries if e.folded_into
     }
-    assert folded == {"a": "c", "b": "c"}
-    assert [f.project.slug for f in by_slug["c"].formerly] == ["a", "b"]
+    assert folded == {"a": "c", "b": "c", "htmlroot": "c"}
+    assert [f.project.slug for f in by_slug["c"].formerly] == ["a", "b", "htmlroot"]
     assert by_slug["part"].merged_into is by_slug["c"]
+    assert by_slug["to-part"].merged_into is by_slug["c"]
     assert by_slug["gone"].error == (
         "The documentation URL redirects to https://ubuntu.com/gone/, "
         "which returns HTTP 404"
