@@ -1,7 +1,14 @@
 name: Coverage
 
+# Changes that touch only the adoption dashboard (tools/adoption, tested by
+# adoption.yaml) skip this workflow. Keep paths-ignore equal to the
+# dashboard-only paths of adoption.yaml (all but pyproject.toml and uv.lock).
 on:
   pull_request:
+    paths-ignore:
+      - "tools/__init__.py"
+      - "tools/adoption/**"
+      - ".github/workflows/adoption.yaml"
   workflow_dispatch:
 
 permissions:
