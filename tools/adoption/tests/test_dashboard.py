@@ -50,6 +50,7 @@ def test_sample_holds_only_public_projects():
     projects = SAMPLE["projects"]
     assert projects
     assert {p["access"] for p in projects} == {"public"}
+    assert {p["repo"]["host"] for p in projects if p["repo"]["url"]} == {"github.com"}
     # make_sample leaves out projects on the RTD-proxy and links outside.
     data = copy.deepcopy(SAMPLE)
     data["projects"][0]["access"] = "proxied"

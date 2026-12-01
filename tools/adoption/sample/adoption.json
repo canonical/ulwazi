@@ -519,10 +519,10 @@
       "name": "launchpad-buildd",
       "docs_url": "https://documentation.ubuntu.com/launchpad-buildd/",
       "repo": {
-        "url": "https://git.launchpad.net/",
-        "label": "git.launchpad.net",
-        "host": "git.launchpad.net",
-        "default_branch": "master",
+        "url": null,
+        "label": null,
+        "host": null,
+        "default_branch": null,
         "docs_path": null,
         "docs_url": null,
         "archived": false
@@ -560,7 +560,7 @@
       },
       "activity": {
         "last_build_at": "2026-10-14T11:53:18.256401Z",
-        "last_build_commit": "813054dd03dc0804dd01828c188e8d64990cfddb",
+        "last_build_commit": null,
         "docs_last_commit_at": null,
         "head_commit": null,
         "head_commit_at": null
