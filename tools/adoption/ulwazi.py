@@ -191,6 +191,8 @@ _RTD_META = re.compile(
 
 _RTD_PROJECT_HEADER = "x-rtd-project"
 
+_RTD_VERSION_HEADER = "x-rtd-version"
+
 
 @dataclass
 class LiveResult:
@@ -202,6 +204,7 @@ class LiveResult:
     error: str | None = None
     final_url: str | None = None
     served_by: str | None = None  # slug of the RTD project that served the page
+    served_version: str | None = None  # version slug of that project ("latest", "4")
     served_path: str | None = None  # the page's path inside that project ("/")
     served_status: int | None = None  # the status Read the Docs gave the page
     uses_ulwazi: bool = False
@@ -233,6 +236,13 @@ def rtd_meta(html: str) -> dict[str, str]:
     return found
 
 
+def _header(headers: dict[str, str] | None, target: str) -> str | None:
+    for name, value in (headers or {}).items():
+        if name.lower() == target and value.strip():
+            return value.strip()
+    return None
+
+
 def served_by(html: str, headers: dict[str, str] | None = None) -> str | None:
     """Return the slug of the Read the Docs project that served a page.
 
@@ -240,12 +250,12 @@ def served_by(html: str, headers: dict[str, str] | None = None) -> str | None:
     ``X-RTD-Project`` header of the final response is the fallback (a proxy may
     drop it).
     """
-    if slug := rtd_meta(html).get("project-slug"):
-        return slug
-    for name, value in (headers or {}).items():
-        if name.lower() == _RTD_PROJECT_HEADER and value.strip():
-            return value.strip()
-    return None
+    return rtd_meta(html).get("project-slug") or _header(headers, _RTD_PROJECT_HEADER)
+
+
+def served_version(html: str, headers: dict[str, str] | None = None) -> str | None:
+    """Return the Read the Docs version slug that served a page, if known."""
+    return rtd_meta(html).get("version-slug") or _header(headers, _RTD_VERSION_HEADER)
 
 
 def check_live(url: str) -> LiveResult:
@@ -260,7 +270,12 @@ def check_live(url: str) -> LiveResult:
     result.final_url = response.url
     html = response.text()
     meta = rtd_meta(html)
-    result.served_by = served_by(html, response.headers)
+    result.served_by = meta.get("project-slug") or _header(
+        response.headers, _RTD_PROJECT_HEADER
+    )
+    result.served_version = meta.get("version-slug") or _header(
+        response.headers, _RTD_VERSION_HEADER
+    )
     result.served_path = meta.get("resolver-filename")
     status = meta.get("http-status", "")
     result.served_status = int(status) if status.isdigit() else None

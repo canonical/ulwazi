@@ -373,21 +373,45 @@ def promote_proxied(
     return promoted
 
 
+def _build_versions(entry: Entry) -> tuple[str | None, ...]:
+    """Return the version slugs whose build date should be queried in ``process``."""
+    project, live = entry.project, entry.live
+    if project.last_build_at is not None or entry.folded_into is not None:
+        return ()
+    live_version = (
+        live.served_version
+        if live and live.ok and live.served_by == project.slug
+        else None
+    )
+    if entry.access == ACCESS_PROXIED:
+        candidates = tuple(
+            dict.fromkeys(
+                v for v in (live_version, project.default_version) if v is not None
+            )
+        )
+        return candidates or (None,)
+    if live_version and live_version != project.default_version:
+        return (live_version,)
+    return ()
+
+
 def _fetch_builds(entries: list[Entry], rtd: RtdClient | None) -> None:
-    """Read the last successful build of confirmed proxied projects."""
+    """Read missing build dates for proxied or version-redirected projects."""
     if rtd is None:
         return
     for entry in entries:
         project = entry.project
-        try:
-            build = rtd.last_successful_build(project.slug, project.default_version)
-        except (RtdError, FetchError):
-            LOG.debug("A build date of a proxied project is unavailable")
-            continue
-        if build:
-            entry.project = dataclasses.replace(
-                project, last_build_at=build[0], last_build_commit=build[1]
-            )
+        for version in _build_versions(entry):
+            try:
+                build = rtd.last_successful_build(project.slug, version)
+            except (RtdError, FetchError):
+                LOG.debug("A build date of a project is unavailable")
+                break
+            if build:
+                entry.project = dataclasses.replace(
+                    project, last_build_at=build[0], last_build_commit=build[1]
+                )
+                break
 
 
 def resolve_redirects(entries: list[Entry], config: Config) -> tuple[int, int, int]:
@@ -751,9 +775,9 @@ def process_projects(
             entry.live = result
         if private:
             promoted = promote_proxied(private, entries, config, discover=discover)
-            _fetch_builds(promoted, services.rtd)
             entries.extend(promoted)
         folded, merged, broken = resolve_redirects(entries, config)
+        _fetch_builds(entries, services.rtd)
         LOG.info(
             "Redirects: %d projects counted as the project they redirect to, "
             "%d merged into a part of another project, %d broken",

@@ -52,6 +52,7 @@ from tools.adoption.ulwazi import (
     parse_page,
     resolve_ulwazi,
     served_by,
+    served_version,
 )
 
 TODAY = dt.date(2026, 11, 27)
@@ -237,6 +238,90 @@ def test_private_folder_must_stay_out_of_published_data(tmp_path):
     data = tmp_path / "data"
     arguments = ["--data-dir", str(data), "--private-dir", str(data / "private")]
     assert cli.main([*arguments, "process"]) == cli.EXIT_FAILURE
+
+
+def test_last_successful_build_paginates_and_uses_version_detail(monkeypatch):
+    base = "https://app.readthedocs.com"
+    client = RtdClient(base, "token")
+    calls: list[str] = []
+    pages: dict[str, dict[str, Any]] = {
+        f"{base}/api/v3/projects/kafka/builds/?limit=100&running=false": {
+            "results": [
+                {"version": "412", "success": True, "finished": "2026-11-30T00:00:00Z"},
+                {"version": "3", "success": True, "finished": "2026-11-29T00:00:00Z"},
+                {"version": None, "success": True, "finished": "2026-11-28T00:00:00Z"},
+                {"version": "4", "success": False, "finished": "2026-11-27T00:00:00Z"},
+            ],
+            "next": "/api/v3/projects/kafka/builds/?limit=100&offset=100&running=false",
+        },
+        f"{base}/api/v3/projects/kafka/versions/4/": {
+            "built": True,
+            "identifier": "4",
+        },
+        f"{base}/api/v3/projects/kafka/builds/?limit=100&offset=100&running=false": {
+            "results": [
+                {
+                    "version": {"slug": "4"},
+                    "success": True,
+                    "finished": "2026-11-23T05:52:42Z",
+                    "commit": OID,
+                }
+            ],
+            "next": None,
+        },
+        f"{base}/api/v3/projects/unbuilt/builds/?limit=100&running=false": {
+            "results": [
+                {"version": "99", "success": True, "finished": "2026-11-30T00:00:00Z"}
+            ],
+            "next": "/api/v3/projects/unbuilt/builds/?limit=100&offset=100&running=false",
+        },
+        f"{base}/api/v3/projects/unbuilt/versions/latest/": {"built": False},
+        f"{base}/api/v3/projects/tagged/builds/?limit=100&running=false": {
+            "results": [],
+            "next": "/api/v3/projects/tagged/builds/?limit=100&offset=100&running=false",
+        },
+        f"{base}/api/v3/projects/tagged/versions/stable/": {
+            "built": True,
+            "identifier": OID.upper(),
+        },
+        f"{base}/api/v3/projects/tagged/builds/?limit=100&running=false&commit={OID}": {
+            "results": [
+                {
+                    "version": "stable",
+                    "success": True,
+                    "finished": "2026-09-01T12:00:00Z",
+                    "commit": OID,
+                }
+            ],
+            "next": None,
+        },
+        f"{base}/api/v3/projects/loop/builds/?limit=100&running=false": {
+            "results": [],
+            "next": "/api/v3/projects/loop/builds/?limit=100&running=false",
+        },
+    }
+
+    def fake_get(url: str) -> dict[str, Any]:
+        calls.append(url)
+        if url not in pages:
+            raise RtdError("HTTP 404")
+        return pages[url]
+
+    monkeypatch.setattr(client, "_get", fake_get)
+    assert client.last_successful_build("kafka", "4") == (
+        "2026-11-23T05:52:42Z",
+        OID,
+    )
+    calls.clear()
+    assert client.last_successful_build("unbuilt", "latest") is None
+    assert len(calls) == 2
+    calls.clear()
+    assert client.last_successful_build("tagged", "stable") == (
+        "2026-09-01T12:00:00Z",
+        OID,
+    )
+    assert len(calls) == 3
+    assert client.last_successful_build("loop", None) is None
 
 
 # ---------------------------------------------------------------------------
@@ -494,14 +579,17 @@ def test_conf_py_is_read_quietly(recwarn):
 def test_live_page_is_read():
     html = (
         '<meta name="readthedocs-project-slug" content="canonical-sphinx-stack" />'
+        '<meta name="readthedocs-version-slug" content="4" />'
         '<link rel="stylesheet" href="../_static/css/vanilla-main.css?v=00000003" />'
         '<script>localStorage.getItem("ulwazi-theme")</script>'
     )
     assert parse_page(html) == (True, {"css/vanilla-main.css": "00000003"})
     assert parse_page('<link href="_static/furo.css?v=12345678">')[0] is False
-    # The meta tag names the serving project, also behind the RTD-proxy.
+    # The meta tag names the serving project and version, also behind the RTD-proxy.
     assert served_by(html, {"X-RTD-Project": "header"}) == "canonical-sphinx-stack"
     assert served_by("<html></html>", {"x-rtd-project": "header"}) == "header"
+    assert served_version(html, {"X-RTD-Version": "latest"}) == "4"
+    assert served_version("<html></html>", {"x-rtd-version": "latest"}) == "latest"
 
 
 def live(*, uses: bool, css: str | None = None, ok: bool = True) -> LiveResult:
@@ -718,6 +806,7 @@ def served(
     uses: bool = False,
     url: str | None = None,
     path: str | None = "/",
+    version: str | None = None,
     status: int = 200,
 ) -> LiveResult:
     """A fetched page, as the live check records it."""
@@ -728,6 +817,7 @@ def served(
         error=None if status < 400 else f"HTTP {status}",
         final_url=url,
         served_by=slug,
+        served_version=version,
         served_path=path,
         served_status=status if slug else None,
         uses_ulwazi=uses,

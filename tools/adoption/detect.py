@@ -154,9 +154,26 @@ MIN_INTERVAL = 1.05
 
 PAGE_SIZE = 100
 
-BUILD_PAGE_SIZE = 25
+BUILD_PAGE_SIZE = 100
+
+MAX_BUILD_PAGES = 10
 
 LOG_EVERY = 50  # projects between two progress lines
+
+_COMMIT_SHA = re.compile(r"^[0-9a-f]{40}$", re.IGNORECASE)
+
+
+def _matching_build(
+    results: list[dict[str, Any]], version: str | None
+) -> tuple[str, str | None] | None:
+    """Return ``(finished, commit)`` of the first successful build for ``version``."""
+    for build in results:
+        if not build.get("success") or not build.get("finished"):
+            continue
+        if version and _slug_of(build.get("version")) != version:
+            continue
+        return str(build["finished"]), _text(build.get("commit"))
+    return None
 
 
 class RtdError(Exception):
@@ -217,29 +234,75 @@ class RtdClient:
         """Fetch project details, which can include private metadata."""
         return self._get(f"{self.base_url}/api/v3/projects/{quote(slug, safe='')}/")
 
+    def _version_detail(self, slug: str, version: str) -> dict[str, Any]:
+        encoded_slug = quote(slug, safe="")
+        encoded_version = quote(version, safe="")
+        return self._get(
+            f"{self.base_url}/api/v3/projects/{encoded_slug}/versions/{encoded_version}/"
+        )
+
+    def _build_for_commit(
+        self, encoded_slug: str, version: str, commit: str
+    ) -> tuple[str, str | None] | None:
+        query = urlencode(
+            {"limit": BUILD_PAGE_SIZE, "running": "false", "commit": commit.lower()}
+        )
+        page = self._get(
+            f"{self.base_url}/api/v3/projects/{encoded_slug}/builds/?{query}"
+        )
+        return _matching_build(page.get("results") or [], version)
+
     def last_successful_build(
         self, slug: str, version: str | None
     ) -> tuple[str, str | None] | None:
-        """Return ``(finished, commit)`` of the newest successful build, if any."""
-        query = urlencode({"limit": BUILD_PAGE_SIZE, "running": "false"})
+        """Return ``(finished, commit)`` of the newest successful build, if any.
+
+        The project builds endpoint mixes all versions and pull-request previews,
+        so active repositories can push ``version`` past the first page. When
+        page 1 misses and more pages exist, inspect the version resource first
+        (stopping early if ``built`` is false, or querying its commit directly
+        when ``identifier`` is a commit SHA) before paginating further.
+        """
         encoded = quote(slug, safe="")
-        page = self._get(f"{self.base_url}/api/v3/projects/{encoded}/builds/?{query}")
-        for build in page.get("results", []):
-            if not build.get("success") or not build.get("finished"):
-                continue
-            if version and build.get("version") not in (version, None):
-                continue
-            return str(build["finished"]), build.get("commit")
+        query = urlencode({"limit": BUILD_PAGE_SIZE, "running": "false"})
+        first_url = f"{self.base_url}/api/v3/projects/{encoded}/builds/?{query}"
+        page = self._get(first_url)
+        if found := _matching_build(page.get("results") or [], version):
+            return found
+        next_url = page.get("next")
+        if not next_url:
+            return None
+        if version:
+            try:
+                detail = self._version_detail(slug, version)
+            except RtdError:
+                detail = {}
+            if detail.get("built") is False:
+                return None
+            identifier = _text(detail.get("identifier"))
+            if identifier and _COMMIT_SHA.fullmatch(identifier):
+                try:
+                    if found := self._build_for_commit(encoded, version, identifier):
+                        return found
+                except RtdError:
+                    pass
+        seen = {first_url}
+        for _ in range(MAX_BUILD_PAGES - 1):
+            if not next_url:
+                break
+            resolved = urljoin(self.base_url + "/", str(next_url))
+            if resolved in seen:
+                break
+            seen.add(resolved)
+            page = self._get(resolved)
+            if found := _matching_build(page.get("results") or [], version):
+                return found
+            next_url = page.get("next")
         return None
 
     def version_privacy(self, slug: str, version: str) -> str | None:
         """Return the ``privacy_level`` of one version (Business only)."""
-        encoded_slug = quote(slug, safe="")
-        encoded_version = quote(version, safe="")
-        data = self._get(
-            f"{self.base_url}/api/v3/projects/{encoded_slug}/versions/{encoded_version}/"
-        )
-        level = data.get("privacy_level")
+        level = self._version_detail(slug, version).get("privacy_level")
         return None if level is None else str(level)
 
 
