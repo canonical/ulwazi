@@ -15,8 +15,6 @@ on:
         description: "Commit the data and deploy the dashboard"
         type: boolean
         default: true
-  # The theme workflows (test.yaml, coverage.yaml) ignore the dashboard-only
-  # paths below, so every change here is tested by one side or both.
   push:
     branches:
       - main
