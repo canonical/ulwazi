@@ -10,11 +10,11 @@ import re
 from collections.abc import Iterator
 from pathlib import Path
 from typing import Any
-from urllib.parse import urlencode, urljoin, urlparse
+from urllib.parse import quote, urlencode, urljoin, urlparse
 
 from tools.adoption import SCHEMA_VERSION
 from tools.adoption.config import DataError, RtdProject, write_json
-from tools.adoption.net import RateLimiter, request
+from tools.adoption.net import FetchError, RateLimiter, request, same_origin
 
 # --- Normalizing Read the Docs records ---------------------------------------
 
@@ -175,22 +175,34 @@ class RtdClient:
         self._limiter = RateLimiter(MIN_INTERVAL)
 
     def _get(self, url: str) -> dict[str, Any]:
-        response = request(url, headers=self._headers, limiter=self._limiter)
+        if not same_origin(url, self.base_url):
+            raise RtdError(f"Refusing Read the Docs URL outside {self.base_url}")
+        try:
+            response = request(url, headers=self._headers, limiter=self._limiter)
+        except FetchError as error:
+            raise RtdError(
+                f"Read the Docs request failed for {self.base_url}"
+            ) from error
         if response.status in (401, 403):
             raise RtdError(
                 f"Read the Docs refused the token (HTTP {response.status}) for {self.base_url}"
             )
         if not response.ok:
-            raise RtdError(f"Read the Docs returned HTTP {response.status} for {url}")
-        data = response.json()
+            raise RtdError(
+                f"Read the Docs returned HTTP {response.status} for {self.base_url}"
+            )
+        try:
+            data = response.json()
+        except ValueError as error:
+            raise RtdError(f"Invalid JSON response from {self.base_url}") from error
         if not isinstance(data, dict):
-            raise RtdError(f"Unexpected response from {url}")
+            raise RtdError(f"Unexpected response from {self.base_url}")
         return data  # pyright: ignore[reportUnknownVariableType]
 
     def list_projects(self, organization: str) -> Iterator[dict[str, Any]]:
         """Yield every project item, following pagination."""
         path = (
-            f"/api/v3/organizations/{organization}/projects/"
+            f"/api/v3/organizations/{quote(organization, safe='')}/projects/"
             if organization
             else "/api/v3/projects/"
         )
@@ -203,14 +215,15 @@ class RtdClient:
 
     def detail(self, slug: str) -> dict[str, Any]:
         """Fetch project details, which can include private metadata."""
-        return self._get(f"{self.base_url}/api/v3/projects/{slug}/")
+        return self._get(f"{self.base_url}/api/v3/projects/{quote(slug, safe='')}/")
 
     def last_successful_build(
         self, slug: str, version: str | None
     ) -> tuple[str, str | None] | None:
         """Return ``(finished, commit)`` of the newest successful build, if any."""
         query = urlencode({"limit": BUILD_PAGE_SIZE, "running": "false"})
-        page = self._get(f"{self.base_url}/api/v3/projects/{slug}/builds/?{query}")
+        encoded = quote(slug, safe="")
+        page = self._get(f"{self.base_url}/api/v3/projects/{encoded}/builds/?{query}")
         for build in page.get("results", []):
             if not build.get("success") or not build.get("finished"):
                 continue
@@ -221,7 +234,11 @@ class RtdClient:
 
     def version_privacy(self, slug: str, version: str) -> str | None:
         """Return the ``privacy_level`` of one version (Business only)."""
-        data = self._get(f"{self.base_url}/api/v3/projects/{slug}/versions/{version}/")
+        encoded_slug = quote(slug, safe="")
+        encoded_version = quote(version, safe="")
+        data = self._get(
+            f"{self.base_url}/api/v3/projects/{encoded_slug}/versions/{encoded_version}/"
+        )
         level = data.get("privacy_level")
         return None if level is None else str(level)
 
@@ -245,6 +262,29 @@ def docs_are_public(client: RtdClient, item: dict[str, Any]) -> bool:
         LOG.debug("Version privacy unknown, treating the project as private: %s", error)
         return False
     return str(level or "").lower() == "public"
+
+
+def _load_detail(client: RtdClient, item: dict[str, Any]) -> dict[str, Any] | None:
+    if "privacy_level" in item or "readthedocs_yaml_path" in item:
+        return item
+    slug = pick(item, "slug")
+    if not slug:
+        return None
+    try:
+        return {**item, **client.detail(str(slug))}
+    except RtdError as error:
+        LOG.debug("Project detail unavailable, skipping: %s", error)
+        return None
+
+
+def _load_build(
+    client: RtdClient, slug: str, version: str | None
+) -> tuple[str, str | None] | None:
+    try:
+        return client.last_successful_build(slug, version)
+    except RtdError as error:
+        LOG.debug("Build date of %s unavailable: %s", slug, error)
+        return None
 
 
 def detect_from_api(
@@ -275,12 +315,10 @@ def detect_from_api(
         if is_translation(listed):
             translations += 1
             continue
-        item = listed
-        if "privacy_level" not in item and "readthedocs_yaml_path" not in item:
-            item = {
-                **item,
-                **client.detail(str(item.get("slug"))),
-            }
+        item = _load_detail(client, listed)
+        if item is None:
+            private += 1
+            continue
         if not is_public(item, base_url=client.base_url, assume_public=assume_public):
             if not docs_are_public(client, item):
                 private += 1
@@ -293,12 +331,10 @@ def detect_from_api(
         project = project_from_record(item, base_url=client.base_url)
         if project is None:
             continue
-        if include_builds:
-            build = client.last_successful_build(
-                project.slug, pick(item, "default_version")
-            )
-            if build:
-                project.last_build_at, project.last_build_commit = build
+        if include_builds and (
+            build := _load_build(client, project.slug, pick(item, "default_version"))
+        ):
+            project.last_build_at, project.last_build_commit = build
         projects[project.slug] = project
         if limit and len(projects) >= limit:
             break

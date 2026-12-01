@@ -15,9 +15,10 @@ import urllib.request
 import uuid
 from collections.abc import Sequence
 from dataclasses import dataclass, field
+from http.client import HTTPMessage
 from pathlib import Path
-from typing import Any
-from urllib.parse import quote
+from typing import IO, Any
+from urllib.parse import quote, urlparse
 
 from tools.adoption import USER_AGENT
 
@@ -81,6 +82,44 @@ class RateLimiter:
             time.sleep(delay)
 
 
+def _origin(url: str) -> tuple[str, str, int | None]:
+    parsed = urlparse(url)
+    scheme = parsed.scheme.lower()
+    port = parsed.port or (443 if scheme == "https" else None)
+    return scheme, (parsed.hostname or "").lower(), port
+
+
+def same_origin(first: str, second: str) -> bool:
+    """Return True when two URLs share scheme, host and port."""
+    return _origin(first) == _origin(second)
+
+
+class _RedirectHandler(urllib.request.HTTPRedirectHandler):
+    def redirect_request(
+        self,
+        req: urllib.request.Request,
+        fp: IO[bytes],
+        code: int,
+        msg: str,
+        headers: HTTPMessage,
+        newurl: str,
+    ) -> urllib.request.Request | None:
+        if not newurl.startswith("https://"):
+            raise FetchError("Refusing to follow non-HTTPS redirect")
+        redirected = super().redirect_request(req, fp, code, msg, headers, newurl)
+        if redirected is not None and not same_origin(newurl, req.full_url):
+            for name in [
+                key
+                for key, _ in redirected.header_items()
+                if key.lower() == "authorization"
+            ]:
+                redirected.remove_header(name)
+        return redirected
+
+
+_OPENER = urllib.request.build_opener(_RedirectHandler)
+
+
 def request(
     url: str,
     *,
@@ -109,7 +148,7 @@ def request(
         )
         retry_after = 0.0
         try:
-            with urllib.request.urlopen(req, timeout=timeout) as raw:  # noqa: S310
+            with _OPENER.open(req, timeout=timeout) as raw:
                 body = raw.read(max_bytes + 1)
                 if len(body) > max_bytes:
                     raise FetchError(f"{url} is larger than {max_bytes} bytes")
@@ -306,7 +345,8 @@ class GitHub:
             if not (error.get("type") in _HIDDEN_ERROR_TYPES and error.get("path"))
         ]
         if errors:
-            raise GitHubError(f"GitHub GraphQL error: {errors[0].get('message')}")
+            kind = errors[0].get("type") or "unknown"
+            raise GitHubError(f"GitHub GraphQL error ({kind})")
         return payload.get("data") or {}
 
     @staticmethod
