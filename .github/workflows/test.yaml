@@ -4,7 +4,15 @@ on:
   push:
     branches:
       - main
+    paths-ignore:
+      - "tools/__init__.py"
+      - "tools/adoption/**"
+      - ".github/workflows/adoption.yaml"
   pull_request:
+    paths-ignore:
+      - "tools/__init__.py"
+      - "tools/adoption/**"
+      - ".github/workflows/adoption.yaml"
   workflow_dispatch:
 
 jobs:
@@ -18,6 +26,9 @@ jobs:
           # Full history is required: setuptools_scm derives the version
           # from git tags, and sphinx_last_updated_by_git reads commit times.
           fetch-depth: 0
+
+      - name: Set up uv
+        uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
 
       - name: Build SCSS
         run: make vanilla-main
