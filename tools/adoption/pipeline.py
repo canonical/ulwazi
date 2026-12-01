@@ -479,8 +479,6 @@ def _record(
         reason, note = "error", entry.error
     elif reason is None and info is not None and info.archived:
         reason = "archived"
-    elif reason is None and not stack.detected:
-        reason = "not_sphinx_stack"
 
     built_at = parse_timestamp(project.last_build_at)
     live = entry.live
@@ -503,6 +501,8 @@ def _record(
             built_at=built_at,
             pinned=pinned,
         )
+    if reason is None and not stack.detected and not ulwazi.uses:
+        reason = "not_sphinx_stack"
     if ulwazi.uses:
         ulwazi.since = _since(entry, previous, today)
 
@@ -900,10 +900,10 @@ def run(  # noqa: PLR0913
     summary["deltas"] = deltas(summary, history, today=today)
     write_json(previous_path, payload)
     LOG.info(
-        "Wrote %s: %d projects, %d tracked, %.1f%% on Ulwazi (%d GitHub API calls)",
+        "Wrote %s: %d projects, %d in scope, %.1f%% on Ulwazi (%d GitHub API calls)",
         previous_path,
         summary["total"],
-        summary["sphinx_stack"],
+        summary["in_scope"],
         summary["ulwazi_percent"],
         github.api_calls,
     )

@@ -43,9 +43,9 @@ def _sorted_counts(counter: Counter[str]) -> dict[str, int]:
 
 
 def in_scope(record: dict[str, Any]) -> bool:
-    """Return True when the Sphinx Stack was found and the project is tracked."""
-    return (
-        bool(record["sphinx_stack"]["detected"]) and record["scope"]["reason"] is None
+    """Return True when the project is tracked and uses Sphinx Stack or Ulwazi."""
+    return record["scope"]["reason"] is None and bool(
+        record["sphinx_stack"]["detected"] or record["ulwazi"]["uses"]
     )
 
 
@@ -58,24 +58,28 @@ def summarize(
 ) -> dict[str, Any]:
     """Compute the numbers shown at the top of the dashboard."""
     tracked = [r for r in records if in_scope(r)]
+    stack = [r for r in tracked if r["sphinx_stack"]["detected"]]
     ulwazi = [r for r in tracked if r["ulwazi"]["uses"]]
+    standalone = [r for r in ulwazi if not r["sphinx_stack"]["detected"]]
     elsewhere = [r for r in records if not in_scope(r) and r["ulwazi"]["uses"]]
     reasons = Counter(r["scope"]["reason"] for r in records if r["scope"]["reason"])
-    stack_versions = Counter(r["sphinx_stack"]["version"] for r in tracked)
+    stack_versions = Counter(r["sphinx_stack"]["version"] for r in stack)
     ulwazi_versions = Counter(r["ulwazi"]["version"] or "unknown" for r in ulwazi)
     repos = {r["repo"]["url"] for r in tracked if r["repo"]["url"]}
     return {
         "date": today.isoformat(),
         "total": len(records),
-        "sphinx_stack": len(tracked),
-        "latest": sum(1 for r in tracked if r["sphinx_stack"]["is_latest"]),
+        "in_scope": len(tracked),
+        "sphinx_stack": len(stack),
+        "latest": sum(1 for r in stack if r["sphinx_stack"]["is_latest"]),
         "ulwazi": len(ulwazi),
         "ulwazi_percent": round(100 * len(ulwazi) / len(tracked), 1)
         if tracked
         else 0.0,
+        "ulwazi_without_stack": len(standalone),
         "ulwazi_elsewhere": len(elsewhere),
         "pending_deploy": sum(1 for r in tracked if r["ulwazi"]["state"] == "pending"),
-        "corrected": sum(1 for r in tracked if r["sphinx_stack"]["corrected"]),
+        "corrected": sum(1 for r in stack if r["sphinx_stack"]["corrected"]),
         "proxied": sum(1 for r in tracked if r.get("access") == "proxied"),
         "folded": sum(len(r.get("formerly") or []) for r in records),
         "out_of_scope": len(records) - len(tracked),

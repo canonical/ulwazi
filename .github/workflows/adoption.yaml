@@ -151,8 +151,8 @@ jobs:
           import json, sys
           s = json.load(open(sys.argv[1]))["summary"]
           print("## Ulwazi adoption")
-          print(f"- {s['ulwazi']} of {s['sphinx_stack']} Sphinx Stack projects use Ulwazi ({s['ulwazi_percent']}%)")
-          print(f"- {s['total']} public RTD projects, {s['latest']} on Sphinx Stack {s['latest_sphinx_stack']}")
+          print(f"- {s['ulwazi']} of {s['in_scope']} in-scope projects use Ulwazi ({s['ulwazi_percent']}%)")
+          print(f"- {s['total']} public RTD projects, {s['sphinx_stack']} on Sphinx Stack ({s['latest']} on {s['latest_sphinx_stack']})")
           print(f"- {s['out_of_scope']} out of scope, {s['errors']} errors")
           PY
 

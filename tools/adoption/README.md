@@ -194,7 +194,9 @@ search for `html_theme` and `"ulwazi"`.
    finally the repository's file list.
 2. The version is read from `<docs>/_dev/version` (Sphinx Stack 2.0 and later)
    or `<docs>/.sphinx/version` (1.x). A project with `custom_conf.py` or
-   `.sphinx/` files but no version file is reported as `< 1.0`.
+   `.sphinx/` files but no version file is reported as `< 1.0`. A project with
+   no docs folder, version file or Starter Pack files is marked _Not Sphinx
+   Stack_.
 3. **Known issue, Sphinx Stack 3.0:** the 3.0 release still ships a version file
    that says `2.0`. A project that declares `2.0` is reported as `3.0`
    (marked _corrected_) only when it has the changes the 3.0 release itself
@@ -242,10 +244,11 @@ search for `html_theme` and `"ulwazi"`.
   (git-ignored, readable only by you; `--private-dir` moves it). This folder
   is never published, never cached and must not be inside the data or cache
   folders: the tool refuses that. Logs give counts only.
-- A project is _in scope_ when the Sphinx Stack was detected and it is not
-  archived, opted out, merged into another project or hosted somewhere other
-  than GitHub (v1 supports GitHub only). The headline percentage is Ulwazi
-  projects divided by in-scope projects.
+- A project is _in scope_ when the Sphinx Stack or Ulwazi was detected and it
+  is not archived, opted out, merged into another project or hosted somewhere
+  other than GitHub (v1 supports GitHub only). In-scope projects without the
+  Sphinx Stack keep the _Not Sphinx Stack_ label. The headline percentage is
+  Ulwazi projects divided by in-scope projects.
 - Translations count with their parent project.
 
 ## Configuration

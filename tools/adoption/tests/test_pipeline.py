@@ -631,10 +631,19 @@ def test_scope_rules_and_errors(tmp_path):
     services = build_services(
         tmp_path, '[[exclude]]\nslug = "internal-*"\nreason = "internal"\n'
     )
+    assert isinstance(services.github, FakeGitHub)
+    services.github.repos["canonical", "standalone-ulwazi", OID] = {
+        "docs/conf.py": 'html_theme = "ulwazi"\n',
+        "pyproject.toml": '[dependency-groups]\ndocs = ["ulwazi>=1.0.3"]\n',
+    }
+    services.github.visible["canonical", "standalone-ulwazi"] = info(
+        "standalone-ulwazi"
+    )
     records = process(
         services,
         [
             project("adopted"),
+            project("standalone-ulwazi"),
             project("plain"),
             project("mkdocs"),
             project("retired"),
@@ -653,15 +662,30 @@ def test_scope_rules_and_errors(tmp_path):
         "3.0",
         "repo",
     )
+    standalone = records["standalone-ulwazi"]
+    assert not standalone["sphinx_stack"]["detected"]
+    assert standalone["ulwazi"]["uses"]
     reasons = {slug: r["scope"]["reason"] for slug, r in records.items()}
     assert reasons == {
         "adopted": None,
+        "standalone-ulwazi": None,
         "plain": None,
         "mkdocs": "not_sphinx_stack",
         "retired": "archived",
         "internal-notes": "opted_out",
         "launchpad-docs": "unsupported_host",
     }
+    summary = summarize(
+        list(records.values()), latest_stack="3.0", latest_ulwazi="1.0.3", today=TODAY
+    )
+    assert (
+        summary["in_scope"],
+        summary["sphinx_stack"],
+        summary["ulwazi"],
+        summary["ulwazi_without_stack"],
+        summary["ulwazi_percent"],
+        summary["out_of_scope"],
+    ) == (3, 2, 2, 1, 66.7, 4)
 
     def fail(*_args: object) -> bytes | None:
         raise pipeline.GitHubError("HTTP 502 reading canonical/adopted")

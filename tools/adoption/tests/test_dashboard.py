@@ -74,6 +74,10 @@ def test_page_shows_the_sample(tmp_path):
     assert tiles["Out of scope"] == str(summary["out_of_scope"])
     percent = soup.select_one(".adopt-percent__value").text
     assert percent == f"{summary['ulwazi_percent']:g}"
+    headline = " ".join(soup.select_one(".adopt-headline__text").text.split())
+    assert headline == (
+        f"{summary['ulwazi']} of {summary['in_scope']} in-scope projects use Ulwazi"
+    )
     assert len(soup.select("tr.adopt-row")) == len(SAMPLE["projects"])
 
     project = first(lambda p: p["sphinx_stack"]["detected"] and p["repo"]["url"])
@@ -92,12 +96,23 @@ def test_page_shows_the_sample(tmp_path):
     plain = first(lambda p: not p["ulwazi"]["uses"] and p["sphinx_stack"]["detected"])
     assert chips(soup, plain["slug"])[1] == "N/A"
 
+    standalone = first(
+        lambda p: not p["scope"]["reason"] and not p["sphinx_stack"]["detected"]
+    )
+    assert standalone["ulwazi"]["uses"]
     for project in SAMPLE["projects"]:
         reason = project["scope"]["reason"]
         row = soup.select_one(f"tr#row-{project['slug']}")
         if reason:
             assert row.select_one(".adopt-reason").text == REASON_LABELS[reason]
             assert "is-out" in row["class"]
+        elif not project["sphinx_stack"]["detected"]:
+            assert (
+                row.select_one(".adopt-reason").text
+                == REASON_LABELS["not_sphinx_stack"]
+            )
+            assert "is-out" not in row["class"]
+            assert row["data-scope"] == "in"
         for former in project["formerly"]:
             assert former["slug"] in row["data-search"]
             assert soup.select_one(f"tr#row-{former['slug']}") is None
@@ -218,8 +233,16 @@ def test_smoke_in_a_browser(tmp_path):
             page.set_viewport_size({"width": width, "height": 768})
             baseline = page.evaluate(layout_script)
             assert baseline["overflow"] <= 0
-            for preset in ("stack", "latest", "out", "all"):
+            for preset, expected_count in (
+                ("stack", SAMPLE["summary"]["sphinx_stack"]),
+                ("latest", SAMPLE["summary"]["latest"]),
+                ("out", SAMPLE["summary"]["out_of_scope"]),
+                ("all", SAMPLE["summary"]["total"]),
+            ):
                 page.click(f'.adopt-tile[data-preset="{preset}"]')
+                assert (
+                    page.locator("tr.adopt-row:not([hidden])").count() == expected_count
+                )
                 current = page.evaluate(layout_script)
                 assert current == baseline, f"layout shifted on {preset} at {width}px"
             page.fill("#filter-q", "zzzz-no-matching-project")

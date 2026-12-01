@@ -5,23 +5,25 @@
   "summary": {
     "date": "2026-11-29",
     "total": 11,
+    "in_scope": 6,
     "sphinx_stack": 5,
     "latest": 1,
-    "ulwazi": 1,
-    "ulwazi_percent": 20.0,
-    "ulwazi_elsewhere": 1,
+    "ulwazi": 2,
+    "ulwazi_percent": 33.3,
+    "ulwazi_without_stack": 1,
+    "ulwazi_elsewhere": 0,
     "pending_deploy": 0,
     "corrected": 1,
     "proxied": 0,
     "folded": 4,
-    "out_of_scope": 6,
+    "out_of_scope": 5,
     "out_of_scope_reasons": {
       "archived": 1,
       "error": 1,
-      "not_sphinx_stack": 3,
+      "not_sphinx_stack": 2,
       "unsupported_host": 1
     },
-    "unique_repositories": 5,
+    "unique_repositories": 6,
     "errors": 1,
     "latest_sphinx_stack": "3.0",
     "latest_ulwazi": "1.0.3",
@@ -32,6 +34,7 @@
       "< 1.0": 1
     },
     "ulwazi_versions": {
+      "1.0.3": 1,
       "1.0.0–1.0.2": 1
     },
     "deltas": {
@@ -750,7 +753,7 @@
       "access": "public",
       "formerly": [],
       "scope": {
-        "reason": "not_sphinx_stack",
+        "reason": null,
         "note": null,
         "merged_into": null
       },

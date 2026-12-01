@@ -30,7 +30,7 @@
 
   var TILE_PRESETS = {
     all: { scope: "", stack: "", ulwazi: "", latest: false },
-    stack: { scope: "in", stack: "", ulwazi: "", latest: false },
+    stack: { scope: "in", stack: "any", ulwazi: "", latest: false },
     latest: { scope: "in", stack: "", ulwazi: "", latest: true },
     out: { scope: "out", stack: "", ulwazi: "", latest: false },
   };
@@ -93,8 +93,10 @@
     if (state.scope && data.scope !== state.scope) {
       return false;
     }
-    if (state.stack && data.stack !== state.stack) {
-      return false;
+    if (state.stack) {
+      if (state.stack === "any" ? data.stack === "none" : data.stack !== state.stack) {
+        return false;
+      }
     }
     if (state.ulwazi && data.ulwazi !== state.ulwazi) {
       return false;

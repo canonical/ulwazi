@@ -57,11 +57,11 @@
             {% if ulwazi_delta %}<span class="adopt-delta">{{ ulwazi_delta }}</span>{% endif %}
           </p>
         </div>
-        <div class="adopt-progress" role="img" aria-label="{{ summary.ulwazi }} of {{ summary.sphinx_stack }} Sphinx Stack projects use Ulwazi">
+        <div class="adopt-progress" role="img" aria-label="{{ summary.ulwazi }} of {{ total_tracked }} in-scope projects use Ulwazi">
           <span style="width: {{ summary.ulwazi_percent }}%"></span>
         </div>
         <p class="adopt-headline__text">
-          <strong>{{ summary.ulwazi }}</strong> of <strong>{{ summary.sphinx_stack }}</strong> Sphinx Stack projects use Ulwazi
+          <strong>{{ summary.ulwazi }}</strong> of <strong>{{ total_tracked }}</strong> in-scope projects use Ulwazi
         </p>
       </div>
 
@@ -106,14 +106,15 @@
           <span>Scope</span>
           <select id="filter-scope">
             <option value="">All</option>
-            <option value="in">Sphinx Stack projects</option>
+            <option value="in">In scope</option>
             <option value="out">Out of scope</option>
           </select>
         </label>
         <label class="adopt-field js-only">
           <span>Sphinx Stack</span>
           <select id="filter-stack">
-            <option value="">All versions</option>
+            <option value="">All</option>
+            <option value="any">Detected</option>
             {% for version in stack_options %}<option value="{{ version }}">{{ version }}</option>{% endfor %}
             {% if has_none %}<option value="none">N/A</option>{% endif %}
           </select>
@@ -157,7 +158,7 @@
               <a class="adopt-name" href="{{ row.docs_url }}">{{ row.name }}</a>
               <span class="adopt-sub">{{ row.slug }}{% if row.proxied %}<span class="adopt-tag adopt-tag--info" title="{{ row.proxy_title }}">RTD-proxy</span>{% endif %}</span>
               {% if row.formerly %}<span class="adopt-sub adopt-formerly">formerly {% for item in row.formerly %}<a href="{{ item.docs_url }}" title="{{ item.slug }}">{{ item.name }}</a>{% if not loop.last %}, {% endif %}{% endfor %}</span>{% endif %}
-              {% if row.out %}<span class="adopt-reason">{{ row.reason }}</span>{% endif %}
+              {% if row.reason %}<span class="adopt-reason">{{ row.reason }}</span>{% endif %}
             </td>
             <td class="adopt-cell" data-label="Repository">
               {% if row.repo.url %}
@@ -212,12 +213,12 @@
       <summary>Trend and recent adoptions</summary>
       {% if trend %}
       <figure class="adopt-trend">
-        <svg viewBox="0 0 {{ trend.width }} {{ trend.height }}" role="img" aria-label="Share of Sphinx Stack projects using Ulwazi, from {{ trend.first }} to {{ trend.last }}">
+        <svg viewBox="0 0 {{ trend.width }} {{ trend.height }}" role="img" aria-label="Share of in-scope projects using Ulwazi, from {{ trend.first }} to {{ trend.last }}">
           <polygon class="adopt-trend__area" points="{{ trend.area }}"/>
           <polyline class="adopt-trend__line" points="{{ trend.line }}"/>
           <circle class="adopt-trend__end" cx="{{ trend.end.x }}" cy="{{ trend.end.y }}" r="3.5"/>
         </svg>
-        <figcaption>Share of Sphinx Stack projects using Ulwazi, {{ trend.first }} to {{ trend.last }} (axis up to {{ trend.top }}%).</figcaption>
+        <figcaption>Share of in-scope projects using Ulwazi, {{ trend.first }} to {{ trend.last }} (axis up to {{ trend.top }}%).</figcaption>
       </figure>
       <details class="adopt-nested">
         <summary>View the trend as a table</summary>
@@ -244,8 +245,8 @@
         <li><strong>Sphinx Stack</strong> is read from the version file in the repository (<code>_dev/version</code>, or <code>.sphinx/version</code> before 2.0). Sphinx Stack 3.0 ships a version file that still says 2.0; projects with 3.0 files are reported as 3.0 and marked <em>corrected</em>.</li>
         <li><strong>Ulwazi</strong> is read from the published documentation: the stylesheet and script checksums Sphinx adds to their links are compared with every released Ulwazi package. When the site cannot be checked, the repository's theme setting is used and the version is estimated (&asymp;) from the requirement.</li>
         <li><strong>Pending deploy</strong> means the repository sets the Ulwazi theme but the published site does not serve it yet; it is not counted as adopted.</li>
-        <li><strong>Out of scope</strong> projects have no Sphinx Stack, are archived, are opted out of tracking, or use an unsupported code host. They are listed but not counted in the percentage.</li>
-        <li><strong>{{ summary.unique_repositories }}</strong> unique repositories back the {{ summary.sphinx_stack }} tracked projects.{% if summary.ulwazi_elsewhere %} Out of scope, {{ summary.ulwazi_elsewhere }} more {{ 'project uses' if summary.ulwazi_elsewhere == 1 else 'projects use' }} Ulwazi without the Sphinx Stack.{% endif %}</li>
+        <li><strong>Out of scope</strong> projects use neither the Sphinx Stack nor Ulwazi, or are archived, merged, opted out of tracking, or on an unsupported code host. They are listed but not counted in the percentage.</li>
+        <li><strong>{{ summary.unique_repositories }}</strong> unique repositories back the {{ total_tracked }} in-scope projects{% if summary.ulwazi_without_stack %} ({{ summary.ulwazi_without_stack }} using Ulwazi without the Sphinx Stack){% endif %}.{% if summary.ulwazi_elsewhere %} Out of scope, {{ summary.ulwazi_elsewhere }} more {{ 'project uses' if summary.ulwazi_elsewhere == 1 else 'projects use' }} Ulwazi.{% endif %}</li>
       </ul>
     </details>
   </section>

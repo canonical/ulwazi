@@ -153,7 +153,11 @@ def _reason_text(project: dict[str, Any]) -> str | None:
     scope = project["scope"]
     reason, target = scope["reason"], scope.get("merged_into")
     if not reason:
-        return None
+        return (
+            None
+            if project["sphinx_stack"]["detected"]
+            else REASON_LABELS["not_sphinx_stack"]
+        )
     if reason == "merged" and target:
         return f"Merged into {target['name']}"
     return REASON_LABELS.get(str(reason), str(reason))
@@ -250,7 +254,7 @@ def _tiles(summary: dict[str, Any]) -> list[dict[str, Any]]:
             "label": "Out of scope",
             "value": summary["out_of_scope"],
             "delta": _delta_text(deltas.get("out_of_scope")),
-            "hint": "Not Sphinx Stack, archived, merged, opted out or unsupported",
+            "hint": "Neither Sphinx Stack nor Ulwazi, or archived, merged, opted out or unsupported",
         },
     ]
 
@@ -271,9 +275,12 @@ def _stack_bar(summary: dict[str, Any]) -> list[dict[str, Any]]:
 
 def _trend(history: list[dict[str, Any]]) -> dict[str, Any] | None:
     points = [
-        (dt.date.fromisoformat(row["date"]), 100 * row["ulwazi"] / row["sphinx_stack"])
+        (dt.date.fromisoformat(row["date"]), 100 * row["ulwazi"] / in_scope_count)
         for row in history
-        if row["sphinx_stack"]
+        if (
+            in_scope_count := row.get("in_scope")
+            or (row["total"] - row["out_of_scope"])
+        )
     ]
     if len(points) < 2:  # noqa: PLR2004
         return None
@@ -368,7 +375,9 @@ def build_view(
         "reason_labels": REASON_LABELS,
         "has_none": any(r["stack"]["filter"] == NONE_STACK for r in rows),
         "ulwazi_delta": _delta_text((summary.get("deltas") or {}).get("ulwazi")),
-        "total_tracked": summary["sphinx_stack"],
+        "total_tracked": summary.get(
+            "in_scope", summary["total"] - summary["out_of_scope"]
+        ),
     }
 
 
