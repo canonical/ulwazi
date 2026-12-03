@@ -42,6 +42,8 @@ assertions inside one grouped case do not.
     `test_structured_toc.py` (**2 fast, 2 slow**, {doc}`details <structured-toc>`) — RST/MyST domain/slice markup, links and ARIA; Chromium styling and generated LaTeX content; Ulwazi's temporary structured-TOC styling options and its rendered appearance.
 
     `test_notfound_bundling.py` (**14 fast**) — bundled 404 activation/order, opt-outs and overrides, rendered 404 shell/asset, and sitemap exclusion across parametrized cases.
+
+    `test_markdown_link.py` (**15 fast**) — `ulwazi_markdown_link`: seven parametrized cases reading the Markdown URL from sphinx-llm's `<link rel="alternate" type="text/markdown">` metatag (plain, HTML-escaped, other type/rel, blank or missing `href`, no tag); with a sphinx-llm 1.1 stand-in, documents link to their Markdown page while `genindex` keeps the GitHub link, and the GitHub link stays when the option is off; three warning cases (extension missing, older than 1.1, failed Markdown build) and two informational fallbacks (`llms_txt_enabled = False`, `singlehtml` builder); and one build with the installed sphinx-llm, which links to an existing Markdown page on 1.1 or later and otherwise warns and keeps the GitHub link.
 * - 6\. Responsive layout
   - `test_layout_smoke.py` (**1 slow**) — all built pages at 1440px: no viewport overflow or unclipped spill from the main column.
 
@@ -62,7 +64,7 @@ assertions inside one grouped case do not.
     `test_test_reporting.py` (**19 fast**, {doc}`details <infrastructure>`) — CLI category/tier assignments, parameter and outcome accounting, unmapped-case visibility, green reserved for passing results, the live time-left estimate, and feature checks matching plain names of parametrized tests.
 ```
 
-**Full selection:** 158 cases across 20 modules (130 fast, 28 slow); each case
+**Full selection:** 173 cases across 21 modules (145 fast, 28 slow); each case
 belongs to exactly one CLI group. `test_inventory_counts_match_collection`
 fails if this table or line drifts from what pytest collects. CLI grouping
 is separate from the curated {doc}`feature coverage <coverage>` metric and

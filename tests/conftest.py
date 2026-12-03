@@ -33,6 +33,7 @@ TEST_CATEGORIES = {
     "test_notfound_bundling.py": "5. Extension compatibility",
     "test_extension_compatibility.py": "5. Extension compatibility",
     "test_structured_toc.py": "5. Extension compatibility",
+    "test_markdown_link.py": "5. Extension compatibility",
     "test_responsive.py": "6. Responsive layout",
     "test_notfound_prefix.py": "7. Python and environments",
     "test_sitemap_url_scheme.py": "7. Python and environments",
