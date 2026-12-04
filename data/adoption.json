@@ -1,18 +1,18 @@
 {
   "schema_version": 1,
-  "generated_at": "2026-12-04T03:52:05+00:00",
+  "generated_at": "2026-12-04T18:44:33+00:00",
   "tracking_mode": "auto",
   "summary": {
     "date": "2026-12-04",
     "total": 156,
     "in_scope": 123,
     "sphinx_stack": 122,
-    "latest": 3,
-    "ulwazi": 3,
-    "ulwazi_percent": 2.4,
+    "latest": 5,
+    "ulwazi": 4,
+    "ulwazi_percent": 3.3,
     "ulwazi_without_stack": 1,
     "ulwazi_elsewhere": 0,
-    "pending_deploy": 1,
+    "pending_deploy": 2,
     "corrected": 3,
     "proxied": 31,
     "folded": 26,
@@ -29,19 +29,19 @@
     "latest_sphinx_stack": "3.0",
     "latest_ulwazi": "1.0.3",
     "sphinx_stack_versions": {
-      "3.0": 3,
+      "3.0": 5,
       "2.0": 68,
       "1.6": 8,
       "1.5": 2,
       "1.4.1": 4,
       "1.3.1": 2,
       "1.2.0": 11,
-      "1.1.0": 4,
+      "1.1.0": 2,
       "1.0.2": 2,
       "< 1.0": 18
     },
     "ulwazi_versions": {
-      "1.0.3": 3
+      "1.0.3": 4
     },
     "deltas": {
       "total": null,
@@ -343,7 +343,7 @@
         "host": "github.com",
         "default_branch": "main",
         "docs_path": "docs",
-        "docs_url": "https://github.com/canonical/authd/tree/a5e826bd82f028f4426044ff55e8988b96ece33d/docs",
+        "docs_url": "https://github.com/canonical/authd/tree/c8077a2924e7fe871ff3cac72e1fcda9eb11ea08/docs",
         "archived": false
       },
       "access": "proxied",
@@ -367,7 +367,7 @@
         "corrected": false,
         "is_latest": false,
         "version_file": "docs/_dev/version",
-        "version_file_url": "https://github.com/canonical/authd/blob/a5e826bd82f028f4426044ff55e8988b96ece33d/docs/_dev/version"
+        "version_file_url": "https://github.com/canonical/authd/blob/c8077a2924e7fe871ff3cac72e1fcda9eb11ea08/docs/_dev/version"
       },
       "ulwazi": {
         "uses": false,
@@ -387,20 +387,20 @@
         "last_build_at": "2026-11-27T17:08:54.510087Z",
         "last_build_commit": "44aa042173bb0a798ecd77569c5b9f0fcc176f28",
         "docs_last_commit_at": "2026-11-27T16:38:01Z",
-        "head_commit": "a5e826bd82f028f4426044ff55e8988b96ece33d",
-        "head_commit_at": "2026-12-01T23:43:36Z"
+        "head_commit": "c8077a2924e7fe871ff3cac72e1fcda9eb11ea08",
+        "head_commit_at": "2026-12-04T12:51:11Z"
       },
       "manual": [],
       "evidence": [
         {
           "label": "Documentation folder",
           "text": "docs (found by: sphinx.configuration in the Read the Docs file)",
-          "url": "https://github.com/canonical/authd/tree/a5e826bd82f028f4426044ff55e8988b96ece33d/docs"
+          "url": "https://github.com/canonical/authd/tree/c8077a2924e7fe871ff3cac72e1fcda9eb11ea08/docs"
         },
         {
           "label": "Version file",
           "text": "docs/_dev/version says 2.0",
-          "url": "https://github.com/canonical/authd/blob/a5e826bd82f028f4426044ff55e8988b96ece33d/docs/_dev/version"
+          "url": "https://github.com/canonical/authd/blob/c8077a2924e7fe871ff3cac72e1fcda9eb11ea08/docs/_dev/version"
         },
         {
           "label": "RTD-proxy",
@@ -1089,7 +1089,7 @@
         "host": "github.com",
         "default_branch": "main",
         "docs_path": "docs",
-        "docs_url": "https://github.com/canonical/charmcraft/tree/90f89d3f1a0dc20ee4a11e641b371c381ac390b2/docs",
+        "docs_url": "https://github.com/canonical/charmcraft/tree/cc6289c5b9605676ff6b3ead08f3e696a2444881/docs",
         "archived": false
       },
       "access": "proxied",
@@ -1113,7 +1113,7 @@
         "corrected": false,
         "is_latest": false,
         "version_file": "docs/_dev/version",
-        "version_file_url": "https://github.com/canonical/charmcraft/blob/90f89d3f1a0dc20ee4a11e641b371c381ac390b2/docs/_dev/version"
+        "version_file_url": "https://github.com/canonical/charmcraft/blob/cc6289c5b9605676ff6b3ead08f3e696a2444881/docs/_dev/version"
       },
       "ulwazi": {
         "uses": false,
@@ -1133,20 +1133,20 @@
         "last_build_at": "2026-11-24T15:04:50.593558Z",
         "last_build_commit": "ea825e4429f9d0db176f7f0e307468baac045099",
         "docs_last_commit_at": "2026-11-30T18:53:23Z",
-        "head_commit": "90f89d3f1a0dc20ee4a11e641b371c381ac390b2",
-        "head_commit_at": "2026-11-30T22:58:55Z"
+        "head_commit": "cc6289c5b9605676ff6b3ead08f3e696a2444881",
+        "head_commit_at": "2026-12-04T18:05:29Z"
       },
       "manual": [],
       "evidence": [
         {
           "label": "Documentation folder",
           "text": "docs (found by: sphinx.configuration in the Read the Docs file)",
-          "url": "https://github.com/canonical/charmcraft/tree/90f89d3f1a0dc20ee4a11e641b371c381ac390b2/docs"
+          "url": "https://github.com/canonical/charmcraft/tree/cc6289c5b9605676ff6b3ead08f3e696a2444881/docs"
         },
         {
           "label": "Version file",
           "text": "docs/_dev/version says 2.0",
-          "url": "https://github.com/canonical/charmcraft/blob/90f89d3f1a0dc20ee4a11e641b371c381ac390b2/docs/_dev/version"
+          "url": "https://github.com/canonical/charmcraft/blob/cc6289c5b9605676ff6b3ead08f3e696a2444881/docs/_dev/version"
         },
         {
           "label": "RTD-proxy",
@@ -1289,7 +1289,7 @@
         "host": "github.com",
         "default_branch": "3.6/edge",
         "docs_path": "docs",
-        "docs_url": "https://github.com/canonical/charmed-etcd-operator/tree/66b9d9fc244663794f4e222f4fae05d95d52541d/docs",
+        "docs_url": "https://github.com/canonical/charmed-etcd-operator/tree/8cee489df26062946d5af72f5b4e0a8418235ab6/docs",
         "archived": false
       },
       "access": "public",
@@ -1313,7 +1313,7 @@
         "corrected": false,
         "is_latest": false,
         "version_file": "docs/_dev/version",
-        "version_file_url": "https://github.com/canonical/charmed-etcd-operator/blob/66b9d9fc244663794f4e222f4fae05d95d52541d/docs/_dev/version"
+        "version_file_url": "https://github.com/canonical/charmed-etcd-operator/blob/8cee489df26062946d5af72f5b4e0a8418235ab6/docs/_dev/version"
       },
       "ulwazi": {
         "uses": false,
@@ -1330,23 +1330,23 @@
         "primary_checksum": null
       },
       "activity": {
-        "last_build_at": "2026-11-27T12:25:20.137162Z",
-        "last_build_commit": "66b9d9fc244663794f4e222f4fae05d95d52541d",
-        "docs_last_commit_at": "2026-10-13T08:23:56Z",
-        "head_commit": "66b9d9fc244663794f4e222f4fae05d95d52541d",
-        "head_commit_at": "2026-11-27T12:24:43Z"
+        "last_build_at": "2026-12-04T13:10:39.819839Z",
+        "last_build_commit": "8cee489df26062946d5af72f5b4e0a8418235ab6",
+        "docs_last_commit_at": "2026-12-04T13:10:08Z",
+        "head_commit": "8cee489df26062946d5af72f5b4e0a8418235ab6",
+        "head_commit_at": "2026-12-04T13:10:08Z"
       },
       "manual": [],
       "evidence": [
         {
           "label": "Documentation folder",
           "text": "docs (found by: sphinx.configuration in the Read the Docs file)",
-          "url": "https://github.com/canonical/charmed-etcd-operator/tree/66b9d9fc244663794f4e222f4fae05d95d52541d/docs"
+          "url": "https://github.com/canonical/charmed-etcd-operator/tree/8cee489df26062946d5af72f5b4e0a8418235ab6/docs"
         },
         {
           "label": "Version file",
           "text": "docs/_dev/version says 2.0",
-          "url": "https://github.com/canonical/charmed-etcd-operator/blob/66b9d9fc244663794f4e222f4fae05d95d52541d/docs/_dev/version"
+          "url": "https://github.com/canonical/charmed-etcd-operator/blob/8cee489df26062946d5af72f5b4e0a8418235ab6/docs/_dev/version"
         },
         {
           "label": "Formerly",
@@ -1365,7 +1365,7 @@
         "host": "github.com",
         "default_branch": "main",
         "docs_path": "docs",
-        "docs_url": "https://github.com/canonical/charmed-kubeflow-documentation/tree/0590ff3e36ddd05f0fb91e21111e6050d3306e2e/docs",
+        "docs_url": "https://github.com/canonical/charmed-kubeflow-documentation/tree/43c6169b377d5c50834a7e44625c105a774ef085/docs",
         "archived": false
       },
       "access": "public",
@@ -1378,21 +1378,21 @@
       "sphinx_stack": {
         "detected": true,
         "kind": "released",
-        "version": "1.1.0",
-        "declared": "1.1.0",
+        "version": "3.0",
+        "declared": "3.0",
         "corrected": false,
-        "is_latest": false,
-        "version_file": "docs/.sphinx/version",
-        "version_file_url": "https://github.com/canonical/charmed-kubeflow-documentation/blob/0590ff3e36ddd05f0fb91e21111e6050d3306e2e/docs/.sphinx/version"
+        "is_latest": true,
+        "version_file": "docs/_dev/version",
+        "version_file_url": "https://github.com/canonical/charmed-kubeflow-documentation/blob/43c6169b377d5c50834a7e44625c105a774ef085/docs/_dev/version"
       },
       "ulwazi": {
         "uses": false,
-        "state": "none",
+        "state": "pending",
         "version": null,
         "precision": null,
-        "repo_theme": null,
-        "requirement": null,
-        "requirement_file": null,
+        "repo_theme": "ulwazi",
+        "requirement": "~=1.0",
+        "requirement_file": "docs/requirements.txt",
         "live_checked": true,
         "live_ok": true,
         "live_error": null,
@@ -1402,21 +1402,36 @@
       "activity": {
         "last_build_at": "2026-11-25T18:25:25.516030Z",
         "last_build_commit": "0590ff3e36ddd05f0fb91e21111e6050d3306e2e",
-        "docs_last_commit_at": "2026-11-25T18:00:54Z",
-        "head_commit": "0590ff3e36ddd05f0fb91e21111e6050d3306e2e",
-        "head_commit_at": "2026-11-25T18:00:54Z"
+        "docs_last_commit_at": "2026-12-04T16:43:35Z",
+        "head_commit": "43c6169b377d5c50834a7e44625c105a774ef085",
+        "head_commit_at": "2026-12-04T16:43:35Z"
       },
       "manual": [],
       "evidence": [
         {
           "label": "Documentation folder",
           "text": "docs (found by: sphinx.configuration in the Read the Docs file)",
-          "url": "https://github.com/canonical/charmed-kubeflow-documentation/tree/0590ff3e36ddd05f0fb91e21111e6050d3306e2e/docs"
+          "url": "https://github.com/canonical/charmed-kubeflow-documentation/tree/43c6169b377d5c50834a7e44625c105a774ef085/docs"
         },
         {
           "label": "Version file",
-          "text": "docs/.sphinx/version says 1.1.0",
-          "url": "https://github.com/canonical/charmed-kubeflow-documentation/blob/0590ff3e36ddd05f0fb91e21111e6050d3306e2e/docs/.sphinx/version"
+          "text": "docs/_dev/version says 3.0",
+          "url": "https://github.com/canonical/charmed-kubeflow-documentation/blob/43c6169b377d5c50834a7e44625c105a774ef085/docs/_dev/version"
+        },
+        {
+          "label": "Theme",
+          "text": "docs/conf.py sets html_theme = 'ulwazi'",
+          "url": "https://github.com/canonical/charmed-kubeflow-documentation/blob/43c6169b377d5c50834a7e44625c105a774ef085/docs/conf.py"
+        },
+        {
+          "label": "Requirement",
+          "text": "docs/requirements.txt requires ulwazi (~=1.0)",
+          "url": "https://github.com/canonical/charmed-kubeflow-documentation/blob/43c6169b377d5c50834a7e44625c105a774ef085/docs/requirements.txt"
+        },
+        {
+          "label": "Not deployed yet",
+          "text": "The repository sets html_theme to ulwazi, but the published documentation does not serve it yet",
+          "url": null
         }
       ]
     },
@@ -1430,7 +1445,7 @@
         "host": "github.com",
         "default_branch": "main",
         "docs_path": "docs",
-        "docs_url": "https://github.com/canonical/mlflow-operator/tree/ea06336cb2e4e3e899c0ffb7303f243ff297768d/docs",
+        "docs_url": "https://github.com/canonical/mlflow-operator/tree/38a158ef6af6b3d4d6df3c2a911cf1fc62994fc0/docs",
         "archived": false
       },
       "access": "public",
@@ -1443,45 +1458,60 @@
       "sphinx_stack": {
         "detected": true,
         "kind": "released",
-        "version": "1.1.0",
-        "declared": "1.1.0",
+        "version": "3.0",
+        "declared": "3.0",
         "corrected": false,
-        "is_latest": false,
-        "version_file": "docs/.sphinx/version",
-        "version_file_url": "https://github.com/canonical/mlflow-operator/blob/ea06336cb2e4e3e899c0ffb7303f243ff297768d/docs/.sphinx/version"
+        "is_latest": true,
+        "version_file": "docs/_dev/version",
+        "version_file_url": "https://github.com/canonical/mlflow-operator/blob/38a158ef6af6b3d4d6df3c2a911cf1fc62994fc0/docs/_dev/version"
       },
       "ulwazi": {
-        "uses": false,
-        "state": "none",
-        "version": null,
-        "precision": null,
-        "repo_theme": null,
-        "requirement": null,
-        "requirement_file": null,
+        "uses": true,
+        "state": "live",
+        "version": "1.0.3",
+        "precision": "exact",
+        "repo_theme": "ulwazi",
+        "requirement": "~=1.0",
+        "requirement_file": "docs/requirements.txt",
         "live_checked": true,
         "live_ok": true,
         "live_error": null,
-        "since": null,
-        "primary_checksum": null
+        "since": "2026-12-04",
+        "primary_checksum": "7ea7092d"
       },
       "activity": {
-        "last_build_at": "2026-11-25T18:01:19.829474Z",
-        "last_build_commit": "ea06336cb2e4e3e899c0ffb7303f243ff297768d",
-        "docs_last_commit_at": "2026-11-25T18:00:32Z",
-        "head_commit": "ea06336cb2e4e3e899c0ffb7303f243ff297768d",
-        "head_commit_at": "2026-11-25T18:00:32Z"
+        "last_build_at": "2026-12-04T15:46:18.786887Z",
+        "last_build_commit": "38a158ef6af6b3d4d6df3c2a911cf1fc62994fc0",
+        "docs_last_commit_at": "2026-12-04T15:45:30Z",
+        "head_commit": "38a158ef6af6b3d4d6df3c2a911cf1fc62994fc0",
+        "head_commit_at": "2026-12-04T15:45:30Z"
       },
       "manual": [],
       "evidence": [
         {
           "label": "Documentation folder",
           "text": "docs (found by: sphinx.configuration in the Read the Docs file)",
-          "url": "https://github.com/canonical/mlflow-operator/tree/ea06336cb2e4e3e899c0ffb7303f243ff297768d/docs"
+          "url": "https://github.com/canonical/mlflow-operator/tree/38a158ef6af6b3d4d6df3c2a911cf1fc62994fc0/docs"
         },
         {
           "label": "Version file",
-          "text": "docs/.sphinx/version says 1.1.0",
-          "url": "https://github.com/canonical/mlflow-operator/blob/ea06336cb2e4e3e899c0ffb7303f243ff297768d/docs/.sphinx/version"
+          "text": "docs/_dev/version says 3.0",
+          "url": "https://github.com/canonical/mlflow-operator/blob/38a158ef6af6b3d4d6df3c2a911cf1fc62994fc0/docs/_dev/version"
+        },
+        {
+          "label": "Theme",
+          "text": "docs/conf.py sets html_theme = 'ulwazi'",
+          "url": "https://github.com/canonical/mlflow-operator/blob/38a158ef6af6b3d4d6df3c2a911cf1fc62994fc0/docs/conf.py"
+        },
+        {
+          "label": "Requirement",
+          "text": "docs/requirements.txt requires ulwazi (~=1.0)",
+          "url": "https://github.com/canonical/mlflow-operator/blob/38a158ef6af6b3d4d6df3c2a911cf1fc62994fc0/docs/requirements.txt"
+        },
+        {
+          "label": "Live site",
+          "text": "Stylesheet checksum 7ea7092d matches Ulwazi 1.0.3",
+          "url": null
         }
       ]
     },
@@ -1571,7 +1601,7 @@
         "host": "github.com",
         "default_branch": "8.4/edge",
         "docs_path": "docs",
-        "docs_url": "https://github.com/canonical/mysql-operators/tree/0e4471057d50de94e3e2b2363093fe54f94833ed/docs",
+        "docs_url": "https://github.com/canonical/mysql-operators/tree/0d3788df0ef6b92ac2133d0208c02d872dbf98c7/docs",
         "archived": false
       },
       "access": "public",
@@ -1595,7 +1625,7 @@
         "corrected": false,
         "is_latest": false,
         "version_file": "docs/_dev/version",
-        "version_file_url": "https://github.com/canonical/mysql-operators/blob/0e4471057d50de94e3e2b2363093fe54f94833ed/docs/_dev/version"
+        "version_file_url": "https://github.com/canonical/mysql-operators/blob/0d3788df0ef6b92ac2133d0208c02d872dbf98c7/docs/_dev/version"
       },
       "ulwazi": {
         "uses": false,
@@ -1612,23 +1642,23 @@
         "primary_checksum": null
       },
       "activity": {
-        "last_build_at": "2026-12-03T15:07:07.222292Z",
-        "last_build_commit": "0e4471057d50de94e3e2b2363093fe54f94833ed",
+        "last_build_at": "2026-12-04T14:00:30.694722Z",
+        "last_build_commit": "0d3788df0ef6b92ac2133d0208c02d872dbf98c7",
         "docs_last_commit_at": "2026-12-03T15:05:42Z",
-        "head_commit": "0e4471057d50de94e3e2b2363093fe54f94833ed",
-        "head_commit_at": "2026-12-03T15:05:42Z"
+        "head_commit": "0d3788df0ef6b92ac2133d0208c02d872dbf98c7",
+        "head_commit_at": "2026-12-04T13:59:07Z"
       },
       "manual": [],
       "evidence": [
         {
           "label": "Documentation folder",
           "text": "docs (found by: sphinx.configuration in the Read the Docs file)",
-          "url": "https://github.com/canonical/mysql-operators/tree/0e4471057d50de94e3e2b2363093fe54f94833ed/docs"
+          "url": "https://github.com/canonical/mysql-operators/tree/0d3788df0ef6b92ac2133d0208c02d872dbf98c7/docs"
         },
         {
           "label": "Version file",
           "text": "docs/_dev/version says 2.0",
-          "url": "https://github.com/canonical/mysql-operators/blob/0e4471057d50de94e3e2b2363093fe54f94833ed/docs/_dev/version"
+          "url": "https://github.com/canonical/mysql-operators/blob/0d3788df0ef6b92ac2133d0208c02d872dbf98c7/docs/_dev/version"
         },
         {
           "label": "Formerly",
@@ -1885,8 +1915,8 @@
         "last_build_at": "2026-12-02T14:52:33.184658Z",
         "last_build_commit": "69bb9c74e29ab94685211a9b06788f035743074c",
         "docs_last_commit_at": null,
-        "head_commit": "dd88eeaf6e586797447a4e579eccf3d8eea2bd96",
-        "head_commit_at": "2026-12-04T02:01:29Z"
+        "head_commit": "8a3dfb282307b46f7522309d5959b9e372ac1946",
+        "head_commit_at": "2026-12-04T15:34:11Z"
       },
       "manual": [],
       "evidence": [
@@ -2101,7 +2131,7 @@
         "host": "github.com",
         "default_branch": "main",
         "docs_path": "docs",
-        "docs_url": "https://github.com/canonical/kserve-operators/tree/aa957fd88f7bd7a027b63750ce4d560f9a0986cb/docs",
+        "docs_url": "https://github.com/canonical/kserve-operators/tree/1dd15ea2436faca1ca75965945f7f6059c6db797/docs",
         "archived": false
       },
       "access": "public",
@@ -2119,7 +2149,7 @@
         "corrected": false,
         "is_latest": false,
         "version_file": "docs/_dev/version",
-        "version_file_url": "https://github.com/canonical/kserve-operators/blob/aa957fd88f7bd7a027b63750ce4d560f9a0986cb/docs/_dev/version"
+        "version_file_url": "https://github.com/canonical/kserve-operators/blob/1dd15ea2436faca1ca75965945f7f6059c6db797/docs/_dev/version"
       },
       "ulwazi": {
         "uses": false,
@@ -2139,20 +2169,20 @@
         "last_build_at": "2026-11-27T07:15:30.254887Z",
         "last_build_commit": "6565a0e4a956e517d4188a466658e3542650570b",
         "docs_last_commit_at": "2026-10-15T08:50:22Z",
-        "head_commit": "aa957fd88f7bd7a027b63750ce4d560f9a0986cb",
-        "head_commit_at": "2026-12-03T14:03:04Z"
+        "head_commit": "1dd15ea2436faca1ca75965945f7f6059c6db797",
+        "head_commit_at": "2026-12-04T10:39:59Z"
       },
       "manual": [],
       "evidence": [
         {
           "label": "Documentation folder",
           "text": "docs (found by: sphinx.configuration in the Read the Docs file)",
-          "url": "https://github.com/canonical/kserve-operators/tree/aa957fd88f7bd7a027b63750ce4d560f9a0986cb/docs"
+          "url": "https://github.com/canonical/kserve-operators/tree/1dd15ea2436faca1ca75965945f7f6059c6db797/docs"
         },
         {
           "label": "Version file",
           "text": "docs/_dev/version says 2.0",
-          "url": "https://github.com/canonical/kserve-operators/blob/aa957fd88f7bd7a027b63750ce4d560f9a0986cb/docs/_dev/version"
+          "url": "https://github.com/canonical/kserve-operators/blob/1dd15ea2436faca1ca75965945f7f6059c6db797/docs/_dev/version"
         }
       ]
     },
@@ -2317,7 +2347,7 @@
         "host": "github.com",
         "default_branch": "9/edge",
         "docs_path": "docs",
-        "docs_url": "https://github.com/canonical/valkey-operator/tree/b6905551e3e713da6b5e7faa14919bbdf4ba45ef/docs",
+        "docs_url": "https://github.com/canonical/valkey-operator/tree/d625abff0fcd36000bc20c5c8e08a72446d81a8b/docs",
         "archived": false
       },
       "access": "public",
@@ -2335,7 +2365,7 @@
         "corrected": false,
         "is_latest": false,
         "version_file": "docs/_dev/version",
-        "version_file_url": "https://github.com/canonical/valkey-operator/blob/b6905551e3e713da6b5e7faa14919bbdf4ba45ef/docs/_dev/version"
+        "version_file_url": "https://github.com/canonical/valkey-operator/blob/d625abff0fcd36000bc20c5c8e08a72446d81a8b/docs/_dev/version"
       },
       "ulwazi": {
         "uses": false,
@@ -2355,20 +2385,20 @@
         "last_build_at": "2026-07-20T14:31:47.373401Z",
         "last_build_commit": "45e71a18aad8a1a0bebeea736b23a7ded3bfc546",
         "docs_last_commit_at": "2026-11-19T14:22:08Z",
-        "head_commit": "b6905551e3e713da6b5e7faa14919bbdf4ba45ef",
-        "head_commit_at": "2026-11-27T12:44:45Z"
+        "head_commit": "d625abff0fcd36000bc20c5c8e08a72446d81a8b",
+        "head_commit_at": "2026-12-04T14:06:38Z"
       },
       "manual": [],
       "evidence": [
         {
           "label": "Documentation folder",
           "text": "docs (found by: sphinx.configuration in the Read the Docs file)",
-          "url": "https://github.com/canonical/valkey-operator/tree/b6905551e3e713da6b5e7faa14919bbdf4ba45ef/docs"
+          "url": "https://github.com/canonical/valkey-operator/tree/d625abff0fcd36000bc20c5c8e08a72446d81a8b/docs"
         },
         {
           "label": "Version file",
           "text": "docs/_dev/version says 2.0",
-          "url": "https://github.com/canonical/valkey-operator/blob/b6905551e3e713da6b5e7faa14919bbdf4ba45ef/docs/_dev/version"
+          "url": "https://github.com/canonical/valkey-operator/blob/d625abff0fcd36000bc20c5c8e08a72446d81a8b/docs/_dev/version"
         }
       ]
     },
@@ -2382,7 +2412,7 @@
         "host": "github.com",
         "default_branch": "main",
         "docs_path": "docs",
-        "docs_url": "https://github.com/canonical/checkbox/tree/5b2f25aff8c0c0118f585d5302455f433bb1011a/docs",
+        "docs_url": "https://github.com/canonical/checkbox/tree/2063433d3b0f1e8e2a6ba4b5aeb26389f69fa534/docs",
         "archived": false
       },
       "access": "public",
@@ -2400,7 +2430,7 @@
         "corrected": false,
         "is_latest": false,
         "version_file": "docs/.sphinx/version",
-        "version_file_url": "https://github.com/canonical/checkbox/blob/5b2f25aff8c0c0118f585d5302455f433bb1011a/docs/.sphinx/version"
+        "version_file_url": "https://github.com/canonical/checkbox/blob/2063433d3b0f1e8e2a6ba4b5aeb26389f69fa534/docs/.sphinx/version"
       },
       "ulwazi": {
         "uses": false,
@@ -2420,20 +2450,20 @@
         "last_build_at": "2026-11-04T12:09:38.045315Z",
         "last_build_commit": "e113ecfcb01d4d8c8ccb898936d316acb799c24c",
         "docs_last_commit_at": "2026-12-02T10:33:04Z",
-        "head_commit": "5b2f25aff8c0c0118f585d5302455f433bb1011a",
-        "head_commit_at": "2026-12-03T03:19:55Z"
+        "head_commit": "2063433d3b0f1e8e2a6ba4b5aeb26389f69fa534",
+        "head_commit_at": "2026-12-04T12:22:47Z"
       },
       "manual": [],
       "evidence": [
         {
           "label": "Documentation folder",
           "text": "docs (found by: sphinx.configuration in the Read the Docs file)",
-          "url": "https://github.com/canonical/checkbox/tree/5b2f25aff8c0c0118f585d5302455f433bb1011a/docs"
+          "url": "https://github.com/canonical/checkbox/tree/2063433d3b0f1e8e2a6ba4b5aeb26389f69fa534/docs"
         },
         {
           "label": "Version file",
           "text": "docs/.sphinx/version says 1.2.0",
-          "url": "https://github.com/canonical/checkbox/blob/5b2f25aff8c0c0118f585d5302455f433bb1011a/docs/.sphinx/version"
+          "url": "https://github.com/canonical/checkbox/blob/2063433d3b0f1e8e2a6ba4b5aeb26389f69fa534/docs/.sphinx/version"
         }
       ]
     },
@@ -2447,7 +2477,7 @@
         "host": "github.com",
         "default_branch": "main",
         "docs_path": "docs",
-        "docs_url": "https://github.com/canonical/checkbox/tree/5b2f25aff8c0c0118f585d5302455f433bb1011a/docs",
+        "docs_url": "https://github.com/canonical/checkbox/tree/2063433d3b0f1e8e2a6ba4b5aeb26389f69fa534/docs",
         "archived": false
       },
       "access": "public",
@@ -2465,7 +2495,7 @@
         "corrected": false,
         "is_latest": false,
         "version_file": "docs/.sphinx/version",
-        "version_file_url": "https://github.com/canonical/checkbox/blob/5b2f25aff8c0c0118f585d5302455f433bb1011a/docs/.sphinx/version"
+        "version_file_url": "https://github.com/canonical/checkbox/blob/2063433d3b0f1e8e2a6ba4b5aeb26389f69fa534/docs/.sphinx/version"
       },
       "ulwazi": {
         "uses": false,
@@ -2485,20 +2515,20 @@
         "last_build_at": "2026-11-04T12:09:40.882819Z",
         "last_build_commit": "e113ecfcb01d4d8c8ccb898936d316acb799c24c",
         "docs_last_commit_at": "2026-12-02T10:33:04Z",
-        "head_commit": "5b2f25aff8c0c0118f585d5302455f433bb1011a",
-        "head_commit_at": "2026-12-03T03:19:55Z"
+        "head_commit": "2063433d3b0f1e8e2a6ba4b5aeb26389f69fa534",
+        "head_commit_at": "2026-12-04T12:22:47Z"
       },
       "manual": [],
       "evidence": [
         {
           "label": "Documentation folder",
           "text": "docs (found by: sphinx.configuration in the Read the Docs file)",
-          "url": "https://github.com/canonical/checkbox/tree/5b2f25aff8c0c0118f585d5302455f433bb1011a/docs"
+          "url": "https://github.com/canonical/checkbox/tree/2063433d3b0f1e8e2a6ba4b5aeb26389f69fa534/docs"
         },
         {
           "label": "Version file",
           "text": "docs/.sphinx/version says 1.2.0",
-          "url": "https://github.com/canonical/checkbox/blob/5b2f25aff8c0c0118f585d5302455f433bb1011a/docs/.sphinx/version"
+          "url": "https://github.com/canonical/checkbox/blob/2063433d3b0f1e8e2a6ba4b5aeb26389f69fa534/docs/.sphinx/version"
         }
       ]
     },
@@ -2582,7 +2612,7 @@
         "host": "github.com",
         "default_branch": "main",
         "docs_path": "docs",
-        "docs_url": "https://github.com/canonical/chisel-docs/tree/104991701a05c34e1608f5e4209de50d07914156/docs",
+        "docs_url": "https://github.com/canonical/chisel-docs/tree/db3579c2b310bab71a4122320de437d10a9b7112/docs",
         "archived": false
       },
       "access": "public",
@@ -2600,7 +2630,7 @@
         "corrected": false,
         "is_latest": false,
         "version_file": "docs/_dev/version",
-        "version_file_url": "https://github.com/canonical/chisel-docs/blob/104991701a05c34e1608f5e4209de50d07914156/docs/_dev/version"
+        "version_file_url": "https://github.com/canonical/chisel-docs/blob/db3579c2b310bab71a4122320de437d10a9b7112/docs/_dev/version"
       },
       "ulwazi": {
         "uses": false,
@@ -2617,23 +2647,23 @@
         "primary_checksum": null
       },
       "activity": {
-        "last_build_at": "2026-11-30T07:56:52.153802Z",
-        "last_build_commit": "104991701a05c34e1608f5e4209de50d07914156",
-        "docs_last_commit_at": "2026-11-30T07:56:05Z",
-        "head_commit": "104991701a05c34e1608f5e4209de50d07914156",
-        "head_commit_at": "2026-11-30T07:56:05Z"
+        "last_build_at": "2026-12-04T07:08:45.629563Z",
+        "last_build_commit": "db3579c2b310bab71a4122320de437d10a9b7112",
+        "docs_last_commit_at": "2026-12-04T07:07:57Z",
+        "head_commit": "db3579c2b310bab71a4122320de437d10a9b7112",
+        "head_commit_at": "2026-12-04T07:07:57Z"
       },
       "manual": [],
       "evidence": [
         {
           "label": "Documentation folder",
           "text": "docs (found by: sphinx.configuration in the Read the Docs file)",
-          "url": "https://github.com/canonical/chisel-docs/tree/104991701a05c34e1608f5e4209de50d07914156/docs"
+          "url": "https://github.com/canonical/chisel-docs/tree/db3579c2b310bab71a4122320de437d10a9b7112/docs"
         },
         {
           "label": "Version file",
           "text": "docs/_dev/version says 2.0",
-          "url": "https://github.com/canonical/chisel-docs/blob/104991701a05c34e1608f5e4209de50d07914156/docs/_dev/version"
+          "url": "https://github.com/canonical/chisel-docs/blob/db3579c2b310bab71a4122320de437d10a9b7112/docs/_dev/version"
         }
       ]
     },
@@ -2717,7 +2747,7 @@
         "host": "github.com",
         "default_branch": "main",
         "docs_path": "docs",
-        "docs_url": "https://github.com/canonical/craft-application/tree/ba6679bbfcd6c5131d75bfd2ffcdb0a611a0039b/docs",
+        "docs_url": "https://github.com/canonical/craft-application/tree/a1e3a24dd19bf93e59fc04f6feb5949b90fcc853/docs",
         "archived": false
       },
       "access": "public",
@@ -2735,7 +2765,7 @@
         "corrected": false,
         "is_latest": false,
         "version_file": "docs/_dev/version",
-        "version_file_url": "https://github.com/canonical/craft-application/blob/ba6679bbfcd6c5131d75bfd2ffcdb0a611a0039b/docs/_dev/version"
+        "version_file_url": "https://github.com/canonical/craft-application/blob/a1e3a24dd19bf93e59fc04f6feb5949b90fcc853/docs/_dev/version"
       },
       "ulwazi": {
         "uses": false,
@@ -2752,23 +2782,23 @@
         "primary_checksum": null
       },
       "activity": {
-        "last_build_at": "2026-12-03T15:48:51.785964Z",
-        "last_build_commit": "ba6679bbfcd6c5131d75bfd2ffcdb0a611a0039b",
-        "docs_last_commit_at": "2026-11-30T18:50:54Z",
-        "head_commit": "ba6679bbfcd6c5131d75bfd2ffcdb0a611a0039b",
-        "head_commit_at": "2026-12-03T15:48:18Z"
+        "last_build_at": "2026-12-04T14:58:48.790441Z",
+        "last_build_commit": "a1e3a24dd19bf93e59fc04f6feb5949b90fcc853",
+        "docs_last_commit_at": "2026-12-04T14:58:14Z",
+        "head_commit": "a1e3a24dd19bf93e59fc04f6feb5949b90fcc853",
+        "head_commit_at": "2026-12-04T14:58:14Z"
       },
       "manual": [],
       "evidence": [
         {
           "label": "Documentation folder",
           "text": "docs (found by: sphinx.configuration in the Read the Docs file)",
-          "url": "https://github.com/canonical/craft-application/tree/ba6679bbfcd6c5131d75bfd2ffcdb0a611a0039b/docs"
+          "url": "https://github.com/canonical/craft-application/tree/a1e3a24dd19bf93e59fc04f6feb5949b90fcc853/docs"
         },
         {
           "label": "Version file",
           "text": "docs/_dev/version says 2.0",
-          "url": "https://github.com/canonical/craft-application/blob/ba6679bbfcd6c5131d75bfd2ffcdb0a611a0039b/docs/_dev/version"
+          "url": "https://github.com/canonical/craft-application/blob/a1e3a24dd19bf93e59fc04f6feb5949b90fcc853/docs/_dev/version"
         }
       ]
     },
@@ -2977,7 +3007,7 @@
         "host": "github.com",
         "default_branch": "main",
         "docs_path": "docs",
-        "docs_url": "https://github.com/canonical/craft-parts/tree/f9f879426a2d4fd9ad33b8817959274a5f15ba6c/docs",
+        "docs_url": "https://github.com/canonical/craft-parts/tree/7a4a151ecf7c1438e3e912e5bd39a138437d6d99/docs",
         "archived": false
       },
       "access": "public",
@@ -2995,7 +3025,7 @@
         "corrected": false,
         "is_latest": false,
         "version_file": "docs/_dev/version",
-        "version_file_url": "https://github.com/canonical/craft-parts/blob/f9f879426a2d4fd9ad33b8817959274a5f15ba6c/docs/_dev/version"
+        "version_file_url": "https://github.com/canonical/craft-parts/blob/7a4a151ecf7c1438e3e912e5bd39a138437d6d99/docs/_dev/version"
       },
       "ulwazi": {
         "uses": false,
@@ -3012,23 +3042,23 @@
         "primary_checksum": null
       },
       "activity": {
-        "last_build_at": "2026-12-02T22:24:04.450193Z",
-        "last_build_commit": "f9f879426a2d4fd9ad33b8817959274a5f15ba6c",
-        "docs_last_commit_at": "2026-11-30T20:46:42Z",
-        "head_commit": "f9f879426a2d4fd9ad33b8817959274a5f15ba6c",
-        "head_commit_at": "2026-12-02T22:23:07Z"
+        "last_build_at": "2026-12-04T17:34:12.707253Z",
+        "last_build_commit": "7a4a151ecf7c1438e3e912e5bd39a138437d6d99",
+        "docs_last_commit_at": "2026-12-04T17:32:52Z",
+        "head_commit": "7a4a151ecf7c1438e3e912e5bd39a138437d6d99",
+        "head_commit_at": "2026-12-04T17:32:52Z"
       },
       "manual": [],
       "evidence": [
         {
           "label": "Documentation folder",
           "text": "docs (found by: sphinx.configuration in the Read the Docs file)",
-          "url": "https://github.com/canonical/craft-parts/tree/f9f879426a2d4fd9ad33b8817959274a5f15ba6c/docs"
+          "url": "https://github.com/canonical/craft-parts/tree/7a4a151ecf7c1438e3e912e5bd39a138437d6d99/docs"
         },
         {
           "label": "Version file",
           "text": "docs/_dev/version says 2.0",
-          "url": "https://github.com/canonical/craft-parts/blob/f9f879426a2d4fd9ad33b8817959274a5f15ba6c/docs/_dev/version"
+          "url": "https://github.com/canonical/craft-parts/blob/7a4a151ecf7c1438e3e912e5bd39a138437d6d99/docs/_dev/version"
         }
       ]
     },
@@ -3042,7 +3072,7 @@
         "host": "github.com",
         "default_branch": "main",
         "docs_path": "docs",
-        "docs_url": "https://github.com/canonical/craft-providers/tree/1521d0d370b1b30fdde9ab1e7711f2fe7b07ef58/docs",
+        "docs_url": "https://github.com/canonical/craft-providers/tree/fb2f8bebbb2507598bc3f96caa6ded4da19f46de/docs",
         "archived": false
       },
       "access": "public",
@@ -3060,7 +3090,7 @@
         "corrected": false,
         "is_latest": false,
         "version_file": "docs/_dev/version",
-        "version_file_url": "https://github.com/canonical/craft-providers/blob/1521d0d370b1b30fdde9ab1e7711f2fe7b07ef58/docs/_dev/version"
+        "version_file_url": "https://github.com/canonical/craft-providers/blob/fb2f8bebbb2507598bc3f96caa6ded4da19f46de/docs/_dev/version"
       },
       "ulwazi": {
         "uses": false,
@@ -3077,23 +3107,23 @@
         "primary_checksum": null
       },
       "activity": {
-        "last_build_at": "2026-11-30T20:18:21.756550Z",
-        "last_build_commit": "1521d0d370b1b30fdde9ab1e7711f2fe7b07ef58",
-        "docs_last_commit_at": "2026-11-30T18:44:18Z",
-        "head_commit": "1521d0d370b1b30fdde9ab1e7711f2fe7b07ef58",
-        "head_commit_at": "2026-11-30T20:17:56Z"
+        "last_build_at": "2026-12-04T18:25:19.964728Z",
+        "last_build_commit": "fb2f8bebbb2507598bc3f96caa6ded4da19f46de",
+        "docs_last_commit_at": "2026-12-04T17:11:45Z",
+        "head_commit": "fb2f8bebbb2507598bc3f96caa6ded4da19f46de",
+        "head_commit_at": "2026-12-04T18:24:51Z"
       },
       "manual": [],
       "evidence": [
         {
           "label": "Documentation folder",
           "text": "docs (found by: sphinx.configuration in the Read the Docs file)",
-          "url": "https://github.com/canonical/craft-providers/tree/1521d0d370b1b30fdde9ab1e7711f2fe7b07ef58/docs"
+          "url": "https://github.com/canonical/craft-providers/tree/fb2f8bebbb2507598bc3f96caa6ded4da19f46de/docs"
         },
         {
           "label": "Version file",
           "text": "docs/_dev/version says 2.0",
-          "url": "https://github.com/canonical/craft-providers/blob/1521d0d370b1b30fdde9ab1e7711f2fe7b07ef58/docs/_dev/version"
+          "url": "https://github.com/canonical/craft-providers/blob/fb2f8bebbb2507598bc3f96caa6ded4da19f46de/docs/_dev/version"
         }
       ]
     },
@@ -3896,7 +3926,7 @@
         "host": "github.com",
         "default_branch": "main",
         "docs_path": "docs",
-        "docs_url": "https://github.com/canonical/imagecraft/tree/37a24ce4282d53abf219379c598e3c2820f1373d/docs",
+        "docs_url": "https://github.com/canonical/imagecraft/tree/768cd236451990ed853e26b0b0b1a661fff0d39c/docs",
         "archived": false
       },
       "access": "proxied",
@@ -3920,7 +3950,7 @@
         "corrected": false,
         "is_latest": false,
         "version_file": "docs/_dev/version",
-        "version_file_url": "https://github.com/canonical/imagecraft/blob/37a24ce4282d53abf219379c598e3c2820f1373d/docs/_dev/version"
+        "version_file_url": "https://github.com/canonical/imagecraft/blob/768cd236451990ed853e26b0b0b1a661fff0d39c/docs/_dev/version"
       },
       "ulwazi": {
         "uses": false,
@@ -3937,23 +3967,23 @@
         "primary_checksum": null
       },
       "activity": {
-        "last_build_at": "2026-12-03T19:04:18.905682Z",
-        "last_build_commit": "37a24ce4282d53abf219379c598e3c2820f1373d",
+        "last_build_at": "2026-12-04T18:07:06.968699Z",
+        "last_build_commit": "768cd236451990ed853e26b0b0b1a661fff0d39c",
         "docs_last_commit_at": "2026-12-03T19:03:44Z",
-        "head_commit": "37a24ce4282d53abf219379c598e3c2820f1373d",
-        "head_commit_at": "2026-12-03T19:03:44Z"
+        "head_commit": "768cd236451990ed853e26b0b0b1a661fff0d39c",
+        "head_commit_at": "2026-12-04T18:06:29Z"
       },
       "manual": [],
       "evidence": [
         {
           "label": "Documentation folder",
           "text": "docs (found by: sphinx.configuration in the Read the Docs file)",
-          "url": "https://github.com/canonical/imagecraft/tree/37a24ce4282d53abf219379c598e3c2820f1373d/docs"
+          "url": "https://github.com/canonical/imagecraft/tree/768cd236451990ed853e26b0b0b1a661fff0d39c/docs"
         },
         {
           "label": "Version file",
           "text": "docs/_dev/version says 2.0",
-          "url": "https://github.com/canonical/imagecraft/blob/37a24ce4282d53abf219379c598e3c2820f1373d/docs/_dev/version"
+          "url": "https://github.com/canonical/imagecraft/blob/768cd236451990ed853e26b0b0b1a661fff0d39c/docs/_dev/version"
         },
         {
           "label": "RTD-proxy",
@@ -4042,7 +4072,7 @@
         "host": "github.com",
         "default_branch": "main",
         "docs_path": "docs",
-        "docs_url": "https://github.com/canonical/inference-snaps/tree/d91b846263d0e44e5368f30d9bf04eb3423edd9f/docs",
+        "docs_url": "https://github.com/canonical/inference-snaps/tree/d39997a5d17f34b19f4acd242709d7889ea74d2e/docs",
         "archived": false
       },
       "access": "public",
@@ -4060,7 +4090,7 @@
         "corrected": false,
         "is_latest": false,
         "version_file": "docs/_dev/version",
-        "version_file_url": "https://github.com/canonical/inference-snaps/blob/d91b846263d0e44e5368f30d9bf04eb3423edd9f/docs/_dev/version"
+        "version_file_url": "https://github.com/canonical/inference-snaps/blob/d39997a5d17f34b19f4acd242709d7889ea74d2e/docs/_dev/version"
       },
       "ulwazi": {
         "uses": false,
@@ -4077,23 +4107,23 @@
         "primary_checksum": null
       },
       "activity": {
-        "last_build_at": "2026-12-02T12:09:28.563917Z",
-        "last_build_commit": "d91b846263d0e44e5368f30d9bf04eb3423edd9f",
-        "docs_last_commit_at": "2026-12-02T11:46:35Z",
-        "head_commit": "d91b846263d0e44e5368f30d9bf04eb3423edd9f",
-        "head_commit_at": "2026-12-02T11:57:01Z"
+        "last_build_at": "2026-12-04T16:57:26.588976Z",
+        "last_build_commit": "d39997a5d17f34b19f4acd242709d7889ea74d2e",
+        "docs_last_commit_at": "2026-12-04T10:25:21Z",
+        "head_commit": "d39997a5d17f34b19f4acd242709d7889ea74d2e",
+        "head_commit_at": "2026-12-04T16:33:48Z"
       },
       "manual": [],
       "evidence": [
         {
           "label": "Documentation folder",
           "text": "docs (found by: sphinx.configuration in the Read the Docs file)",
-          "url": "https://github.com/canonical/inference-snaps/tree/d91b846263d0e44e5368f30d9bf04eb3423edd9f/docs"
+          "url": "https://github.com/canonical/inference-snaps/tree/d39997a5d17f34b19f4acd242709d7889ea74d2e/docs"
         },
         {
           "label": "Version file",
           "text": "docs/_dev/version says 2.0",
-          "url": "https://github.com/canonical/inference-snaps/blob/d91b846263d0e44e5368f30d9bf04eb3423edd9f/docs/_dev/version"
+          "url": "https://github.com/canonical/inference-snaps/blob/d39997a5d17f34b19f4acd242709d7889ea74d2e/docs/_dev/version"
         }
       ]
     },
@@ -4237,7 +4267,7 @@
         "host": "github.com",
         "default_branch": "main",
         "docs_path": ".docs",
-        "docs_url": "https://github.com/canonical/charmlibs/tree/99ce025d472bb657dd090b24e01f11bab441866e/.docs",
+        "docs_url": "https://github.com/canonical/charmlibs/tree/0de0c13ef1c76c7b719ada4f8f1c569fff0f1248/.docs",
         "archived": false
       },
       "access": "proxied",
@@ -4272,18 +4302,18 @@
         "primary_checksum": null
       },
       "activity": {
-        "last_build_at": "2026-12-04T02:16:24.073365Z",
-        "last_build_commit": "99ce025d472bb657dd090b24e01f11bab441866e",
-        "docs_last_commit_at": "2026-12-03T09:13:44Z",
-        "head_commit": "99ce025d472bb657dd090b24e01f11bab441866e",
-        "head_commit_at": "2026-12-04T02:08:12Z"
+        "last_build_at": "2026-12-04T12:03:02.561322Z",
+        "last_build_commit": "0de0c13ef1c76c7b719ada4f8f1c569fff0f1248",
+        "docs_last_commit_at": "2026-12-04T06:12:12Z",
+        "head_commit": "0de0c13ef1c76c7b719ada4f8f1c569fff0f1248",
+        "head_commit_at": "2026-12-04T11:54:58Z"
       },
       "manual": [],
       "evidence": [
         {
           "label": "Documentation folder",
           "text": ".docs (found by: file list scan)",
-          "url": "https://github.com/canonical/charmlibs/tree/99ce025d472bb657dd090b24e01f11bab441866e/.docs"
+          "url": "https://github.com/canonical/charmlibs/tree/0de0c13ef1c76c7b719ada4f8f1c569fff0f1248/.docs"
         },
         {
           "label": "Sphinx Stack",
@@ -4517,7 +4547,7 @@
         "host": "github.com",
         "default_branch": "main",
         "docs_path": "docs/canonicalk8s",
-        "docs_url": "https://github.com/canonical/k8s-snap/tree/bbb52a4e3c009f74bd210f4cf428cf104c60d70b/docs/canonicalk8s",
+        "docs_url": "https://github.com/canonical/k8s-snap/tree/8206b954fc60cb4dda8ff9a4e72797bf7584a269/docs/canonicalk8s",
         "archived": false
       },
       "access": "public",
@@ -4535,7 +4565,7 @@
         "corrected": false,
         "is_latest": false,
         "version_file": "docs/canonicalk8s/_dev/version",
-        "version_file_url": "https://github.com/canonical/k8s-snap/blob/bbb52a4e3c009f74bd210f4cf428cf104c60d70b/docs/canonicalk8s/_dev/version"
+        "version_file_url": "https://github.com/canonical/k8s-snap/blob/8206b954fc60cb4dda8ff9a4e72797bf7584a269/docs/canonicalk8s/_dev/version"
       },
       "ulwazi": {
         "uses": false,
@@ -4552,23 +4582,23 @@
         "primary_checksum": null
       },
       "activity": {
-        "last_build_at": "2026-12-03T12:25:59.009363Z",
-        "last_build_commit": "3843bea6dda06add5a340b8e018a5647875d2f8b",
+        "last_build_at": "2026-12-04T09:04:12.986084Z",
+        "last_build_commit": "c5c8a038a5072c3896c2d031c75176daa56ff00a",
         "docs_last_commit_at": "2026-12-02T15:00:37Z",
-        "head_commit": "bbb52a4e3c009f74bd210f4cf428cf104c60d70b",
-        "head_commit_at": "2026-12-03T17:39:19Z"
+        "head_commit": "8206b954fc60cb4dda8ff9a4e72797bf7584a269",
+        "head_commit_at": "2026-12-04T08:56:45Z"
       },
       "manual": [],
       "evidence": [
         {
           "label": "Documentation folder",
           "text": "docs/canonicalk8s (found by: sphinx.configuration in the Read the Docs file)",
-          "url": "https://github.com/canonical/k8s-snap/tree/bbb52a4e3c009f74bd210f4cf428cf104c60d70b/docs/canonicalk8s"
+          "url": "https://github.com/canonical/k8s-snap/tree/8206b954fc60cb4dda8ff9a4e72797bf7584a269/docs/canonicalk8s"
         },
         {
           "label": "Version file",
           "text": "docs/canonicalk8s/_dev/version says 2.0",
-          "url": "https://github.com/canonical/k8s-snap/blob/bbb52a4e3c009f74bd210f4cf428cf104c60d70b/docs/canonicalk8s/_dev/version"
+          "url": "https://github.com/canonical/k8s-snap/blob/8206b954fc60cb4dda8ff9a4e72797bf7584a269/docs/canonicalk8s/_dev/version"
         }
       ]
     },
@@ -5598,7 +5628,7 @@
         "host": "github.com",
         "default_branch": "main",
         "docs_path": "docs",
-        "docs_url": "https://github.com/canonical/livepatch-docs/tree/34faeb4632d7cdfddfadd500ec2947faa645822f/docs",
+        "docs_url": "https://github.com/canonical/livepatch-docs/tree/5a1b6abfcc77bdb5e1b674fa5e4ebfcc3ecfafea/docs",
         "archived": false
       },
       "access": "public",
@@ -5616,7 +5646,7 @@
         "corrected": true,
         "is_latest": true,
         "version_file": "docs/_dev/version",
-        "version_file_url": "https://github.com/canonical/livepatch-docs/blob/34faeb4632d7cdfddfadd500ec2947faa645822f/docs/_dev/version"
+        "version_file_url": "https://github.com/canonical/livepatch-docs/blob/5a1b6abfcc77bdb5e1b674fa5e4ebfcc3ecfafea/docs/_dev/version"
       },
       "ulwazi": {
         "uses": false,
@@ -5633,23 +5663,23 @@
         "primary_checksum": null
       },
       "activity": {
-        "last_build_at": "2026-12-02T13:44:48.279952Z",
-        "last_build_commit": "34faeb4632d7cdfddfadd500ec2947faa645822f",
-        "docs_last_commit_at": "2026-12-02T13:43:49Z",
-        "head_commit": "34faeb4632d7cdfddfadd500ec2947faa645822f",
-        "head_commit_at": "2026-12-02T13:43:49Z"
+        "last_build_at": "2026-12-04T16:10:10.165555Z",
+        "last_build_commit": "5a1b6abfcc77bdb5e1b674fa5e4ebfcc3ecfafea",
+        "docs_last_commit_at": "2026-12-04T16:09:02Z",
+        "head_commit": "5a1b6abfcc77bdb5e1b674fa5e4ebfcc3ecfafea",
+        "head_commit_at": "2026-12-04T16:09:02Z"
       },
       "manual": [],
       "evidence": [
         {
           "label": "Documentation folder",
           "text": "docs (found by: sphinx.configuration in the Read the Docs file)",
-          "url": "https://github.com/canonical/livepatch-docs/tree/34faeb4632d7cdfddfadd500ec2947faa645822f/docs"
+          "url": "https://github.com/canonical/livepatch-docs/tree/5a1b6abfcc77bdb5e1b674fa5e4ebfcc3ecfafea/docs"
         },
         {
           "label": "Version file",
           "text": "docs/_dev/version says 2.0",
-          "url": "https://github.com/canonical/livepatch-docs/blob/34faeb4632d7cdfddfadd500ec2947faa645822f/docs/_dev/version"
+          "url": "https://github.com/canonical/livepatch-docs/blob/5a1b6abfcc77bdb5e1b674fa5e4ebfcc3ecfafea/docs/_dev/version"
         },
         {
           "label": "Version corrected",
@@ -5659,12 +5689,12 @@
         {
           "label": "Theme",
           "text": "docs/conf.py sets html_theme = 'ulwazi'",
-          "url": "https://github.com/canonical/livepatch-docs/blob/34faeb4632d7cdfddfadd500ec2947faa645822f/docs/conf.py"
+          "url": "https://github.com/canonical/livepatch-docs/blob/5a1b6abfcc77bdb5e1b674fa5e4ebfcc3ecfafea/docs/conf.py"
         },
         {
           "label": "Requirement",
           "text": "docs/requirements.txt requires ulwazi (~=1.0)",
-          "url": "https://github.com/canonical/livepatch-docs/blob/34faeb4632d7cdfddfadd500ec2947faa645822f/docs/requirements.txt"
+          "url": "https://github.com/canonical/livepatch-docs/blob/5a1b6abfcc77bdb5e1b674fa5e4ebfcc3ecfafea/docs/requirements.txt"
         },
         {
           "label": "Not deployed yet",
@@ -6525,7 +6555,7 @@
         "host": "github.com",
         "default_branch": "main",
         "docs_path": "docs",
-        "docs_url": "https://github.com/canonical/observability-stack/tree/be46bd2fe4a4c175bbda8a9d18d9ece4c2aded55/docs",
+        "docs_url": "https://github.com/canonical/observability-stack/tree/bd924dfbc825e7853147a0bbc22ab9661b61f589/docs",
         "archived": false
       },
       "access": "public",
@@ -6543,7 +6573,7 @@
         "corrected": false,
         "is_latest": false,
         "version_file": "docs/_dev/version",
-        "version_file_url": "https://github.com/canonical/observability-stack/blob/be46bd2fe4a4c175bbda8a9d18d9ece4c2aded55/docs/_dev/version"
+        "version_file_url": "https://github.com/canonical/observability-stack/blob/bd924dfbc825e7853147a0bbc22ab9661b61f589/docs/_dev/version"
       },
       "ulwazi": {
         "uses": false,
@@ -6563,20 +6593,20 @@
         "last_build_at": "2026-11-26T14:58:35.760522Z",
         "last_build_commit": "fc13aa849b611ce92bca1fc7f86d6cacc9dea3f1",
         "docs_last_commit_at": "2026-11-25T16:36:23Z",
-        "head_commit": "be46bd2fe4a4c175bbda8a9d18d9ece4c2aded55",
-        "head_commit_at": "2026-12-02T15:16:12Z"
+        "head_commit": "bd924dfbc825e7853147a0bbc22ab9661b61f589",
+        "head_commit_at": "2026-12-04T18:00:10Z"
       },
       "manual": [],
       "evidence": [
         {
           "label": "Documentation folder",
           "text": "docs (found by: sphinx.configuration in the Read the Docs file)",
-          "url": "https://github.com/canonical/observability-stack/tree/be46bd2fe4a4c175bbda8a9d18d9ece4c2aded55/docs"
+          "url": "https://github.com/canonical/observability-stack/tree/bd924dfbc825e7853147a0bbc22ab9661b61f589/docs"
         },
         {
           "label": "Version file",
           "text": "docs/_dev/version says 2.0",
-          "url": "https://github.com/canonical/observability-stack/blob/be46bd2fe4a4c175bbda8a9d18d9ece4c2aded55/docs/_dev/version"
+          "url": "https://github.com/canonical/observability-stack/blob/bd924dfbc825e7853147a0bbc22ab9661b61f589/docs/_dev/version"
         }
       ]
     },
@@ -8237,7 +8267,7 @@
         "host": "github.com",
         "default_branch": "main",
         "docs_path": "docs",
-        "docs_url": "https://github.com/canonical/test_observer/tree/138f443712a0de40209bd0dda09edee9898c5e6c/docs",
+        "docs_url": "https://github.com/canonical/test_observer/tree/67c87c7e6e5ee4d4b556a9b39eccab928a90e20e/docs",
         "archived": false
       },
       "access": "public",
@@ -8255,7 +8285,7 @@
         "corrected": false,
         "is_latest": false,
         "version_file": "docs/.sphinx/version",
-        "version_file_url": "https://github.com/canonical/test_observer/blob/138f443712a0de40209bd0dda09edee9898c5e6c/docs/.sphinx/version"
+        "version_file_url": "https://github.com/canonical/test_observer/blob/67c87c7e6e5ee4d4b556a9b39eccab928a90e20e/docs/.sphinx/version"
       },
       "ulwazi": {
         "uses": false,
@@ -8272,23 +8302,23 @@
         "primary_checksum": null
       },
       "activity": {
-        "last_build_at": "2026-12-03T17:42:14.912155Z",
-        "last_build_commit": "138f443712a0de40209bd0dda09edee9898c5e6c",
-        "docs_last_commit_at": "2026-12-01T16:11:16Z",
-        "head_commit": "138f443712a0de40209bd0dda09edee9898c5e6c",
-        "head_commit_at": "2026-12-03T17:41:17Z"
+        "last_build_at": "2026-12-04T15:10:51.227700Z",
+        "last_build_commit": "67c87c7e6e5ee4d4b556a9b39eccab928a90e20e",
+        "docs_last_commit_at": "2026-12-04T14:00:03Z",
+        "head_commit": "67c87c7e6e5ee4d4b556a9b39eccab928a90e20e",
+        "head_commit_at": "2026-12-04T15:10:03Z"
       },
       "manual": [],
       "evidence": [
         {
           "label": "Documentation folder",
           "text": "docs (found by: sphinx.configuration in the Read the Docs file)",
-          "url": "https://github.com/canonical/test_observer/tree/138f443712a0de40209bd0dda09edee9898c5e6c/docs"
+          "url": "https://github.com/canonical/test_observer/tree/67c87c7e6e5ee4d4b556a9b39eccab928a90e20e/docs"
         },
         {
           "label": "Version file",
           "text": "docs/.sphinx/version says 1.5",
-          "url": "https://github.com/canonical/test_observer/blob/138f443712a0de40209bd0dda09edee9898c5e6c/docs/.sphinx/version"
+          "url": "https://github.com/canonical/test_observer/blob/67c87c7e6e5ee4d4b556a9b39eccab928a90e20e/docs/.sphinx/version"
         }
       ]
     },
@@ -9237,7 +9267,7 @@
         "host": "github.com",
         "default_branch": "main",
         "docs_path": "docs",
-        "docs_url": "https://github.com/canonical/ubuntu-server-documentation/tree/8b5d700d9008122147dce1b5479f8f85bdf791de/docs",
+        "docs_url": "https://github.com/canonical/ubuntu-server-documentation/tree/3279c15be84ae82d3b5310f68661c062453a6dd8/docs",
         "archived": false
       },
       "access": "proxied",
@@ -9255,7 +9285,7 @@
         "corrected": false,
         "is_latest": false,
         "version_file": "docs/_dev/version",
-        "version_file_url": "https://github.com/canonical/ubuntu-server-documentation/blob/8b5d700d9008122147dce1b5479f8f85bdf791de/docs/_dev/version"
+        "version_file_url": "https://github.com/canonical/ubuntu-server-documentation/blob/3279c15be84ae82d3b5310f68661c062453a6dd8/docs/_dev/version"
       },
       "ulwazi": {
         "uses": false,
@@ -9272,23 +9302,23 @@
         "primary_checksum": null
       },
       "activity": {
-        "last_build_at": "2026-11-27T15:18:48.964277Z",
-        "last_build_commit": "8b5d700d9008122147dce1b5479f8f85bdf791de",
-        "docs_last_commit_at": "2026-11-27T15:13:22Z",
-        "head_commit": "8b5d700d9008122147dce1b5479f8f85bdf791de",
-        "head_commit_at": "2026-11-27T15:13:22Z"
+        "last_build_at": "2026-12-04T17:03:00.605737Z",
+        "last_build_commit": "3279c15be84ae82d3b5310f68661c062453a6dd8",
+        "docs_last_commit_at": "2026-12-04T16:56:36Z",
+        "head_commit": "3279c15be84ae82d3b5310f68661c062453a6dd8",
+        "head_commit_at": "2026-12-04T16:56:36Z"
       },
       "manual": [],
       "evidence": [
         {
           "label": "Documentation folder",
           "text": "docs (found by: sphinx.configuration in the Read the Docs file)",
-          "url": "https://github.com/canonical/ubuntu-server-documentation/tree/8b5d700d9008122147dce1b5479f8f85bdf791de/docs"
+          "url": "https://github.com/canonical/ubuntu-server-documentation/tree/3279c15be84ae82d3b5310f68661c062453a6dd8/docs"
         },
         {
           "label": "Version file",
           "text": "docs/_dev/version says 2.0",
-          "url": "https://github.com/canonical/ubuntu-server-documentation/blob/8b5d700d9008122147dce1b5479f8f85bdf791de/docs/_dev/version"
+          "url": "https://github.com/canonical/ubuntu-server-documentation/blob/3279c15be84ae82d3b5310f68661c062453a6dd8/docs/_dev/version"
         },
         {
           "label": "RTD-proxy",
@@ -9307,7 +9337,7 @@
         "host": "github.com",
         "default_branch": "main",
         "docs_path": "docs",
-        "docs_url": "https://github.com/canonical/ubuntu-for-developers-docs/tree/b2eeda5e995c7e1ebf714762ae20d5cb3dc0238f/docs",
+        "docs_url": "https://github.com/canonical/ubuntu-for-developers-docs/tree/ef5c40c96ddab1932311e4e45e2f8c72c1984de2/docs",
         "archived": false
       },
       "access": "proxied",
@@ -9325,7 +9355,7 @@
         "corrected": false,
         "is_latest": false,
         "version_file": "docs/_dev/version",
-        "version_file_url": "https://github.com/canonical/ubuntu-for-developers-docs/blob/b2eeda5e995c7e1ebf714762ae20d5cb3dc0238f/docs/_dev/version"
+        "version_file_url": "https://github.com/canonical/ubuntu-for-developers-docs/blob/ef5c40c96ddab1932311e4e45e2f8c72c1984de2/docs/_dev/version"
       },
       "ulwazi": {
         "uses": false,
@@ -9342,23 +9372,23 @@
         "primary_checksum": null
       },
       "activity": {
-        "last_build_at": "2026-12-02T17:57:18.127964Z",
-        "last_build_commit": "b2eeda5e995c7e1ebf714762ae20d5cb3dc0238f",
-        "docs_last_commit_at": "2026-12-02T17:53:22Z",
-        "head_commit": "b2eeda5e995c7e1ebf714762ae20d5cb3dc0238f",
-        "head_commit_at": "2026-12-02T17:53:22Z"
+        "last_build_at": "2026-12-04T12:21:41.738786Z",
+        "last_build_commit": "ef5c40c96ddab1932311e4e45e2f8c72c1984de2",
+        "docs_last_commit_at": "2026-12-04T12:17:51Z",
+        "head_commit": "ef5c40c96ddab1932311e4e45e2f8c72c1984de2",
+        "head_commit_at": "2026-12-04T12:17:51Z"
       },
       "manual": [],
       "evidence": [
         {
           "label": "Documentation folder",
           "text": "docs (found by: sphinx.configuration in the Read the Docs file)",
-          "url": "https://github.com/canonical/ubuntu-for-developers-docs/tree/b2eeda5e995c7e1ebf714762ae20d5cb3dc0238f/docs"
+          "url": "https://github.com/canonical/ubuntu-for-developers-docs/tree/ef5c40c96ddab1932311e4e45e2f8c72c1984de2/docs"
         },
         {
           "label": "Version file",
           "text": "docs/_dev/version says 2.0",
-          "url": "https://github.com/canonical/ubuntu-for-developers-docs/blob/b2eeda5e995c7e1ebf714762ae20d5cb3dc0238f/docs/_dev/version"
+          "url": "https://github.com/canonical/ubuntu-for-developers-docs/blob/ef5c40c96ddab1932311e4e45e2f8c72c1984de2/docs/_dev/version"
         },
         {
           "label": "RTD-proxy",
@@ -9512,7 +9542,7 @@
         "host": "github.com",
         "default_branch": "master",
         "docs_path": "docs",
-        "docs_url": "https://github.com/canonical/pebble/tree/33ffb7107d65f6a23659d6716258c089d92e63e2/docs",
+        "docs_url": "https://github.com/canonical/pebble/tree/47dfa928c66f7e9fa0e3f21012a69b6ba1df7ad7/docs",
         "archived": false
       },
       "access": "proxied",
@@ -9530,7 +9560,7 @@
         "corrected": false,
         "is_latest": false,
         "version_file": "docs/_dev/version",
-        "version_file_url": "https://github.com/canonical/pebble/blob/33ffb7107d65f6a23659d6716258c089d92e63e2/docs/_dev/version"
+        "version_file_url": "https://github.com/canonical/pebble/blob/47dfa928c66f7e9fa0e3f21012a69b6ba1df7ad7/docs/_dev/version"
       },
       "ulwazi": {
         "uses": false,
@@ -9547,23 +9577,23 @@
         "primary_checksum": null
       },
       "activity": {
-        "last_build_at": "2026-12-04T01:26:40.782397Z",
-        "last_build_commit": "33ffb7107d65f6a23659d6716258c089d92e63e2",
+        "last_build_at": "2026-12-04T04:04:25.323380Z",
+        "last_build_commit": "47dfa928c66f7e9fa0e3f21012a69b6ba1df7ad7",
         "docs_last_commit_at": "2026-12-03T22:42:51Z",
-        "head_commit": "33ffb7107d65f6a23659d6716258c089d92e63e2",
-        "head_commit_at": "2026-12-04T01:21:34Z"
+        "head_commit": "47dfa928c66f7e9fa0e3f21012a69b6ba1df7ad7",
+        "head_commit_at": "2026-12-04T03:59:07Z"
       },
       "manual": [],
       "evidence": [
         {
           "label": "Documentation folder",
           "text": "docs (found by: sphinx.configuration in the Read the Docs file)",
-          "url": "https://github.com/canonical/pebble/tree/33ffb7107d65f6a23659d6716258c089d92e63e2/docs"
+          "url": "https://github.com/canonical/pebble/tree/47dfa928c66f7e9fa0e3f21012a69b6ba1df7ad7/docs"
         },
         {
           "label": "Version file",
           "text": "docs/_dev/version says 2.0",
-          "url": "https://github.com/canonical/pebble/blob/33ffb7107d65f6a23659d6716258c089d92e63e2/docs/_dev/version"
+          "url": "https://github.com/canonical/pebble/blob/47dfa928c66f7e9fa0e3f21012a69b6ba1df7ad7/docs/_dev/version"
         },
         {
           "label": "RTD-proxy",
@@ -9652,7 +9682,7 @@
         "host": "github.com",
         "default_branch": "main",
         "docs_path": "docs",
-        "docs_url": "https://github.com/ubuntu/ubuntu-project-docs/tree/fd5a8a766820934db5301688ae03fdb5372c3562/docs",
+        "docs_url": "https://github.com/ubuntu/ubuntu-project-docs/tree/3c49dbb6cea64d7170cf6c29c6bd25a19ea47c7e/docs",
         "archived": false
       },
       "access": "proxied",
@@ -9681,7 +9711,7 @@
         "corrected": false,
         "is_latest": false,
         "version_file": "docs/_dev/version",
-        "version_file_url": "https://github.com/ubuntu/ubuntu-project-docs/blob/fd5a8a766820934db5301688ae03fdb5372c3562/docs/_dev/version"
+        "version_file_url": "https://github.com/ubuntu/ubuntu-project-docs/blob/3c49dbb6cea64d7170cf6c29c6bd25a19ea47c7e/docs/_dev/version"
       },
       "ulwazi": {
         "uses": false,
@@ -9698,23 +9728,23 @@
         "primary_checksum": null
       },
       "activity": {
-        "last_build_at": "2026-12-02T10:30:58.143849Z",
-        "last_build_commit": "fd5a8a766820934db5301688ae03fdb5372c3562",
-        "docs_last_commit_at": "2026-12-02T10:28:59Z",
-        "head_commit": "fd5a8a766820934db5301688ae03fdb5372c3562",
-        "head_commit_at": "2026-12-02T10:28:59Z"
+        "last_build_at": "2026-12-04T11:37:07.362532Z",
+        "last_build_commit": "3c49dbb6cea64d7170cf6c29c6bd25a19ea47c7e",
+        "docs_last_commit_at": "2026-12-04T09:50:31Z",
+        "head_commit": "3c49dbb6cea64d7170cf6c29c6bd25a19ea47c7e",
+        "head_commit_at": "2026-12-04T11:31:05Z"
       },
       "manual": [],
       "evidence": [
         {
           "label": "Documentation folder",
           "text": "docs (found by: sphinx.configuration in the Read the Docs file)",
-          "url": "https://github.com/ubuntu/ubuntu-project-docs/tree/fd5a8a766820934db5301688ae03fdb5372c3562/docs"
+          "url": "https://github.com/ubuntu/ubuntu-project-docs/tree/3c49dbb6cea64d7170cf6c29c6bd25a19ea47c7e/docs"
         },
         {
           "label": "Version file",
           "text": "docs/_dev/version says 2.0",
-          "url": "https://github.com/ubuntu/ubuntu-project-docs/blob/fd5a8a766820934db5301688ae03fdb5372c3562/docs/_dev/version"
+          "url": "https://github.com/ubuntu/ubuntu-project-docs/blob/3c49dbb6cea64d7170cf6c29c6bd25a19ea47c7e/docs/_dev/version"
         },
         {
           "label": "RTD-proxy",
@@ -9878,7 +9908,7 @@
         "host": "github.com",
         "default_branch": "main",
         "docs_path": "docs",
-        "docs_url": "https://github.com/canonical/ulwazi/tree/ed6d37e9dc3e596fcf77ddafbb055d9c7928d8a0/docs",
+        "docs_url": "https://github.com/canonical/ulwazi/tree/6ac5cd11f25542e3db8d9d6e70a4e25acad3b391/docs",
         "archived": false
       },
       "access": "public",
@@ -9913,18 +9943,18 @@
         "primary_checksum": "7ea7092d"
       },
       "activity": {
-        "last_build_at": "2026-12-01T22:08:58.030419Z",
-        "last_build_commit": "ed6d37e9dc3e596fcf77ddafbb055d9c7928d8a0",
+        "last_build_at": "2026-12-04T18:34:56.745258Z",
+        "last_build_commit": "6ac5cd11f25542e3db8d9d6e70a4e25acad3b391",
         "docs_last_commit_at": "2026-12-01T21:39:48Z",
-        "head_commit": "ed6d37e9dc3e596fcf77ddafbb055d9c7928d8a0",
-        "head_commit_at": "2026-12-01T22:03:33Z"
+        "head_commit": "6ac5cd11f25542e3db8d9d6e70a4e25acad3b391",
+        "head_commit_at": "2026-12-04T18:31:45Z"
       },
       "manual": [],
       "evidence": [
         {
           "label": "Documentation folder",
           "text": "docs (found by: sphinx.configuration in the Read the Docs file)",
-          "url": "https://github.com/canonical/ulwazi/tree/ed6d37e9dc3e596fcf77ddafbb055d9c7928d8a0/docs"
+          "url": "https://github.com/canonical/ulwazi/tree/6ac5cd11f25542e3db8d9d6e70a4e25acad3b391/docs"
         },
         {
           "label": "Sphinx Stack",
@@ -9934,7 +9964,7 @@
         {
           "label": "Theme",
           "text": "docs/conf.py sets html_theme = 'ulwazi'",
-          "url": "https://github.com/canonical/ulwazi/blob/ed6d37e9dc3e596fcf77ddafbb055d9c7928d8a0/docs/conf.py"
+          "url": "https://github.com/canonical/ulwazi/blob/6ac5cd11f25542e3db8d9d6e70a4e25acad3b391/docs/conf.py"
         },
         {
           "label": "Live site",
@@ -10072,7 +10102,7 @@
         "host": "github.com",
         "default_branch": "main",
         "docs_path": "docs",
-        "docs_url": "https://github.com/canonical/workshop/tree/5a3e391f4071746ab7b17630614a42ba2f8c50cb/docs",
+        "docs_url": "https://github.com/canonical/workshop/tree/ebfb11cbf02719f96bbf14ccbd6d97dad8b1e11f/docs",
         "archived": false
       },
       "access": "proxied",
@@ -10090,7 +10120,7 @@
         "corrected": true,
         "is_latest": true,
         "version_file": "docs/_dev/version",
-        "version_file_url": "https://github.com/canonical/workshop/blob/5a3e391f4071746ab7b17630614a42ba2f8c50cb/docs/_dev/version"
+        "version_file_url": "https://github.com/canonical/workshop/blob/ebfb11cbf02719f96bbf14ccbd6d97dad8b1e11f/docs/_dev/version"
       },
       "ulwazi": {
         "uses": true,
@@ -10107,23 +10137,23 @@
         "primary_checksum": "7ea7092d"
       },
       "activity": {
-        "last_build_at": "2026-12-03T23:22:28.785718Z",
-        "last_build_commit": "5a3e391f4071746ab7b17630614a42ba2f8c50cb",
-        "docs_last_commit_at": "2026-12-03T00:31:03Z",
-        "head_commit": "5a3e391f4071746ab7b17630614a42ba2f8c50cb",
-        "head_commit_at": "2026-12-03T23:21:12Z"
+        "last_build_at": "2026-12-04T04:42:35.652764Z",
+        "last_build_commit": "ebfb11cbf02719f96bbf14ccbd6d97dad8b1e11f",
+        "docs_last_commit_at": "2026-12-04T04:34:31Z",
+        "head_commit": "ebfb11cbf02719f96bbf14ccbd6d97dad8b1e11f",
+        "head_commit_at": "2026-12-04T04:41:08Z"
       },
       "manual": [],
       "evidence": [
         {
           "label": "Documentation folder",
           "text": "docs (found by: sphinx.configuration in the Read the Docs file)",
-          "url": "https://github.com/canonical/workshop/tree/5a3e391f4071746ab7b17630614a42ba2f8c50cb/docs"
+          "url": "https://github.com/canonical/workshop/tree/ebfb11cbf02719f96bbf14ccbd6d97dad8b1e11f/docs"
         },
         {
           "label": "Version file",
           "text": "docs/_dev/version says 2.0",
-          "url": "https://github.com/canonical/workshop/blob/5a3e391f4071746ab7b17630614a42ba2f8c50cb/docs/_dev/version"
+          "url": "https://github.com/canonical/workshop/blob/ebfb11cbf02719f96bbf14ccbd6d97dad8b1e11f/docs/_dev/version"
         },
         {
           "label": "Version corrected",
@@ -10138,12 +10168,12 @@
         {
           "label": "Theme",
           "text": "docs/conf.py sets html_theme = 'ulwazi'",
-          "url": "https://github.com/canonical/workshop/blob/5a3e391f4071746ab7b17630614a42ba2f8c50cb/docs/conf.py"
+          "url": "https://github.com/canonical/workshop/blob/ebfb11cbf02719f96bbf14ccbd6d97dad8b1e11f/docs/conf.py"
         },
         {
           "label": "Requirement",
           "text": "docs/requirements.txt requires ulwazi (~=1.0)",
-          "url": "https://github.com/canonical/workshop/blob/5a3e391f4071746ab7b17630614a42ba2f8c50cb/docs/requirements.txt"
+          "url": "https://github.com/canonical/workshop/blob/ebfb11cbf02719f96bbf14ccbd6d97dad8b1e11f/docs/requirements.txt"
         },
         {
           "label": "Live site",
