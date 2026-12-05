@@ -20,6 +20,7 @@ import importlib.util
 import json
 import logging
 import os
+import posixpath
 import re
 import shutil
 import weakref
@@ -30,6 +31,7 @@ from bs4 import BeautifulSoup, Tag
 from bs4.element import AttributeValueList
 from docutils import nodes
 from sphinx.application import Sphinx
+from sphinx.builders.dirhtml import DirectoryHTMLBuilder
 from sphinx.config import Config
 from sphinx.util import logging as sphinx_logging
 from sphinx.util.typing import ExtensionMetadata
@@ -1010,6 +1012,19 @@ def _removed_classes_summary(app: Sphinx, exception: BaseException | None) -> No
         )
 
 
+def _fix_canonical_url(app: Sphinx, pagename: str, context: dict[str, Any]) -> None:
+    """Fix dirhtml canonical URLs ending in ".html"; drop with Sphinx 8.1+.
+
+    See https://github.com/canonical/sphinx-stack/issues/657
+    """
+    builder = app.builder
+    base = app.config.html_baseurl
+    if isinstance(builder, DirectoryHTMLBuilder) and context.get(
+        "pageurl"
+    ) == posixpath.join(base, pagename + builder.out_suffix):
+        context["pageurl"] = posixpath.join(base, builder.get_target_uri(pagename))
+
+
 def _html_page_context(
     app: Sphinx,
     pagename: str,
@@ -1017,6 +1032,8 @@ def _html_page_context(
     context: dict[str, Any],
     _doctree: nodes.document | None,
 ) -> None:
+    _fix_canonical_url(app, pagename, context)
+
     # Values computed from page-level context.
     context["expandable_navigation_tree"] = _compute_navigation_tree(app, context)
 

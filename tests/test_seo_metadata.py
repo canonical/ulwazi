@@ -13,7 +13,6 @@ all checked pages) is listed in the assertion message.
 
 from pathlib import Path
 from typing import cast
-from urllib.parse import urlparse
 
 from bs4 import BeautifulSoup
 
@@ -21,6 +20,16 @@ PAGES = {
     "index": Path("docs/_build/index.html"),
     "contribute": Path("docs/_build/content/contribute/index.html"),
     "testing_metadata": Path("docs/_build/content/tests/seo-metadata/index.html"),
+}
+
+# The sample docs are built with dirhtml, so each canonical URL must be the
+# page's directory URL under html_baseurl (docs/conf.py), not a ".html" file.
+CANONICAL_URLS = {
+    "index": "https://documentation.ubuntu.com/ulwazi/",
+    "contribute": "https://documentation.ubuntu.com/ulwazi/content/contribute/",
+    "testing_metadata": (
+        "https://documentation.ubuntu.com/ulwazi/content/tests/seo-metadata/"
+    ),
 }
 
 REQUIRED_OG_PROPERTIES = {
@@ -78,16 +87,16 @@ def _check_description(name: str, soup: BeautifulSoup) -> list[str]:
 
 
 def _check_canonical(name: str, soup: BeautifulSoup) -> list[str]:
-    """rel="canonical" link must be present and an absolute http(s) URL."""
+    """rel="canonical" link must be present and be the page's directory URL."""
     canonical = soup.find("link", attrs={"rel": "canonical"})
     if canonical is None:
         return [f'[{name}] missing rel="canonical" link']
 
     href = cast(str, canonical.get("href", ""))
-    # urlparse distinguishes the scheme from the rest
-    parsed = urlparse(href)
-    if parsed.scheme not in ("http", "https") or not parsed.netloc:
-        return [f"[{name}] malformed canonical URL: {href!r}"]
+    if href != CANONICAL_URLS[name]:
+        return [
+            f"[{name}] wrong canonical URL: {href!r} (expected {CANONICAL_URLS[name]!r})"
+        ]
     return []
 
 
