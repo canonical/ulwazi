@@ -154,6 +154,16 @@ site:
     source: ulwazi_structured_toc_styling and _separator_color_light/_dark conf.py values
     checks:
       - tests/test_structured_toc.py::test_structured_toc_styling_config
+  - name: View-source icon links to the sphinx-llm Markdown page
+    source: ulwazi_markdown_link conf.py value; fixtures/markdown-link with sphinx-llm stand-ins (working link, GitHub fallback on generated pages, missing/old extension, disabled sphinx-llm, unsupported builder, failed Markdown build) and the installed sphinx-llm
+    checks:
+      - tests/test_markdown_link.py::test_markdown_url_from_metatags
+      - tests/test_markdown_link.py::test_markdown_link
+      - tests/test_markdown_link.py::test_markdown_link_off_by_default
+      - tests/test_markdown_link.py::test_markdown_link_warns
+      - tests/test_markdown_link.py::test_markdown_link_sphinx_llm_disabled
+      - tests/test_markdown_link.py::test_markdown_link_unsupported_builder
+      - tests/test_markdown_link.py::test_markdown_link_real_sphinx_llm
   - name: Footer defaults for unset and partial footer configuration
     source: ulwazi html_context footer defaults (unset, partial and explicit values; rendered default tracker-settings entry on the minimal fixture)
     checks:

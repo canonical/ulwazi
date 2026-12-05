@@ -29,11 +29,20 @@
     </a>
   </div>
   <div class="view-source muted-link">
+  {%- if markdown_url %}
+    <a class="p-icon--show"
+       href="{{ markdown_url|e }}"
+       type="text/markdown"
+       title="View this page as Markdown">
+      <span class="visually-hidden">View this page as Markdown</span>
+    </a>
+  {%- else %}
     <a class="p-icon--show"
        href="{{ view_url }}"
        title="View page source code">
       <span class="visually-hidden">View page source code</span>
     </a>
+  {%- endif %}
   </div>
 <div class="view-source muted-link">
       <button class="theme-toggle p-icon--highlight-off"
