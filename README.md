@@ -4,7 +4,8 @@ Ulwazi, Xhosa for information, is a Sphinx theme based on [Vanilla design](https
 
 [Documentation and demo](https://documentation.ubuntu.com/ulwazi/) |
 [PyPI](https://pypi.org/project/ulwazi/) |
-[Issues](https://github.com/canonical/ulwazi/issues)
+[Issues](https://github.com/canonical/ulwazi/issues) |
+[Adoption dashboard](https://canonical.github.io/ulwazi/)
 
 Layout and functionality is derived from [sphinx-basic-ng](https://github.com/pradyunsg/sphinx-basic-ng), developed by [pradyunsg](https://github.com/pradyunsg) and [Alabaster](https://github.com/sphinx-doc/alabaster).
 

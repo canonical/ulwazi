@@ -130,6 +130,7 @@ def test_page_shows_the_sample(tmp_path):
         "dashboard.css",
     ]
     assert [s["src"] for s in soup.select("script[src]")] == ["dashboard.js"]
+    assert [link["href"] for link in soup.select("link[rel=icon]")] == ["favicon.png"]
     assert all((build / name).is_file() for name in STATIC_FILES)
 
 

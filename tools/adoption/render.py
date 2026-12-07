@@ -389,7 +389,7 @@ LOG = logging.getLogger("adoption")
 SITE = Path(__file__).with_name("site")
 
 # Plain files, copied as they are: no build step (see site/dashboard.css).
-STATIC_FILES = ("vanilla-base.css", "dashboard.css", "dashboard.js")
+STATIC_FILES = ("vanilla-base.css", "dashboard.css", "dashboard.js", "favicon.png")
 
 CSV_COLUMNS = (
     "slug",

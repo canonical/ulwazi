@@ -360,6 +360,9 @@ stylesheets from `site/`, with no build step:
   `make -C tools/adoption vanilla-base` (needs npm). Prettier, pre-commit and
   codespell skip it.
 
+`site/favicon.png` is a copy of the Ulwazi docs favicon
+(`docs/_static/favicon.png`).
+
 The theme's own `vanilla-main.css` is not reused: it is pruned to the classes
 the theme uses, and its documentation layout (a grid body, 14 px text) breaks
 the dashboard.
