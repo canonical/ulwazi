@@ -2,3 +2,5 @@
 graft ulwazi
 #Exclude the node_modules
 prune node_modules
+# Repository tooling (the adoption dashboard), not part of the package
+prune tools

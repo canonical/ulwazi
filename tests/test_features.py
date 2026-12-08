@@ -555,9 +555,13 @@ def test_features_slow(built_site):  # noqa: PLR0915
                 # circle.
                 sun = re.compile(r"^url\(.*circle.*\)$")
                 moon = re.compile(r"^url\((?!.*circle).*stroke=.*\)$")
+                # Browsers draw the side navigation scrollbar from this property.
+                drawer_panel = page.locator("#drawer")
                 expect(toggle).to_have_css("background-image", sun)
+                expect(drawer_panel).to_have_css("color-scheme", "normal")
                 toggle.click()
                 expect(toggle).to_have_css("background-image", moon)
+                expect(drawer_panel).to_have_css("color-scheme", "dark")
                 expect(page.locator("body")).to_have_class(re.compile(r"\bis-dark\b"))
                 expect(toggle).to_have_attribute("aria-pressed", "true")
                 assert (
@@ -567,9 +571,11 @@ def test_features_slow(built_site):  # noqa: PLR0915
                 expect(page.locator("html")).to_have_class(re.compile(r"\bis-dark\b"))
                 expect(page.locator("body")).to_have_class(re.compile(r"\bis-dark\b"))
                 expect(toggle).to_have_css("background-image", moon)
+                expect(drawer_panel).to_have_css("color-scheme", "dark")
                 toggle.click()
                 expect(page.locator("body")).to_have_class(re.compile(r"\bis-light\b"))
                 expect(toggle).to_have_css("background-image", sun)
+                expect(drawer_panel).to_have_css("color-scheme", "normal")
                 assert (
                     page.evaluate("localStorage.getItem('ulwazi-theme')") == "is-light"
                 )
