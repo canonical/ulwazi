@@ -91,6 +91,10 @@ site:
     source: side navigation drawer browser interaction
     checks:
       - tests/test_features.py::test_features_slow
+  - name: Sidebar navigation depth (globaltoc_maxdepth theme option)
+    source: temporary Sphinx site with two root toctrees (one with maxdepth 1, one without) and three-level page chains; default, numeric, string, native, invalid, command-line and theme-only configurations
+    checks:
+      - tests/test_config_robustness.py::test_globaltoc_maxdepth
   - name: Side navigation drawer opens and closes on small screens
     source: hamburger menu browser interaction at tablet width
     checks:
@@ -136,6 +140,10 @@ site:
       - tests/test_features.py::test_features_slow
   - name: Dark-mode toggle and persistence
     source: theme-toggle.js browser journey across two pages
+    checks:
+      - tests/test_features.py::test_features_slow
+  - name: Side navigation colour scheme follows the theme
+    source: default.css html.is-dark rule; computed color-scheme of the side navigation in Chromium, in the dark-mode journey
     checks:
       - tests/test_features.py::test_features_slow
   - name: Search result and breadcrumb navigation

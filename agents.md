@@ -131,6 +131,51 @@ See `docs/content/tests/coverage.md` for scope and limitations of all three
 coverage metrics; do not confuse the curated feature percentage with Python
 or JavaScript line coverage.
 
+### Adoption dashboard
+
+`tools/adoption/` tracks Ulwazi and Sphinx Stack adoption across public Read
+the Docs projects (detect → process → render). It is repository tooling, **not**
+part of the `ulwazi` package, and must stay outside `ulwazi/` (the CSS pruner
+reads every file there). See `tools/adoption/README.md` for the methodology.
+
+```bash
+make adoption-sample   # render the dashboard from the committed sample
+make adoption-serve    # http://127.0.0.1:8001
+make adoption-test     # the dashboard's own tests (not part of `make test`)
+make adoption-scan     # gather the data (needs RTD_TOKEN and a GitHub token)
+make adoption-build    # regenerate the page from the collected data
+make adoption          # scan, then build (this is what CI runs)
+```
+
+The adoption make logic lives in `tools/adoption/Makefile`; the top-level
+`Makefile` only has the prefixed aliases above. Options are make variables
+(`ONLY`, `LIMIT`, `NO_LIVE`, `DATA_DIR`, ...); see the README.
+
+- The Sphinx Stack 3.0 release ships a version file that says `2.0`;
+  `KNOWN_ISSUES` in `repository.py` corrects it from other files and switches itself off
+  when upstream fixes the tag. Keep its tests in `tools/adoption/tests/test_pipeline.py`.
+  Only use signs the 3.0 release commits made (Ulwazi replacing
+  `canonical-sphinx`, dependency bumps): files added to upstream `main` between
+  tags, and `update_sp.py` (it copies itself from `main`), also appear in 2.0
+  projects. The code checks each sign against the tag and a pre-release
+  baseline commit.
+- Never write a private project or repository name into any output; the
+  tests check this. Data lives on the `adoption-data` branch, never on code
+  branches (`tools/adoption/data/` is git-ignored). The only committed data
+  is `tools/adoption/sample/`: a public-only subset of real data
+  (`make -C tools/adoption sample-refresh`, see `stats.py`).
+- The code is a few cohesive modules (see "Code layout" in the README), split
+  into `# --- ... ---` sections; prefer adding to a section over new files.
+- Styles are plain CSS with no build step: edit
+  `tools/adoption/site/dashboard.css`. `vanilla-base.css` next to it is
+  vendored, compressed and generated (Vanilla's `vf-base`); never edit it, and
+  only after a Vanilla upgrade regenerate it with
+  `make -C tools/adoption vanilla-base` (the only target needing npm).
+- Keep the dashboard separate from the theme: its tests live in
+  `tools/adoption/tests/` (run by `make adoption-test` and the `test` job of
+  the `adoption.yaml` workflow), not in `tests/`, `TEST_CATEGORIES` or the
+  test inventory; `MANIFEST.in` prunes `tools/` from the sdist.
+
 ### Cleaning
 
 Clean (delete) the built sample documentation content:
@@ -384,6 +429,17 @@ make test-all     # all tests (fast and slow, including PDF and Python version t
   cheat sheets for working examples. Do not remove `sphinxext-opengraph` or the
   `favicon_url`/`pageurl`/`docstitle` references in `layout.html` without re-verifying
   metadata output in the built HTML.
+- **Sidebar navigation depth** (issue #217): `_compute_navigation_tree` in
+  `ulwazi/__init__.py` passes the `globaltoc_maxdepth` theme option (declared
+  in `theme.toml`, default `"-1"`, unlimited; set via `html_theme_options`)
+  as `maxdepth` to Sphinx's `toctree()`. Sphinx's convention applies: `-1`
+  unlimited, `0` use each toctree's own `:maxdepth:`, `N` limit to N levels.
+  Without an explicit `maxdepth`, Sphinx prunes the sidebar to the root
+  toctree's `:maxdepth:` (only root-document toctrees matter; absent equals
+  `-1`). The value is parsed and validated once at `builder-inited`
+  (`_setup_globaltoc_depth`); an invalid value warns and uses `-1`. Covered by
+  `tests/test_config_robustness.py::test_globaltoc_maxdepth`; documented in
+  `docs/content/configuration.md` ("Sidebar navigation depth").
 - **Sphinx context variable gotcha**: use `favicon_url` in templates, not `favicon`
   (the latter is a stale sphinx-basic-ng convention that Sphinx 7.4+ no longer
   populates); `favicon_url` is already a fully resolved URL and must not be passed

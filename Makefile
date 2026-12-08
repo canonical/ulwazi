@@ -7,7 +7,9 @@ UV_TICS_GROUPS := "--group=tics"
 include common.mk
 
 DOCS_SCRIPTS_TO_LINT := docs/preview_theme.py
-SOURCES += $(DOCS_SCRIPTS_TO_LINT)
+SOURCES += $(DOCS_SCRIPTS_TO_LINT) tools
+# Generated, compressed CSS of the adoption dashboard (see tools/adoption/Makefile).
+PRETTIER_FILES += "!tools/adoption/site/vanilla-base.css"
 
 .PHONY: format
 format: format-ruff format-codespell format-prettier format-pre-commit  ## Run all automatic formatters
@@ -172,3 +174,31 @@ endif
 	uv run coverage report -m
 	uv run coverage html
 	uv run python tests/coverage_summary.py
+
+# Adoption dashboard (tools/adoption). The automation lives in
+# tools/adoption/Makefile; these are aliases with a specific prefix. Variables
+# given here (ONLY, LIMIT, NO_LIVE, DATA_DIR, ...) are passed on to it; they
+# are listed in `make -C tools/adoption help`. See tools/adoption/README.md.
+.PHONY: adoption-scan
+adoption-scan:  ## Gather adoption data from Read the Docs and GitHub (needs RTD_TOKEN)
+	@$(MAKE) --no-print-directory -C tools/adoption scan
+
+.PHONY: adoption-build
+adoption-build:  ##- Regenerate the adoption dashboard page from the collected data
+	@$(MAKE) --no-print-directory -C tools/adoption build
+
+.PHONY: adoption
+adoption:  ## Gather the adoption data, then regenerate the dashboard (scan + build)
+	@$(MAKE) --no-print-directory -C tools/adoption all
+
+.PHONY: adoption-serve
+adoption-serve:  ##- Serve the generated dashboard locally (PORT, default 8001)
+	@$(MAKE) --no-print-directory -C tools/adoption serve
+
+.PHONY: adoption-sample
+adoption-sample:  ##- Build the dashboard from the committed sample of real public data
+	@$(MAKE) --no-print-directory -C tools/adoption sample
+
+.PHONY: adoption-test
+adoption-test:  ##- Run the adoption dashboard's own tests (not part of `make test`)
+	@$(MAKE) --no-print-directory -C tools/adoption test
