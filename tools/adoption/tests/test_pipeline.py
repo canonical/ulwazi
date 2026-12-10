@@ -1077,6 +1077,90 @@ def test_proxied_projects_are_confirmed_before_they_are_named(
     assert not confirms(None, "p", config)
 
 
+def test_proxied_projects_without_an_address_in_conf_py(tmp_path, monkeypatch, caplog):
+    # Regression: the Ubuntu cloud docs (one sphinx-multiproject folder, seven
+    # RTD projects) and Starflow (no proxy address in conf.py) stayed hidden.
+    services = build_services(tmp_path, '[rtd]\norganization = "canonical"\n')
+    services.config = dataclasses.replace(services.config, live_site_checks=True)
+    github = services.github
+    assert isinstance(github, FakeGitHub)
+    env_url = 'ogp_site_url = os.environ.get("READTHEDOCS_CANONICAL_URL", "/")\n'
+    github.repos["canonical", "clouds", OID] = {
+        "docs/_dev/version": "2.0\n",
+        "docs/conf.py": env_url
+        + 'extensions = ["multiproject"]\n'
+        + 'multiproject_projects = {"aws": {}, "google": {"path": "gcp"},'
+        + ' "shared": {"use_config_file": False}, "up": {"path": "../x"}}\n',
+        "docs/aws/conf.py": 'ogp_site_url = "https://ubuntu.com/aws/docs/"\n',
+        "docs/gcp/conf.py": 'ogp_site_url = "https://ubuntu.com/gcp/docs/"\n',
+    }
+    github.repos["canonical", "stack", OID] = {
+        "docs/_dev/version": "2.0\n",
+        "docs/conf.py": env_url + 'slug = "stack-docs"\n',
+    }
+    github.repos["canonical", "starflow", OID] = {
+        "docs/_dev/version": "2.0\n",
+        "docs/conf.py": 'ogp_site_url = "https://canonical-starflow.example/"\n',
+    }
+    github.repos["canonical", "hidden", OID] = {
+        "docs/_dev/version": "2.0\n",
+        "docs/conf.py": env_url,
+    }
+    for name in ("clouds", "stack", "starflow", "hidden"):
+        github.visible["canonical", name] = info(name)
+    candidates = [
+        project(slug, repo)
+        for slug, repo in (
+            ("canonical-aws", "clouds"),
+            ("canonical-gcp", "clouds"),
+            ("canonical-stack", "stack"),
+            ("canonical-starflow", "starflow"),
+            ("canonical-hidden", "hidden"),
+        )
+    ]
+    pages = {
+        "https://ubuntu.com/aws/docs/": served("canonical-aws"),
+        "https://ubuntu.com/gcp/docs/": served("canonical-gcp"),
+        "https://ubuntu.com/stack-docs/": served("canonical-stack"),
+        "https://documentation.ubuntu.com/starflow/": served(
+            "canonical-starflow", url="https://documentation.ubuntu.com/starflow/1/"
+        ),
+    }
+    fetched: list[str] = []
+
+    def fake_live(url: str) -> LiveResult:
+        fetched.append(url)
+        page = pages.get(url)
+        if page is None:
+            return served(None, url=url, status=404)
+        return dataclasses.replace(page, final_url=page.final_url or url)
+
+    monkeypatch.setattr(pipeline, "check_live", fake_live)
+    caplog.set_level("DEBUG", logger="adoption")
+    records = process(services, [project("plain")], candidates=candidates)
+    assert sorted(records) == [
+        "canonical-aws",
+        "canonical-gcp",
+        "canonical-stack",
+        "canonical-starflow",
+        "plain",
+    ]
+    assert records["canonical-starflow"]["docs_url"] == (
+        "https://documentation.ubuntu.com/starflow/1/"
+    )
+    # Every address once; a folder outside the docs is never read.
+    assert len(fetched) == len(set(fetched))
+    assert not [url for url in fetched if "/x/" in url or "shared" in url]
+    # Guesses stop at MAX_GUESSES per candidate, and leave no trace.
+    assert sum("/hidden/" in url for url in fetched) <= pipeline.MAX_GUESSES
+    assert "canonical-hidden" not in json.dumps(records) + caplog.text
+
+    # Without discovery (partial runs) nothing is guessed.
+    fetched.clear()
+    process(services, [project("plain")], candidates=candidates[-2:], discover=False)
+    assert not [url for url in fetched if "starflow" in url or "hidden" in url]
+
+
 def test_history_and_weekly_changes(tmp_path):
     path = tmp_path / "history.jsonl"
     base = {"total": 10, "sphinx_stack": 8, "latest": 2, "ulwazi": 1, "out_of_scope": 2}

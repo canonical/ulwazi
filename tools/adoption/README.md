@@ -80,7 +80,10 @@ the next real `adoption-build`.
   (404) are asked for again every time.
 - **Checking live sites** downloads each project's published home page (four
   at a time), then the proxy addresses of the private candidates whose
-  repository is public. These pages are never cached. `NO_LIVE=1` skips both.
+  repository is public, then guessed addresses for the candidates still
+  unconfirmed. On 10 Dec 2026 that was about 70 proxy addresses (75 s) and
+  190 guesses (3 m 15 s). These pages are never cached. `NO_LIVE=1` skips
+  all of them.
 
 Each phase logs how many items it has and how long it took; reading the RTD
 projects logs a line every 50 projects.
@@ -158,8 +161,14 @@ follows the redirects and reads them.
   `ogp_site_url` or `html_baseurl` in the project's `conf.py`, up to the first
   part that depends on the build:
   `f"https://canonical.com/multipass/docs/{version_slug}/"` gives
-  `https://canonical.com/multipass/docs/`. Its last build
-  date needs `RTD_TOKEN` in `process` too.
+  `https://canonical.com/multipass/docs/`. A folder built with
+  `sphinx-multiproject` gives the address in the `conf.py` of each of its
+  projects. Full runs then try a second round for the candidates still
+  unconfirmed: their Sphinx Stack `slug`, then their RTD name without the
+  organization prefix, as a path on each proxy domain (at most
+  `MAX_GUESSES` addresses each). A page confirms the project that served it,
+  whichever candidate the address came from. Its last build date needs
+  `RTD_TOKEN` in `process` too.
 
 - **A project whose address serves the home page of another listed project**
   (public or confirmed proxied) has no row of its own: it is counted once, as

@@ -272,6 +272,12 @@ _THEME_FALLBACK = re.compile(
 
 _SITE_URL_NAMES = ("ogp_site_url", "html_baseurl")
 
+MULTIPROJECT = "multiproject"  # sphinx-multiproject: several docs sets, one folder
+
+MAX_SUBPROJECTS = 20  # sphinx-multiproject projects whose conf.py is read
+
+_PATH = re.compile(r"[\w.-]+(/[\w.-]+)*")
+
 
 @dataclass
 class ConfFacts:
@@ -280,6 +286,8 @@ class ConfFacts:
     theme: str | None = None
     extensions: set[str] = field(default_factory=set)
     site_url: str | None = None  # where the docs say they are published
+    slug: str | None = None  # Sphinx Stack ``slug``: the path on the RTD-proxy
+    subprojects: list[str] = field(default_factory=list)  # multiproject folders
 
 
 @dataclass
@@ -289,6 +297,9 @@ class RepoUlwazi:
     theme: str | None = None
     extension_enabled: bool = False
     site_url: str | None = None
+    # Where the other docs sets of a sphinx-multiproject folder are published.
+    subproject_urls: list[str] = field(default_factory=list)
+    slugs: list[str] = field(default_factory=list)  # ``slug`` values, main first
     requirement: Req | None = None
     requirement_file: str | None = None
     evidence: list[Evidence] = field(default_factory=list)
@@ -340,6 +351,42 @@ def _text(node: ast.expr, known: dict[str, str]) -> tuple[str | None, bool]:
     return text, True
 
 
+def _safe_path(text: str | None) -> str | None:
+    """Return a relative path without ``..``, or ``None``."""
+    path = (text or "").strip("/")
+    if _PATH.fullmatch(path) and ".." not in path.split("/"):
+        return path
+    return None
+
+
+def _multiproject_folders(node: ast.expr) -> list[str]:
+    """Return the folders of ``multiproject_projects`` that have a ``conf.py``.
+
+    Each key names a project; its folder is the key unless ``path`` says
+    otherwise, and ``use_config_file = False`` means it has no ``conf.py``.
+    """
+    if not isinstance(node, ast.Dict):
+        return []
+    folders = []
+    for key, value in zip(node.keys, node.values, strict=True):
+        if not (isinstance(key, ast.Constant) and isinstance(key.value, str)):
+            continue
+        folder: str | None = key.value
+        if isinstance(value, ast.Dict):
+            for option, setting in zip(value.keys, value.values, strict=True):
+                if not isinstance(option, ast.Constant) or not isinstance(
+                    setting, ast.Constant
+                ):
+                    continue
+                if option.value == "path" and isinstance(setting.value, str):
+                    folder = setting.value
+                elif option.value == "use_config_file" and setting.value is False:
+                    folder = None
+        if folder := _safe_path(folder):
+            folders.append(folder)
+    return folders
+
+
 def _site_url(node: ast.expr, known: dict[str, str]) -> str | None:
     """Return the https URL a ``conf.py`` setting gives, as far as it is known.
 
@@ -367,7 +414,8 @@ def parse_conf(source: str) -> ConfFacts:  # noqa: PLR0912
     The site URL is ``ogp_site_url`` or, failing that, ``html_baseurl``, as
     far as it can be read without running the file: strings assigned earlier
     at the top level are filled in, the parts that depend on the build are
-    cut off (see ``_site_url``).
+    cut off (see ``_site_url``). The Sphinx Stack ``slug`` and, with
+    sphinx-multiproject, the folders of the other projects are read too.
     """
     facts = ConfFacts()
     try:
@@ -385,6 +433,7 @@ def parse_conf(source: str) -> ConfFacts:  # noqa: PLR0912
         return facts
     urls: dict[str, str] = {}
     strings: dict[str, str] = {}  # top-level names bound to a known string
+    subprojects: list[str] = []
     for node in tree.body:
         if isinstance(node, ast.Assign):
             text, complete = _text(node.value, strings)
@@ -409,6 +458,8 @@ def parse_conf(source: str) -> ConfFacts:  # noqa: PLR0912
                     )
                 elif target.id == "extensions":
                     facts.extensions = set(_strings(node.value))
+                elif target.id == "multiproject_projects":
+                    subprojects = _multiproject_folders(node.value)
         elif (
             isinstance(node, ast.AugAssign)
             and isinstance(node.target, ast.Name)
@@ -429,6 +480,9 @@ def parse_conf(source: str) -> ConfFacts:  # noqa: PLR0912
                 ):
                     facts.extensions.add(argument.value)
     facts.site_url = next((urls[n] for n in _SITE_URL_NAMES if n in urls), None)
+    facts.slug = _safe_path(strings.get("slug"))
+    if MULTIPROJECT in facts.extensions:
+        facts.subprojects = subprojects
     return facts
 
 
@@ -441,6 +495,27 @@ def _requirement_files(docs: str, rtd_yaml: str | None) -> list[str]:
         "pyproject.toml",
     ]
     return list(dict.fromkeys(paths))
+
+
+def _read_subprojects(
+    files: RepoFiles, docs: str, folders: list[str], result: RepoUlwazi
+) -> None:
+    """Collect the site URLs and slugs of the sphinx-multiproject projects.
+
+    One folder builds several RTD projects, each with its own ``conf.py``.
+    Which project builds which folder is set on Read the Docs, not in the
+    repository: the RTD-proxy check matches them by the project that
+    serves each address.
+    """
+    for folder in folders[:MAX_SUBPROJECTS]:
+        source = files.read(join(docs, f"{folder}/conf.py"))
+        if source is None:
+            continue
+        facts = parse_conf(source)
+        if facts.site_url and facts.site_url not in result.subproject_urls:
+            result.subproject_urls.append(facts.site_url)
+        if facts.slug and facts.slug not in result.slugs:
+            result.slugs.append(facts.slug)
 
 
 def analyse_repo(
@@ -461,6 +536,8 @@ def analyse_repo(
             continue
         result.theme = facts.theme
         result.site_url = facts.site_url or result.site_url
+        result.slugs = [facts.slug] if facts.slug else []
+        _read_subprojects(files, docs.path, facts.subprojects, result)
         result.extension_enabled = PACKAGE in facts.extensions
         if facts.theme:
             result.evidence.append(
