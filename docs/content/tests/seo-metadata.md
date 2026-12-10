@@ -25,7 +25,8 @@ For each checked page, the test verifies:
 
 - `<title>` includes the site-name suffix, not just the page heading.
 - `<meta name="description">` is present and non-empty.
-- `rel="canonical"` link is present and is an absolute URL.
+- `rel="canonical"` link is present and is the absolute directory URL of the page,
+  without a `.html` suffix.
 - A favicon `<link>` tag is present.
 - All required Open Graph tags (`og:title`, `og:type`, `og:url`, `og:site_name`,
   `og:description`, `og:image`) are present, and always use `property=`, never
