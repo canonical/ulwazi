@@ -155,7 +155,10 @@ follows the redirects and reads them.
 
   The addresses tried come from the redirects of the listed public projects
   (the home page of the project they land on) and, on full runs, from
-  `ogp_site_url` or `html_baseurl` in the project's `conf.py`. Its last build
+  `ogp_site_url` or `html_baseurl` in the project's `conf.py`, up to the first
+  part that depends on the build:
+  `f"https://canonical.com/multipass/docs/{version_slug}/"` gives
+  `https://canonical.com/multipass/docs/`. Its last build
   date needs `RTD_TOKEN` in `process` too.
 
 - **A project whose address serves the home page of another listed project**

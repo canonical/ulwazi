@@ -309,35 +309,65 @@ def _strings(node: ast.expr) -> list[str]:
     return []
 
 
-def _site_url(node: ast.expr, known: dict[str, str]) -> str | None:
-    """Return an https URL from a string, or an f-string that starts with one.
+def _text(node: ast.expr, known: dict[str, str]) -> tuple[str | None, bool]:
+    """Return the text of a string expression and whether it is complete.
 
-    ``html_baseurl = f"{ogp_site_url}/{release}/"`` gives ``ogp_site_url``:
-    only the part that does not depend on the build is kept.
+    Strings, names of strings assigned earlier in the file and f-strings made
+    of those are read in full. An f-string stops at its first part that
+    depends on the build (``{version}``, ``{os.environ.get(...)}``): the text
+    before it is returned, marked incomplete.
     """
-    text: str | None = None
     if isinstance(node, ast.Constant) and isinstance(node.value, str):
-        text = node.value
-    elif isinstance(node, ast.JoinedStr) and node.values:
-        first = node.values[0]
-        if isinstance(first, ast.Constant) and isinstance(first.value, str):
-            text = first.value if len(node.values) == 1 else None
+        return node.value, True
+    if isinstance(node, ast.Name):
+        return known.get(node.id), node.id in known
+    if not isinstance(node, ast.JoinedStr):
+        return None, False
+    text = ""
+    for part in node.values:
+        if isinstance(part, ast.Constant) and isinstance(part.value, str):
+            text += part.value
         elif (
-            isinstance(first, ast.FormattedValue)
-            and isinstance(first.value, ast.Name)
-            and first.value.id in known
+            isinstance(part, ast.FormattedValue)
+            and part.conversion == -1
+            and part.format_spec is None
+            and isinstance(part.value, ast.Name)
+            and part.value.id in known
         ):
-            text = known[first.value.id]
-    if text and text.startswith("https://") and "{" not in text:
+            text += known[part.value.id]
+        else:
+            return text, False
+    return text, True
+
+
+def _site_url(node: ast.expr, known: dict[str, str]) -> str | None:
+    """Return the https URL a ``conf.py`` setting gives, as far as it is known.
+
+    Only the part that does not depend on the build is kept:
+    ``f"https://canonical.com/multipass/docs/{version_slug}/"`` gives
+    ``https://canonical.com/multipass/docs/``, and
+    ``html_baseurl = f"{ogp_site_url}/{release}/"`` gives ``ogp_site_url``.
+    A bare domain left from such a cut says nothing about the project.
+    """
+    text, complete = _text(node, known)
+    if not text or not text.startswith("https://") or "{" in text:
+        return None
+    if complete:
         return text
-    return None
+    text = text[: text.rfind("/") + 1]
+    path_start = text.find("/", len("https://"))
+    if path_start == -1 or path_start == len(text) - 1:
+        return None
+    return text
 
 
 def parse_conf(source: str) -> ConfFacts:  # noqa: PLR0912
     """Read ``html_theme``, ``extensions`` and the site URL from ``conf.py``.
 
-    The site URL is ``ogp_site_url`` or, failing that, ``html_baseurl``, when
-    it can be read without running the file.
+    The site URL is ``ogp_site_url`` or, failing that, ``html_baseurl``, as
+    far as it can be read without running the file: strings assigned earlier
+    at the top level are filled in, the parts that depend on the build are
+    cut off (see ``_site_url``).
     """
     facts = ConfFacts()
     try:
@@ -354,13 +384,20 @@ def parse_conf(source: str) -> ConfFacts:  # noqa: PLR0912
         )
         return facts
     urls: dict[str, str] = {}
+    strings: dict[str, str] = {}  # top-level names bound to a known string
     for node in tree.body:
         if isinstance(node, ast.Assign):
+            text, complete = _text(node.value, strings)
+            url = _site_url(node.value, strings)
             for target in node.targets:
                 if not isinstance(target, ast.Name):
                     continue
+                if text is not None and complete:
+                    strings[target.id] = text
+                else:
+                    strings.pop(target.id, None)
                 if target.id in _SITE_URL_NAMES:
-                    if url := _site_url(node.value, urls):
+                    if url:
                         urls[target.id] = url
                 elif target.id == "html_theme":
                     value = node.value

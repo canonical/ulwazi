@@ -576,6 +576,54 @@ def test_conf_py_is_read_quietly(recwarn):
     assert not [w for w in recwarn if issubclass(w.category, SyntaxWarning)]
 
 
+@pytest.mark.parametrize(
+    ("conf", "site"),
+    [
+        (
+            'ogp_site_url = "https://ubuntu.com/server/docs/"',
+            "https://ubuntu.com/server/docs/",
+        ),
+        # Regression: Multipass, LXD, MAAS and 30+ more were never confirmed on
+        # the RTD-proxy because a version in the f-string hid the whole URL.
+        (
+            (
+                'html_baseurl = f"https://canonical.com/multipass/docs/{version_slug}/"\n'
+                "ogp_site_url = html_baseurl"
+            ),
+            "https://canonical.com/multipass/docs/",
+        ),
+        (
+            'ogp_site_url = f"https://ubuntu.com/os/docs/{os.environ.get("V", "x")}/"',
+            "https://ubuntu.com/os/docs/",
+        ),
+        (
+            (
+                'slug = "data/valkey/docs"\n'
+                'ogp_site_url = f"https://canonical.com/{slug}/{version}"'
+            ),
+            "https://canonical.com/data/valkey/docs/",
+        ),
+        (
+            (
+                'ogp_site_url = "https://ubuntu.com/docs/debcraft"\n'
+                'html_baseurl = f"{ogp_site_url}/{release}/"'
+            ),
+            "https://ubuntu.com/docs/debcraft",
+        ),
+        # Nothing usable: a bare domain left after the cut, a name that is
+        # not a known string, a value only Read the Docs knows.
+        ('ogp_site_url = f"https://canonical.com/{slug}/"', None),
+        (
+            'slug = "a"\nslug = make()\nogp_site_url = f"https://canonical.com/{slug}/"',
+            None,
+        ),
+        ('ogp_site_url = os.environ.get("READTHEDOCS_CANONICAL_URL", "/")', None),
+    ],
+)
+def test_conf_py_site_url(conf, site):
+    assert parse_conf(conf + "\n").site_url == site
+
+
 def test_live_page_is_read():
     html = (
         '<meta name="readthedocs-project-slug" content="canonical-sphinx-stack" />'
@@ -952,11 +1000,12 @@ def test_proxied_projects_are_confirmed_before_they_are_named(
         "elsewhere": "https://elsewhere.example/docs",  # not a proxy domain
         "wrong": "https://ubuntu.com/docs/wrong",  # serves another project
         "closed": "https://ubuntu.com/docs/closed",  # private repository
+        # conf.py with the version in an f-string, as in Multipass
+        "multipass": 'f"https://canonical.com/multipass/docs/{version_slug}/"',
     }
     for name, site in sites.items():
-        conf = 'html_theme = "ulwazi"\n' + (
-            f'ogp_site_url = "{site}"\n' if site else ""
-        )
+        value = site if site and site.startswith("f") else f'"{site}"'
+        conf = 'html_theme = "ulwazi"\n' + (f"ogp_site_url = {value}\n" if site else "")
         github.repos["canonical", name, OID] = {
             "docs/_dev/version": "2.0\n",
             "docs/conf.py": conf,
@@ -981,6 +1030,9 @@ def test_proxied_projects_are_confirmed_before_they_are_named(
         "https://ubuntu.com/docs/wrong": served(
             "core-proxy", url="https://ubuntu.com/docs/wrong/"
         ),
+        "https://canonical.com/multipass/docs/": served(
+            "multipass-proxy", url="https://canonical.com/multipass/docs/stable/"
+        ),
     }
     fetched: list[str] = []
 
@@ -993,7 +1045,10 @@ def test_proxied_projects_are_confirmed_before_they_are_named(
     records = process(
         services, [project("snap"), project("plain")], candidates=candidates
     )
-    assert sorted(records) == ["core-proxy", "plain", "snap-proxy"]
+    assert sorted(records) == ["core-proxy", "multipass-proxy", "plain", "snap-proxy"]
+    assert records["multipass-proxy"]["docs_url"] == (
+        "https://canonical.com/multipass/docs/stable/"
+    )
     snap = records["snap-proxy"]
     assert (snap["access"], snap["docs_url"]) == (
         "proxied",
