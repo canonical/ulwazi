@@ -57,6 +57,10 @@ markup:
   - name: Typography design tokens
     source: typography-verification.rst paragraphs, headings and blockquotes
     checks: []
+  - name: Ubuntu variable web fonts requested for body and code
+    source: Vanilla font-face rules and font stacks in ulwazi/theme/ulwazi/assets/_vanilla-settings.scss
+    checks:
+      - tests/test_scss_propagation.py::test_web_fonts_are_requested
   - name: Sample grid/list/CSV table headers and first rows
     source: docs/content/myst-cheat-sheet.md and rst-cheat-sheet.rst (grid, list and CSV header and first row)
     checks:

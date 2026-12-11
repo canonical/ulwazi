@@ -140,7 +140,7 @@ All the above should maintain the base paragraph typography of weight 400, size 
 Code Blocks Typography
 ----------------------
 
-Code blocks should use monospace font: ``"Ubuntu Mono", Consolas, Monaco, Courier, monospace``
+Code blocks should use monospace font: ``"Ubuntu Mono variable", "Ubuntu Mono", Consolas, Monaco, Courier, monospace``
 
 .. code-block:: python
 
