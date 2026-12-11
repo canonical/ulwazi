@@ -25,6 +25,13 @@ link points to the configured product website, or to a custom `root_doc` when
 on the root, a nested page, `genindex`, and the bundled 404 page. Resolving links
 under a hosting subpath checks that the fallback remains site-relative.
 
+Two fast cases, `test_search_breadcrumb_map`, build another tiny site with both
+`html` and `dirhtml` and read the search page's breadcrumb map. They check that
+pages under every caption group of the root toctree have their toctree parents,
+that a page outside the toctree gets its folder's index page as a parent (or a
+plain-text label when the folder has no index page), and that every page and
+parent URL in the map is a built page.
+
 This verifies Ulwazi's conversions and navigation template, not Sphinx's parsing
 and highlighting algorithms or the details of `sphinx-design` and other extensions.
 
@@ -42,7 +49,9 @@ the close button, returning focus to the opener, reduced motion, and resetting
 after a desktop resize. The journey also selects tabs by click and arrow key,
 checks that dark mode persists between
 pages, clicks a code-block copy button and verifies the clipboard text, and
-submits a search and follows a result with the correct breadcrumb.
+submits a search and follows a result with the correct breadcrumb. The site is
+served below a path, as on Read the Docs, and every breadcrumb link on that
+result must stay under it and return HTTP 200.
 Chromium is installed on demand; the case needs browser dependencies, so it
 is not run by the fast PR workflow.
 

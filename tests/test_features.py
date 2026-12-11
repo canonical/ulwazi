@@ -3,6 +3,7 @@
 import functools
 import http.server
 import io
+import json
 import re
 import subprocess
 import sys
@@ -339,6 +340,80 @@ def test_banner_project_link(
         )
 
 
+@pytest.mark.parametrize("builder", ["html", "dirhtml"])
+def test_search_breadcrumb_map(tmp_path: Path, builder: str) -> None:
+    """Search breadcrumbs cover every toctree and link only to built pages."""
+    source = tmp_path / "source"
+    for folder in ("guide", "extra", "extra/deep", "notes", "bare"):
+        (source / folder).mkdir(parents=True)
+    pages = {
+        "conf.py": 'project = "Crumbs"\nextensions = ["ulwazi"]\nhtml_theme = "ulwazi"\n',
+        "index.rst": "Home\n====\n\n.. toctree::\n   :caption: One\n\n   guide/index\n\n"
+        ".. toctree::\n   :caption: Two\n\n   extra/index\n",
+        "guide/index.rst": "Guide\n=====\n\n.. toctree::\n\n   page\n",
+        "guide/page.rst": "Guide page\n==========\n\nSection\n-------\n",
+        "guide/lost.rst": ":orphan:\n\nLost\n====\n",
+        "extra/index.rst": "Extra\n=====\n\n.. toctree::\n\n   deep/page\n",
+        "extra/deep/page.rst": "Deep page\n=========\n",
+        "notes/orphan.rst": ":orphan:\n\nOrphan\n======\n",
+        "bare/index.rst": ":orphan:\n\nAn index page without a heading.\n",
+        "bare/page.rst": ":orphan:\n\nBare page\n=========\n",
+    }
+    for name, text in pages.items():
+        (source / name).write_text(text, encoding="utf-8")
+    output = tmp_path / "html"
+    warnings = io.StringIO()
+    with patch_docutils(str(source)), docutils_namespace():
+        app = Sphinx(
+            srcdir=str(source),
+            confdir=str(source),
+            outdir=str(output),
+            doctreedir=str(tmp_path / "doctrees"),
+            buildername=builder,
+            status=io.StringIO(),
+            warning=warnings,
+        )
+        app.build(force_all=True)
+    assert app.statuscode == 0, warnings.getvalue()
+
+    search = output / ("search.html" if builder == "html" else "search/index.html")
+    match = re.search(
+        r"SEARCH_BREADCRUMB_MAP = (\{.*?\});\n", search.read_text(encoding="utf-8")
+    )
+    assert match, "search page has no breadcrumb map"
+    crumbs = json.loads(match.group(1))
+
+    def built(url: str) -> bool:
+        path = output / url
+        return (
+            (path / "index.html").is_file()
+            if url.endswith("/") or not url
+            else path.is_file()
+        )
+
+    def uri(doc: str) -> str:
+        if builder == "html":
+            return f"{doc}.html"
+        return "" if doc == "index" else doc.removesuffix("index").rstrip("/") + "/"
+
+    assert crumbs["root"] == uri("index")
+    assert built(crumbs["root"])
+    parents = {doc: page["parents"] for doc, page in crumbs["pages"].items()}
+    assert parents["guide/page"] == [{"title": "Guide", "url": uri("guide/index")}]
+    # A page under the second caption group of the root toctree.
+    assert parents["extra/deep/page"] == [{"title": "Extra", "url": uri("extra/index")}]
+    # Pages outside the toctree: a folder links only when it has an index page.
+    assert parents["guide/lost"] == [{"title": "Guide", "url": uri("guide/index")}]
+    assert parents["notes/orphan"] == [{"title": "Notes", "url": None}]
+    # An index page without a heading is named after its folder.
+    assert parents["bare/page"] == [{"title": "Bare", "url": uri("bare/index")}]
+    for doc, page in crumbs["pages"].items():
+        assert page["url"] == uri(doc), doc
+        assert built(page["url"]), doc
+        for parent in page["parents"]:
+            assert parent["url"] is None or built(parent["url"]), (doc, parent)
+
+
 @contextmanager
 def _serve_site(output):
     """Serve searchindex.js over HTTP; file:// fetches are browser-dependent."""
@@ -368,12 +443,18 @@ def test_features_slow(built_site):  # noqa: PLR0915
     )
     errors = []
     js_coverage = JSCoverageRecorder(built_site.output / "_static")
-    with _serve_site(built_site.output) as base, sync_playwright() as playwright:
+    # Serve the site below a path, as on Read the Docs, so relative links
+    # that climb above the docs root fail.
+    with (
+        _serve_site(built_site.output.parent) as origin,
+        sync_playwright() as playwright,
+    ):
+        base = f"{origin}/{built_site.output.name}"
         browser = playwright.chromium.launch()
         try:
             context = browser.new_context(viewport={"width": 1280, "height": 900})
             context.grant_permissions(
-                ["clipboard-read", "clipboard-write"], origin=base
+                ["clipboard-read", "clipboard-write"], origin=origin
             )
             page = context.new_page()
             page_errors = []
@@ -591,6 +672,14 @@ def test_features_slow(built_site):  # noqa: PLR0915
                 crumb = result.locator(".search-result-breadcrumb")
                 expect(crumb).to_have_count(1)
                 expect(crumb).to_contain_text("This is a test")
+                for href in crumb.locator("a").evaluate_all(
+                    "links => links.map((link) => link.href)"
+                ):
+                    assert href.startswith(f"{base}/"), (
+                        f"breadcrumb leaves docs: {href}"
+                    )
+                    status = page.request.get(href).status
+                    assert status == 200, f"breadcrumb {href} returned {status}"
                 result.locator(":scope > a[href]").click()
                 expect(page.locator("main#content h1")).to_contain_text(
                     "Page title with"

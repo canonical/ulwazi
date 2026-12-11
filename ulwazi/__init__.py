@@ -869,84 +869,92 @@ def truncate_local_toc(toc: str, max_depth: int | None = -1) -> str:
     return str(toc_html)
 
 
-def _build_breadcrumb_map(_app: Sphinx, context: dict[str, Any]) -> str:
-    """Build a mapping of docnames to their navigation breadcrumb paths."""
-    breadcrumb_map = {}
+def _build_breadcrumb_map(app: Sphinx, context: dict[str, Any]) -> str:
+    """Map every page to the parent pages shown above its search results.
+
+    Parents come from the global toctree, every caption group included. A page
+    outside the toctree gets one parent per folder in its path, linked only
+    when that folder has an ``index`` page. URLs are relative to the
+    documentation root; ``search-breadcrumbs.js`` prefixes the page's
+    ``content_root``, so they resolve under any builder and URL prefix.
+    """
+    builder = app.builder
+    env = app.env
+    docs_by_href = {
+        builder.get_relative_uri(context["pagename"], doc): doc
+        for doc in env.found_docs
+    }
+    parents_by_doc: dict[str, list[dict[str, str | None]]] = {}
 
     def process_list_items(
-        items: list[Tag], parent_path: list[dict[str, str]] | None = None
+        items: list[Tag], parents: list[dict[str, str | None]]
     ) -> None:
-        """Recursively process list items to extract navigation hierarchy."""
-        if parent_path is None:
-            parent_path = []
-
         for li in items:
-            # Find the link in this list item
-            link = li.find("a", class_="reference internal")
-            if link:
-                href = cast(str, link.get("href", ""))
-                title = link.get_text(strip=True)
+            link = li.find("a", class_="reference internal", recursive=False)
+            if not link:
+                continue
+            # Section links ("page/#anchor") match no page, so their children
+            # keep the same parents.
+            doc = docs_by_href.get(cast(str, link.get("href", "")))
+            children = parents
+            if doc is not None:
+                parents_by_doc.setdefault(doc, parents)
+                parent: dict[str, str | None] = {
+                    "title": link.get_text(strip=True),
+                    "url": builder.get_target_uri(doc),
+                }
+                children = [*parents, parent]
+            nested_ul = li.find("ul")
+            if nested_ul:
+                process_list_items(nested_ul.find_all("li", recursive=False), children)
 
-                # Check if this is a section link (contains #)
-                is_section_link = "#" in href
-
-                # Extract docname from href (handle dirhtml format)
-                # First remove leading ../
-                docname = href
-                while docname.startswith("../"):
-                    docname = docname[3:]
-                # Remove trailing / or .html
-                if docname.endswith("/"):
-                    docname = docname[:-1]
-                if docname.endswith(".html"):
-                    docname = docname[:-5]
-
-                # For section links, strip the anchor to get the base page
-                if is_section_link and "#" in docname:
-                    docname = docname.split("#")[0]
-
-                # Only store breadcrumbs for actual pages (not section links)
-                if docname and not is_section_link:
-                    # Store the breadcrumb path for this doc (not including itself)
-                    breadcrumb_map[docname] = list(parent_path)
-
-                # Check for nested items
-                nested_ul = li.find("ul")
-                if nested_ul:
-                    nested_items = nested_ul.find_all("li", recursive=False)
-                    if nested_items:
-                        # Only add to path if it's a page link (not a section)
-                        if is_section_link:
-                            # For section links, continue with the same parent path
-                            # (don't add sections to breadcrumb trail)
-                            process_list_items(nested_items, parent_path)
-                        else:
-                            # For page links, add to the path for children
-                            new_path = [*parent_path, {"title": title, "link": href}]
-                            process_list_items(nested_items, new_path)
-
-    # Get the global toctree
     if "toctree" in context:
         try:
-            toctree = context["toctree"]
-            toctree_html = toctree(
+            toctree_html = context["toctree"](
                 collapse=False,
                 titles_only=False,
                 includehidden=True,
                 maxdepth=-1,
             )
-
-            if toctree_html:
-                soup = BeautifulSoup(toctree_html, "html.parser")
-                # Find all top-level list items
-                top_level_ul = soup.find("ul")
-                if top_level_ul:
-                    top_items = top_level_ul.find_all("li", recursive=False)
-                    process_list_items(top_items)
+            soup = BeautifulSoup(toctree_html or "", "html.parser")
+            for top_level_ul in soup.find_all("ul"):
+                if top_level_ul.find_parent("ul") is None:
+                    process_list_items(top_level_ul.find_all("li", recursive=False), [])
         except Exception:
             logging.exception("toctree generation failed")
 
-    return json.dumps(breadcrumb_map)
+    pages = {}
+    for doc in sorted(env.found_docs):
+        parents = parents_by_doc.get(doc)
+        if parents is None:
+            parents = _path_parents(app, doc)
+        pages[doc] = {"url": builder.get_target_uri(doc), "parents": parents}
+
+    return json.dumps(
+        {"root": builder.get_target_uri(app.config.root_doc), "pages": pages}
+    )
+
+
+def _path_parents(app: Sphinx, doc: str) -> list[dict[str, str | None]]:
+    """Build parents from the folders of a page that is not in the toctree."""
+    folders = doc.split("/")[:-1]
+    if doc.endswith("/index"):
+        folders = folders[:-1]
+    if doc == app.config.root_doc:
+        return []
+    parents: list[dict[str, str | None]] = []
+    for depth, folder in enumerate(folders, start=1):
+        index = "/".join(folders[:depth]) + "/index"
+        label = folder[:1].upper() + folder[1:].replace("-", " ")
+        url = None
+        if index in app.env.found_docs:
+            url = app.builder.get_target_uri(index)
+            title = app.env.titles.get(index)
+            # Sphinx titles a page without a heading "<no title>".
+            if title is not None and title.astext() not in ("", "<no title>"):
+                label = title.astext()
+        parents.append({"title": label, "url": url})
+    return parents
 
 
 _REMOVED_CLASSES: "weakref.WeakKeyDictionary[Sphinx, frozenset[str]]" = (
