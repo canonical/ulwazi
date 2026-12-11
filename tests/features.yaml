@@ -26,6 +26,10 @@ markup:
     source: docs/content/myst-cheat-sheet.md and rst-cheat-sheet.rst (H4 included; H5 excluded)
     checks:
       - tests/test_features.py::test_features_fast
+  - name: Local TOC header, list and Back to top link hidden on a page without subheadings
+    source: docs/content/test-on-page-toc.rst (no subheadings; feedback bar kept)
+    checks:
+      - tests/test_features.py::test_features_fast
   - name: Tab markup, selection and keyboard navigation
     source: docs/content/myst-cheat-sheet.md and rst-cheat-sheet.rst (markup); MyST browser tab journey
     checks:

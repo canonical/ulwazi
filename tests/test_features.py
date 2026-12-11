@@ -55,6 +55,22 @@ def _check_toc(name, soup):
     return errors
 
 
+def _check_empty_toc(name, soup):
+    """A page without subheadings keeps the feedback bar but has no local TOC."""
+    aside = soup.select_one("aside.p-table-of-contents")
+    if aside is None or not aside.select_one(".p-toc-feedback-block"):
+        return [f"[{name}] empty local TOC: missing feedback bar"]
+    return [
+        f"[{name}] empty local TOC: unexpected {selector}"
+        for selector in (
+            ".p-table-of-contents__header",
+            ".p-table-of-contents__nav",
+            ".p-top",
+        )
+        if aside.select_one(selector)
+    ]
+
+
 def _check_tabs(name, soup):
     """Every converted sphinx-design set exposes a consistent initial tab state."""
     errors = []
@@ -239,6 +255,9 @@ def test_features_fast(built_site):
             errors.append(
                 f"[{name}] code blocks: missing highlighted YAML or copybutton script"
             )
+
+    name = "content/test-on-page-toc"
+    errors.extend(_check_empty_toc(name, built_site.page(name)))
 
     for name in ADMONITIONS:
         errors.extend(
