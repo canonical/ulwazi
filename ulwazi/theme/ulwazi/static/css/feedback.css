@@ -113,6 +113,10 @@ svg:not(:root) {
   margin-bottom: var(--pst-spacing-m, 1rem);
 }
 
+.p-toc-feedback-block:last-child {
+  margin-bottom: 0;
+}
+
 /* Local TOC: delete vertical slider */
 
 /* .l-docs__sticky-container {
