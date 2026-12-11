@@ -277,6 +277,12 @@ main {
   padding-bottom: 0;
 }
 
+/* Cancel Vanilla's negative margin: compact list paragraphs have no padding to absorb it */
+.p-list--unordered > .p-list__item:not(.task-list-item) > p + p,
+.p-list--ordered > .p-list__item:not(.task-list-item) > p + p {
+  margin-top: 0;
+}
+
 /* Ensure marker is same size as list text */
 .p-list--ordered .p-list__item::marker {
   font-size: $font-size-p;
