@@ -138,7 +138,7 @@ site:
     source: Canonical cookie bundle integration
     checks:
       - tests/test_features.py::test_features_slow
-  - name: Dark-mode toggle and persistence
+  - name: Dark-mode toggle, its sun and moon icons, and persistence
     source: theme-toggle.js browser journey across two pages
     checks:
       - tests/test_features.py::test_features_slow
