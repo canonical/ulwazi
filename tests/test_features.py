@@ -549,7 +549,7 @@ def test_features_slow(built_site):  # noqa: PLR0915
                 # Test the extension-generated control with a real Chromium
                 # clipboard on the YAML sample, not merely copybutton.js.
                 block = page.locator(
-                    "#code-blocks-font-test .highlight-yaml .highlight"
+                    "#syntax-highlighting .highlight-yaml .highlight"
                 ).first
                 button = block.locator("button.copybtn")
                 expect(button).to_be_attached()
