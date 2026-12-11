@@ -35,7 +35,7 @@ assertions inside one grouped case do not.
 
     `test_features.py` (**7 fast, 1 slow**, {doc}`details <features>`) — grouped theme markup (TOCs, tabs, headings, admonitions including list-item code/tip adjacency, lists, tables, code, search mapping, Get help panel); six banner project-link cases (unset/empty/configured product website, HTML/directory HTML, custom root and nested/generated pages); and browser journeys (consent, navigation, drawer, tabs, copy, theme, search).
 
-    `test_scss_propagation.py` (**1 fast, 3 slow**) — SCSS fixture markup; computed colour and list-item code-to-tip spacing in both reST and MyST, sidebar indicator spacing, and ordered-list marker size in Chromium.
+    `test_scss_propagation.py` (**1 fast, 4 slow**) — SCSS fixture markup; web-font requests and font stacks, computed colour and list-item code-to-tip spacing in both reST and MyST, sidebar indicator spacing, and ordered-list marker size in Chromium.
 * - 5\. Extension compatibility
   - `test_extension_compatibility.py` (**1 fast, 1 slow**, {doc}`details <extension-compatibility>`) — grouped Sphinx Stack extension markup/artifact checks; the slow case checks the expected PDF exists. Not every extension has an asserted rendered feature.
 
@@ -62,7 +62,7 @@ assertions inside one grouped case do not.
     `test_test_reporting.py` (**19 fast**, {doc}`details <infrastructure>`) — CLI category/tier assignments, parameter and outcome accounting, unmapped-case visibility, green reserved for passing results, the live time-left estimate, and feature checks matching plain names of parametrized tests.
 ```
 
-**Full selection:** 159 cases across 20 modules (131 fast, 28 slow); each case
+**Full selection:** 160 cases across 20 modules (131 fast, 29 slow); each case
 belongs to exactly one CLI group. `test_inventory_counts_match_collection`
 fails if this table or line drifts from what pytest collects. CLI grouping
 is separate from the curated {doc}`feature coverage <coverage>` metric and

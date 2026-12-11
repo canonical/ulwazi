@@ -21,6 +21,14 @@ optional Sphinx extensions; install their packages in your documentation
 environment too.
 ```
 
+## Fonts
+
+Ulwazi loads Ubuntu variable and Ubuntu Mono variable from
+`assets.ubuntu.com` through Vanilla Framework's font-face declarations. If
+the CDN is unavailable or blocked, visitors see locally installed Ubuntu
+fonts where available, then other system fonts. Projects no longer need a
+custom stylesheet solely to select `"Ubuntu variable"`.
+
 ## Top-level configuration values
 
 These are set directly in `conf.py`.

@@ -227,6 +227,13 @@ loaded. The slow check therefore reports an unavailable primary with
 failover is added, it needs a separate browser test that blocks the primary
 and observes the secondary loading successfully.
 
+Ulwazi requests Vanilla's Ubuntu variable fonts from `assets.ubuntu.com` for
+body text and code. If they cannot be loaded, the font stacks fall back to
+locally installed Ubuntu fonts and then other system fonts. The separate
+`test_web_fonts_are_requested` browser check blocks the CDN and verifies that
+the normal, italic, and monospace web fonts are requested; it does not check
+CDN availability.
+
 ## Running the tests
 
 The checks parse a fresh `dirhtml` build with Beautiful Soup. Run the fast

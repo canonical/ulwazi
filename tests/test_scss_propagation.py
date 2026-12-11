@@ -51,6 +51,57 @@ def test_scss_styles_propagation():
 
 @pytest.mark.slow
 @pytest.mark.coverage_style
+def test_web_fonts_are_requested():
+    css = Path("ulwazi/theme/ulwazi/static/css/vanilla-main.css").resolve()
+    requests = []
+    with sync_playwright() as p:
+        browser = p.chromium.launch()
+        page = browser.new_page()
+
+        def block_remote(route):
+            if route.request.resource_type == "font":
+                requests.append(route.request.url)
+            route.abort()
+
+        page.route("https://assets.ubuntu.com/**", block_remote)
+        page.set_content(
+            "<p>Body text <em>italic text</em></p>"
+            "<input value='Input text'><pre>Code text</pre>"
+        )
+        page.add_style_tag(path=css)
+        page.evaluate("document.fonts.ready")
+
+        faces = page.evaluate(
+            """() => Array.from(document.fonts, font => ({
+                family: font.family, style: font.style, status: font.status
+            }))"""
+        )
+        for family, style in (
+            ("Ubuntu variable", "normal"),
+            ("Ubuntu variable", "italic"),
+            ("Ubuntu Mono variable", "normal"),
+        ):
+            assert any(
+                face["family"] == family
+                and face["style"] == style
+                and face["status"] == "error"
+                for face in faces
+            ), f"{family} ({style}) was not requested: {faces}"
+        assert len(requests) == 3, f"Expected three font requests, got {requests}"
+        for selector, family in (
+            ("p", "Ubuntu variable"),
+            ("input", "Ubuntu variable"),
+            ("pre", "Ubuntu Mono variable"),
+        ):
+            stack = page.locator(selector).evaluate(
+                "el => getComputedStyle(el).fontFamily"
+            )
+            assert stack.split(",")[0].strip('" ') == family, stack
+        browser.close()
+
+
+@pytest.mark.slow
+@pytest.mark.coverage_style
 def test_rendered_color():
     index_path = Path("docs/_build/index.html").resolve()
     assert Path(index_path).exists(), f"index.html not found in {index_path}"
