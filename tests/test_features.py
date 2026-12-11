@@ -239,6 +239,22 @@ def test_features_fast(built_site):
             errors.append(
                 f"[{name}] code blocks: missing highlighted YAML or copybutton script"
             )
+        caption = soup.select_one(
+            "section#code-block-captions .literal-block-wrapper > .code-block-caption"
+        )
+        block = caption.find_next_sibling("div") if caption else None
+        if (
+            not block
+            or caption.get_text(strip=True).rstrip("¶") != "config.yaml"
+            or "highlight-yaml" not in block.get("class", [])
+        ):
+            errors.append(
+                f"[{name}] code block caption: expected 'config.yaml' above its block"
+            )
+
+    css = (built_site.output / "_static/css/vanilla-main.css").read_text("utf-8-sig")
+    if not re.search(r"\.code-block-caption\{[^}]*background-color", css):
+        errors.append("[css] code block caption: missing header background rule")
 
     for name in ADMONITIONS:
         errors.extend(
@@ -533,7 +549,7 @@ def test_features_slow(built_site):  # noqa: PLR0915
                 # Test the extension-generated control with a real Chromium
                 # clipboard on the YAML sample, not merely copybutton.js.
                 block = page.locator(
-                    "#code-blocks-font-test .highlight-yaml .highlight"
+                    "#syntax-highlighting .highlight-yaml .highlight"
                 ).first
                 button = block.locator("button.copybtn")
                 expect(button).to_be_attached()
