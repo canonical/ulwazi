@@ -21,3 +21,4 @@ Content.
 .. toctree::
 
    page
+   nested/page

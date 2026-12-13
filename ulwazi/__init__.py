@@ -212,7 +212,6 @@ def _configure_html_context(html_context: dict[str, Any]) -> None:
     # "repo_folder" must be slash-delimited because feedback.html joins it
     # directly with the branch and page name to construct GitHub links.
     values_and_defaults = [
-        ("product_tag", "_static/tag.png"),
         ("repo_branch", "main"),
         ("repo_folder", "/docs/"),
         ("default_source_extension", ".rst"),
