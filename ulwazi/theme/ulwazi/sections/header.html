@@ -3,7 +3,7 @@
   <a class="p-navigation__link" href="{{ logo_link_URL }}">
     {%- if product_tag %}
     <div class="p-navigation__logo-tag product-tag">
-      <img src="{{ product_tag if '://' in product_tag else pathto(product_tag, 1) }}" alt="">
+      <img src="{{ pathto(product_tag, 1) }}" alt="">
     </div>
     {%- else %}
     <div class="p-navigation__logo-tag">
