@@ -44,6 +44,7 @@ VIEW_FALLBACK = f"{REPOSITORY}/blob/main/README.md"
 EXPECTED_CONTEXT = {
     "repo_branch": "release/2.0",
     "repo_folder": "/guides/",
+    "default_source_extension": ".md",
     "discourse": "https://forum.example.com/maximum",
     "feedback": True,
     "github_url": REPOSITORY,
@@ -84,6 +85,7 @@ EXPECTED_CONTEXT = {
 DOCUMENTED_DEFAULTS = {
     "repo_branch": "main",
     "repo_folder": "/docs/",
+    "default_source_extension": ".rst",
     "discourse": "https://discourse.ubuntu.com",
     "product_tag": "_static/tag.png",
     "github_issues": "enabled",

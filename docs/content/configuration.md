@@ -307,6 +307,10 @@ If you don't set them, Ulwazi uses the defaults below.
     - `"/docs/"`
     - Folder containing the doc source, used to build "edit this page" / "view source" links. Include the leading and trailing slashes when setting a custom folder.
 *
+    - `default_source_extension`
+    - `".rst"`
+    - No longer used by Ulwazi's templates. Kept for projects that override `feedback.html`.
+*
     - `discourse`
     - `"https://discourse.ubuntu.com"`
     - Base URL for the Discourse link shown in the header's community-links menu (only shown if this is set to a non-empty value).
