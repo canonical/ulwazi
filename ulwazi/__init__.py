@@ -215,7 +215,6 @@ def _configure_html_context(html_context: dict[str, Any]) -> None:
         ("product_tag", "_static/tag.png"),
         ("repo_branch", "main"),
         ("repo_folder", "/docs/"),
-        ("default_source_extension", ".rst"),
         ("github_issues", "enabled"),
         ("discourse", "https://discourse.ubuntu.com"),
         ("sequential_nav", "none"),

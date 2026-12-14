@@ -272,8 +272,9 @@ html_context = {
 ```
 
 Ulwazi defaults to `main` and `/docs/`. Set `repo_branch` or `repo_folder`
-if your branch or folder differs. For pages built from source files,
-you can omit `default_edit_url` and `default_view_url`.
+if your branch or folder differs. Generated pages such as `genindex` have no
+source file, so they show the edit and view icons only if you set
+`default_edit_url` and `default_view_url`.
 
 ### With defaults
 
@@ -303,10 +304,6 @@ If you don't set them, Ulwazi uses the defaults below.
     - `repo_folder`
     - `"/docs/"`
     - Folder containing the doc source, used to build "edit this page" / "view source" links. Include the leading and trailing slashes when setting a custom folder.
-*
-    - `default_source_extension`
-    - `".rst"`
-    - Source file extension used to build "edit this page" / "view source" links on generated pages (such as `genindex`) without a source suffix. Set to `".md"` if your docs are written in MyST Markdown instead of reStructuredText.
 *
     - `discourse`
     - `"https://discourse.ubuntu.com"`
@@ -356,8 +353,8 @@ setting a value, so an incomplete setup can produce a broken link.
     - Documentation repository URL, used for the feedback button and to build edit/view links. Required for `feedback` to work correctly.
 *
     - `default_edit_url` / `default_view_url`
-    - Used as-is when `github_url` or the current page name isn't available. If unset in that situation, the edit/view icons render with an empty link.
-    - Fallback "edit this page" / "view source" URLs for pages that can't build one from `github_url` + page name.
+    - Generated pages (such as `genindex`) and builds without `github_url` don't show the edit/view icons.
+    - "Edit this page" / "view source" URLs for pages without a source file, used as-is.
 *
     - `mattermost`
     - Link doesn't render.

@@ -17,7 +17,6 @@ html_context = {
     # Repository settings and community links (based on docs/default-conf.py).
     "repo_branch": "release/2.0",
     "repo_folder": "/guides/",
-    "default_source_extension": ".md",
     "discourse": "https://forum.example.com/maximum",
     "feedback": True,
     "github_url": "https://github.com/example/maximum-docs",

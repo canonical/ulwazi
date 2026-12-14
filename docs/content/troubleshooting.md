@@ -96,20 +96,6 @@ extensions = [
 ]
 ```
 
-## Edit/view icons on generated pages fabricate dead links
-
-**Symptom:** the edit and view icons on generated pages such as `genindex`
-link to a nonexistent source file (for example `genindex.rst`).
-
-**Cause:** generated pages have no source file. Ulwazi builds their
-edit/view links from `default_source_extension` (default `".rst"`), which
-cannot produce a working link for any project.
-
-**Workaround:** none per-page yet. Setting `default_source_extension` to
-`".md"` only makes the fabricated URL look plausible for MyST projects; it
-still does not exist. To hide the edit/view icons (and the feedback button)
-on all pages, set `feedback` to `False` in `html_context`.
-
 ## Analytics: the GTM container is not yours
 
 **Symptom:** after migrating, page views show up under Canonical's default

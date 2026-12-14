@@ -44,7 +44,6 @@ VIEW_FALLBACK = f"{REPOSITORY}/blob/main/README.md"
 EXPECTED_CONTEXT = {
     "repo_branch": "release/2.0",
     "repo_folder": "/guides/",
-    "default_source_extension": ".md",
     "discourse": "https://forum.example.com/maximum",
     "feedback": True,
     "github_url": REPOSITORY,
@@ -85,7 +84,6 @@ EXPECTED_CONTEXT = {
 DOCUMENTED_DEFAULTS = {
     "repo_branch": "main",
     "repo_folder": "/docs/",
-    "default_source_extension": ".rst",
     "discourse": "https://discourse.ubuntu.com",
     "product_tag": "_static/tag.png",
     "github_issues": "enabled",
@@ -340,6 +338,13 @@ def _check_feedback_defaults(output: Path) -> None:
         'href="https://github.com/canonical/example/blob/main/docs/index.rst"' in html
     )
 
+    # Without fallback URLs, generated pages keep the feedback button only.
+    feedback = _page(output, "genindex").select_one(".p-toc-feedback-block")
+    assert feedback is not None
+    assert feedback.select_one("a.p-button--positive") is not None
+    assert feedback.select_one("a.p-icon--edit") is None
+    assert feedback.select_one("a.p-icon--show") is None
+
 
 def _check_aliases(output: Path, warnings: str) -> None:
     """Old GitHub field names still affect links and emit deprecations."""
@@ -416,18 +421,14 @@ def _check_maximum_feedback(page: BeautifulSoup, output: Path) -> None:
     assert view is not None
     assert view.get("href") == f"{REPOSITORY}/blob/release/2.0/guides/index.rst"
 
-    # Generated pages without a source suffix use default_source_extension.
+    # Generated pages have no source file, so they use the fallback URLs.
     generated = _page(output, "genindex")
     generated_edit = generated.select_one(".p-toc-feedback-block a.p-icon--edit")
     generated_view = generated.select_one(".p-toc-feedback-block a.p-icon--show")
     assert generated_edit is not None
-    assert generated_edit.get("href") == (
-        f"{REPOSITORY}/edit/release/2.0/guides/genindex.md"
-    )
+    assert generated_edit.get("href") == EDIT_FALLBACK
     assert generated_view is not None
-    assert generated_view.get("href") == (
-        f"{REPOSITORY}/blob/release/2.0/guides/genindex.md"
-    )
+    assert generated_view.get("href") == VIEW_FALLBACK
 
 
 def _check_maximum_help_links(page: BeautifulSoup) -> None:
