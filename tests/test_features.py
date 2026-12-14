@@ -144,6 +144,13 @@ def _check_admonitions(name, soup, *, full_mapping=False):
     return errors
 
 
+def _check_table_cells(css):
+    """The last paragraph in a table body cell has no bottom padding."""
+    if re.search(r"(?:^|[},])td>p:last-child\{padding-bottom:0\}", css):
+        return []
+    return ["[css] tables: last paragraph in a body cell keeps its bottom padding"]
+
+
 def _check_inline_code_and_tables(name, soup):
     """Verify both cheatsheets' inline code and representative table content."""
     errors = []
@@ -269,6 +276,7 @@ def test_features_fast(built_site):
             )
 
     css = (built_site.output / "_static/css/vanilla-main.css").read_text("utf-8-sig")
+    errors.extend(_check_table_cells(css))
     if not re.search(r"\.code-block-caption\{[^}]*background-color", css):
         errors.append("[css] code block caption: missing header background rule")
 

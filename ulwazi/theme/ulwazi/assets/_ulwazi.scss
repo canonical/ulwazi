@@ -94,6 +94,11 @@ details {
   margin-bottom: $font-line-height-p;
 }
 
+// Sphinx wraps cell content in <p>; keep the space between paragraphs only.
+td > p:last-child {
+  padding-bottom: 0;
+}
+
 th > p {
   padding-top: 0;
   padding-bottom: 0;
