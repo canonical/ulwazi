@@ -825,7 +825,11 @@ def modify_local_toc(toc: str) -> str:
         top_ul.unwrap()
 
     # Assign classes from Vanilla Framework
-    for li in toc_html.find_all("li"):
+    items = toc_html.find_all("li")
+    if not items:
+        return ""
+
+    for li in items:
         li["class"] = "p-table-of-contents__item"
         a = li.find("a", recursive=False)
         if a:
