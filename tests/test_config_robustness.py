@@ -37,6 +37,7 @@ from ulwazi import _configure_html_context
 FIXTURES = Path(__file__).parent / "fixtures"
 CHEAT_SHEET_PATH = Path("docs/_build/content/rst-cheat-sheet/index.html")
 REPOSITORY = "https://github.com/example/maximum-docs"
+PRODUCT_TAG_URL = "https://example.com/assets/maximum-tag.svg"
 EDIT_FALLBACK = f"{REPOSITORY}/edit/main/README.md"
 VIEW_FALLBACK = f"{REPOSITORY}/blob/main/README.md"
 
@@ -74,8 +75,8 @@ EXPECTED_CONTEXT = {
             },
         ],
     },
-    # Reserved settings: verify preservation only, not rendered behavior.
     "product_tag": "_static/maximum-tag.svg",
+    # Reserved settings: verify preservation only, not rendered behavior.
     "github_issues": "disabled",
     "sequential_nav": "both",
     "display_contributors": False,
@@ -87,7 +88,6 @@ DOCUMENTED_DEFAULTS = {
     "repo_folder": "/docs/",
     "default_source_extension": ".rst",
     "discourse": "https://discourse.ubuntu.com",
-    "product_tag": "_static/tag.png",
     "github_issues": "enabled",
     "sequential_nav": "none",
     "display_contributors": True,
@@ -158,6 +158,14 @@ def _check_minimal(output: Path) -> None:
     assert soup.select_one(
         ".p-toc-feedback-block .content-icon-container.navigation-only button.js-drawer-toggle"
     ), "Pages without feedback still need a mobile navigation opener"
+    logo = soup.select_one("header#navigation .p-navigation__tagged-logo")
+    assert logo is not None, "The header logo was not rendered"
+    assert logo.select_one(".product-tag") is None, (
+        "A product tag rendered without product_tag set"
+    )
+    assert logo.select_one(
+        ".p-navigation__logo-tag:not(.product-tag) img.p-navigation__logo-icon"
+    ), "The default logo icon inside the drawn tag was not rendered"
 
 
 def test_warn_removed_classes(tmp_path: Path) -> None:
@@ -387,9 +395,11 @@ def _check_maximum_navigation(page: BeautifulSoup) -> None:
     logo = header.select_one(".p-navigation__tagged-logo a.p-navigation__link")
     assert logo is not None
     assert logo.get("href") == EXPECTED_CONTEXT["logo_link_URL"]
-    image = logo.select_one("img.p-navigation__logo-icon")
-    assert image is not None
-    assert image.get("src") == EXPECTED_CONTEXT["logo_img_URL"]
+    # product_tag replaces the drawn tag and its logo_img_URL icon.
+    assert logo.select_one("img.p-navigation__logo-icon") is None
+    tag = logo.select_one(".p-navigation__logo-tag.product-tag img")
+    assert tag is not None, "product_tag image was not rendered"
+    assert tag.get("src") == EXPECTED_CONTEXT["product_tag"]
     title = logo.select_one(".p-navigation__logo-title")
     assert title is not None
     assert title.get_text(strip=True) == "Maximum docs"
@@ -471,6 +481,23 @@ def _check_maximum_footer(page: BeautifulSoup) -> None:
     support = footer.select_one('a[href="https://example.com/support"]')
     assert support is not None
     assert support.get_text(strip=True) == "Maximum support"
+
+
+def _check_nested_product_tag(output: Path) -> None:
+    tag = _page(output, "nested/page").select_one(".product-tag img")
+    assert tag is not None, "product_tag image missing on nested/page"
+    assert tag.get("src") == f"../{EXPECTED_CONTEXT['product_tag']}", (
+        f"product_tag path not relative to nested/page: {tag.get('src')!r}"
+    )
+
+
+def _check_product_tag_url(output: Path) -> None:
+    for name in ("index", "page", "nested/page"):
+        tag = _page(output, name).select_one(".product-tag img")
+        assert tag is not None, f"product_tag image missing on {name}"
+        assert tag.get("src") == PRODUCT_TAG_URL, (
+            f"absolute product_tag URL rewritten on {name}: {tag.get('src')!r}"
+        )
 
 
 def _check_fallback(output: Path) -> None:
@@ -621,18 +648,29 @@ def test_config_robustness(tmp_path: Path) -> None:
                 lambda: _check_maximum_feedback(page, maximum[1]),
             )
             _record(errors, "maximum footer", lambda: _check_maximum_footer(page))
+            _record(
+                errors,
+                "nested product tag",
+                lambda: _check_nested_product_tag(maximum[1]),
+            )
 
     try:
         context = dict(
             runpy.run_path(str(FIXTURES / "maximum-conf/conf.py"))["html_context"]
         )
         context["github_url"] = ""
+        context["product_tag"] = PRODUCT_TAG_URL
     except Exception as exc:  # noqa: BLE001 (report fixture setup failures)
         errors.append(f"[fallback URLs] fixture setup failed: {exc}")
     else:
         fallback = run_build("fallback URLs", "maximum-conf", {"html_context": context})
         if fallback is not None:
             _record(errors, "fallback URLs", lambda: _check_fallback(fallback[1]))
+            _record(
+                errors,
+                "product tag URL",
+                lambda: _check_product_tag_url(fallback[1]),
+            )
 
     assert not errors, "Configuration robustness checks failed:\n  - " + "\n  - ".join(
         errors
