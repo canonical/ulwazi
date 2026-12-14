@@ -54,7 +54,7 @@ track progress in [ulwazi#196](https://github.com/canonical/ulwazi/issues/196),
 which covers re-implementing the footer features dropped from
 canonical-sphinx (sequential nav, contributors, last updated).
 
-## `display_contributors`, `github_issues`, and `product_tag` have no effect
+## `display_contributors` and `github_issues` have no effect
 
 **Symptom:** setting these `html_context` keys changes nothing in the
 rendered pages.

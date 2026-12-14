@@ -171,6 +171,10 @@ site:
     checks:
       - tests/test_config_robustness.py::test_footer_defaults
       - tests/test_config_robustness.py::test_config_robustness
+  - name: Header product_tag image replaces the drawn logo tag
+    source: header.html with html_context product_tag unset (minimal fixture), a source-relative path resolved on root and nested pages (maximum fixture) and an absolute URL
+    checks:
+      - tests/test_config_robustness.py::test_config_robustness
   - name: MyST compatibility defaults and explicit-setting precedence
     source: temporary Sphinx site with myst_parser registered (unset, explicit empty/custom/singleton, and override myst_enable_extensions; both extension orders)
     checks:

@@ -587,6 +587,18 @@ kbd.compound {
   padding-left: 0;
 }
 
+// A product_tag image is the whole tag, so drop Vanilla's drawn orange tag.
+.p-navigation__tagged-logo .p-navigation__logo-tag.product-tag {
+  background: none;
+  padding-bottom: 0;
+
+  img {
+    display: block;
+    height: 100%;
+    width: 100%;
+  }
+}
+
 /*
   Feedback section.
 */
