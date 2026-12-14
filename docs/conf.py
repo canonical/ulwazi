@@ -195,6 +195,7 @@ html_context = {
     "feedback": True,
     "github_issues": "enabled",
     "default_source_extension": default_source_extension,
+    # Optional fallbacks when github_url or the page name is missing.
     "default_edit_url": f"{github_repo}/edit/{source_branch}/docs/index{default_source_extension}",
     "default_view_url": f"{github_repo}/blob/{source_branch}/docs/index{default_source_extension}",
     # Horizontal Nav Menu

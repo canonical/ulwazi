@@ -259,6 +259,22 @@ templates. Define this dictionary in `conf.py`; unlike top-level settings such
 as `localtoc_max_depth`, its values are grouped under `html_context`. Ulwazi
 uses them for theme elements such as navigation, feedback, and source links.
 
+### Feedback and source links
+
+To enable **Give feedback**, **Edit this page** and **View source**, add
+these entries to `html_context` using your GitHub repository URL.
+
+```python
+html_context = {
+    "github_url": "https://github.com/canonical/sphinx-stack-docs",
+    "feedback": True,
+}
+```
+
+Ulwazi defaults to `main` and `/docs/`. Set `repo_branch` or `repo_folder`
+if your branch or folder differs. For pages built from source files,
+you can omit `default_edit_url` and `default_view_url`.
+
 ### With defaults
 
 Set these inside the `html_context` dictionary in `conf.py`, for example:
