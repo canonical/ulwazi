@@ -336,7 +336,6 @@
   "p-icon--facebook",
   "p-icon--github",
   "p-icon--hide",
-  "p-icon--highlight-on",
   "p-icon--information",
   "p-icon--instagram",
   "p-icon--large",
@@ -647,5 +646,5 @@
   "u-vertically-center",
   "u-visualise-font-metrics"
  ],
- "vocabulary": "a3e8360f0d9ba4a0"
+ "vocabulary": "c091933c42676467"
 }
