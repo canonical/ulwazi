@@ -226,6 +226,14 @@ Term 2
 
     Continuation.
 
+## Blockquotes
+
+> See also: [Vanilla blockquotes](https://vanillaframework.io/docs/base/typography#blockquote)
+
+> A blockquote with two paragraphs.
+>
+> This is the second paragraph.
+
 ## Tables
 
 MyST Markdown supports three main types of tables: Grid, List, and CSV. Grid tables have a 'simple' layout option, as well as the simple layout wrapped into a table directive to provide more options.

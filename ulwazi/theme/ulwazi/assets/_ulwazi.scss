@@ -98,6 +98,12 @@ th > p {
   padding-top: 0;
   padding-bottom: 0;
 }
+
+// Vanilla trims the last child's margin, but Ulwazi spaces paragraphs with padding.
+blockquote > p:last-child,
+blockquote > div > p:last-child {
+  padding-bottom: 0;
+}
 // .align-right {
 //   text-align: right;
 // }

@@ -173,6 +173,20 @@ def _check_inline_code_and_tables(name, soup):
     return errors
 
 
+def _check_blockquotes(built_site, css):
+    """Both cheatsheets render blockquotes whose last paragraph has no bottom padding."""
+    errors = []
+    for name in CHEAT_SHEETS:
+        quotes = built_site.page(name).select("section#blockquotes blockquote > div")
+        if [len(q.find_all("p", recursive=False)) for q in quotes] != [1, 2]:
+            errors.append(
+                f"[{name}] blockquotes: expected one- and two-paragraph quotes"
+            )
+    if not re.search(r"blockquote>div>p:last-child\{padding-bottom:0\}", css):
+        errors.append("[css] blockquotes: last paragraph keeps its bottom padding")
+    return errors
+
+
 def _check_help_links(name, soup):
     """The configured Get help panel renders without toctree link classes."""
     # CI also runs this file against the base revision, whose sample docs may
@@ -271,6 +285,7 @@ def test_features_fast(built_site):
     css = (built_site.output / "_static/css/vanilla-main.css").read_text("utf-8-sig")
     if not re.search(r"\.code-block-caption\{[^}]*background-color", css):
         errors.append("[css] code block caption: missing header background rule")
+    errors.extend(_check_blockquotes(built_site, css))
 
     name = "content/test-on-page-toc"
     errors.extend(_check_empty_toc(name, built_site.page(name)))

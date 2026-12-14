@@ -237,6 +237,17 @@ Term 1
 Term 2
   Definition
 
+Blockquotes
+-----------
+
+   See also: `Vanilla blockquotes <https://vanillaframework.io/docs/base/typography#blockquote>`_
+
+..
+
+   A blockquote with two paragraphs.
+
+   This is the second paragraph.
+
 Tables
 ------
 

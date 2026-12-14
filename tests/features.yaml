@@ -22,6 +22,10 @@ markup:
     source: cheatsheets "Code block captions"; .code-block-caption rule in vanilla-main.css
     checks:
       - tests/test_features.py::test_features_fast
+  - name: Blockquote markup and no extra space below the last paragraph
+    source: cheatsheets "Blockquotes"; blockquote rule in vanilla-main.css
+    checks:
+      - tests/test_features.py::test_features_fast
   - name: H1-H3 headings with inline code
     source: docs/content/test-code-headings.md (heading classes and preserved code)
     checks:
