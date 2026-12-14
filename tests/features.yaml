@@ -18,12 +18,20 @@ markup:
     source: cheatsheets "Code blocks"; copybutton.js script tag
     checks:
       - tests/test_features.py::test_features_fast
+  - name: Code block caption markup and header style
+    source: cheatsheets "Code block captions"; .code-block-caption rule in vanilla-main.css
+    checks:
+      - tests/test_features.py::test_features_fast
   - name: H1-H3 headings with inline code
     source: docs/content/test-code-headings.md (heading classes and preserved code)
     checks:
       - tests/test_features.py::test_features_fast
   - name: Local TOC markup and configured depth
     source: docs/content/myst-cheat-sheet.md and rst-cheat-sheet.rst (H4 included; H5 excluded)
+    checks:
+      - tests/test_features.py::test_features_fast
+  - name: Local TOC header, list and Back to top link hidden on a page without subheadings
+    source: docs/content/test-on-page-toc.rst (no subheadings; feedback bar kept)
     checks:
       - tests/test_features.py::test_features_fast
   - name: Tab markup, selection and keyboard navigation
@@ -138,7 +146,7 @@ site:
     source: Canonical cookie bundle integration
     checks:
       - tests/test_features.py::test_features_slow
-  - name: Dark-mode toggle and persistence
+  - name: Dark-mode toggle, its sun and moon icons, and persistence
     source: theme-toggle.js browser journey across two pages
     checks:
       - tests/test_features.py::test_features_slow

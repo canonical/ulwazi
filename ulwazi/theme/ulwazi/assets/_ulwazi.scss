@@ -361,6 +361,13 @@ button.copybtn:hover {
   color: var(--vf-color-text-default);
 }
 
+// Match Vanilla's code snippet header so the caption doesn't read as body text
+.code-block-caption {
+  background-color: var(--vf-color-background-active);
+  font-weight: $font-weight-bold;
+  padding: $spv--small $sph--large;
+}
+
 // List items remove the code block's bottom margin; restore the gap before
 // a following notification without changing spacing outside lists.
 .p-list__item div[class*="highlight-"] + [class^="p-notification"] {

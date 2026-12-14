@@ -60,8 +60,23 @@
 // include the extra icons that we use
 @include vf-p-icon-edit;
 @include vf-p-icon-show;
-@include vf-p-icon-highlight-on;
-@include vf-p-icon-highlight-off;
+
+// added dark/light theme icons not available in upstream Vanilla
+@function ulwazi-icon-sun-url($color) {
+  @return url("data:image/svg+xml,%3Csvg width='16' height='16' xmlns='http://www.w3.org/2000/svg' fill='none' stroke='#{vf-url-friendly-color($color)}' stroke-width='1.5' stroke-linecap='round'%3E%3Ccircle cx='8' cy='8' r='2.75'/%3E%3Cpath d='M8 1v1.5M8 13.5V15M1 8h1.5M13.5 8H15M3.05 3.05l1.06 1.06M11.89 11.89l1.06 1.06M12.95 3.05l-1.06 1.06M4.11 11.89l-1.06 1.06'/%3E%3C/svg%3E");
+}
+
+@function ulwazi-icon-moon-url($color) {
+  @return url("data:image/svg+xml,%3Csvg width='16' height='16' xmlns='http://www.w3.org/2000/svg' fill='none' stroke='#{vf-url-friendly-color($color)}' stroke-width='1.5' stroke-linejoin='round'%3E%3Cpath d='M14.5 8.57A6.5 6.5 0 1 1 7.43 1.5a5.06 5.06 0 0 0 7.07 7.07z'/%3E%3C/svg%3E");
+}
+
+.p-icon--theme-toggle {
+  @extend %icon;
+  @include vf-themed-icon(
+    $light-value: ulwazi-icon-sun-url($colors--light-theme--icon),
+    $dark-value: ulwazi-icon-moon-url($colors--dark-theme--icon)
+  );
+}
 
 // Custom styles
 
