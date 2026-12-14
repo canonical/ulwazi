@@ -272,9 +272,11 @@ html_context = {
 ```
 
 Ulwazi defaults to `main` and `/docs/`. Set `repo_branch` or `repo_folder`
-if your branch or folder differs. Generated pages such as `genindex` have no
-source file, so they show the edit and view icons only if you set
-`default_edit_url` and `default_view_url`.
+if your branch or folder differs.
+
+Generated pages such as `genindex` and `404` have no source file. By default,
+Ulwazi hides their edit and view icons. To display either icon, set its
+corresponding `default_edit_url` or `default_view_url`.
 
 ### With defaults
 
