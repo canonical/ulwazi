@@ -53,6 +53,28 @@ code:
   - example: true
 ```
 
+### Code block captions
+
+Use the `caption` option to add a title to a code block:
+
+````text
+```{code-block} yaml
+:caption: config.yaml
+
+name: example
+version: 1
+```
+````
+
+Result:
+
+```{code-block} yaml
+:caption: config.yaml
+
+name: example
+version: 1
+```
+
 ### Syntax highlighting
 
 YAML:
