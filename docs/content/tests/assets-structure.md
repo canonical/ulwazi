@@ -220,19 +220,27 @@ only by runtime JavaScript (such as analytics), disabled optional menus, and
 resources imported by *remote* stylesheets are outside this check. It is a
 snapshot of availability, not uptime monitoring or a rendering test.
 
-No CDN-to-local asset failover is currently configured. System-font choices
-and path-based search breadcrumbs are not evidence that a replacement asset
-loaded. The slow check therefore reports an unavailable primary with
-"fallback not verified"; it never claims a fallback was used. If an asset
-failover is added, it needs a separate browser test that blocks the primary
-and observes the secondary loading successfully.
+Outside the fonts below, no CDN-to-local asset failover is currently
+configured. System-font choices and path-based search breadcrumbs are not
+evidence that a replacement asset loaded. The slow check therefore reports
+an unavailable primary with "fallback not verified"; it never claims a
+fallback was used. If an asset failover is added, it needs a separate
+browser test that blocks the primary and observes the secondary loading
+successfully.
 
-Ulwazi requests Vanilla's Ubuntu variable fonts from `assets.ubuntu.com` for
-body text and code. If they cannot be loaded, the font stacks fall back to
-locally installed Ubuntu fonts and then other system fonts. The separate
-`test_web_fonts_are_requested` browser check blocks the CDN and verifies that
-the normal, italic, and monospace web fonts are requested; it does not check
-CDN availability.
+Ulwazi serves Vanilla's Ubuntu variable fonts for body text and code from
+its own `_static/fonts/` directory, with the `assets.ubuntu.com` address
+kept only as a fallback `src`. (The CDN response for the two-axis Ubuntu
+files carries an unquoted comma in its `Content-Disposition` filename,
+which current Chrome rejects before the font data is read, so the CDN
+copy cannot be the primary source.) If neither copy loads, the font
+stacks fall back to locally installed Ubuntu fonts and then other system
+fonts. The fast `test_web_font_faces_self_hosted` check asserts the local
+files exist and lead every font-face `src` list in the shipped
+stylesheet; the slow `test_web_fonts_load_locally` browser check loads
+the built site and verifies the normal, italic, and monospace faces
+arrive from `_static/fonts/` and report as loaded. Neither check depends
+on CDN availability.
 
 ## Running the tests
 

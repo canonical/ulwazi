@@ -23,11 +23,17 @@ environment too.
 
 ## Fonts
 
-Ulwazi loads Ubuntu variable and Ubuntu Mono variable from
-`assets.ubuntu.com` through Vanilla Framework's font-face declarations. If
-the CDN is unavailable or blocked, visitors see locally installed Ubuntu
-fonts where available, then other system fonts. Projects no longer need a
-custom stylesheet solely to select `"Ubuntu variable"`.
+Ulwazi serves Ubuntu variable and Ubuntu Mono variable (latin subset)
+from its own `_static/fonts/` directory. Vanilla Framework's font-face
+declarations point at `assets.ubuntu.com`, whose response for the
+two-axis Ubuntu files current Chrome rejects outright (an unquoted comma
+in the `Content-Disposition` filename), so Ulwazi emits self-hosted
+faces first with the CDN address kept only as a fallback src. The font
+files ship under the Ubuntu Font Licence 1.0 (see `_static/fonts/LICENSE`).
+If a local font file is missing and the CDN is unavailable or blocked,
+visitors see locally installed Ubuntu fonts where available, then other
+system fonts. Projects no longer need a custom stylesheet solely to
+select `"Ubuntu variable"`.
 
 ## Top-level configuration values
 

@@ -1,0 +1,57 @@
+// Self-hosted Ubuntu variable fonts (latin subset, Vanilla's default).
+//
+// Vanilla's own `@font-face` rules (in its typography fontfaces mixin,
+// suppressed in main.scss) load these faces from assets.ubuntu.com.
+// That host sends an unquoted comma inside the Content-Disposition
+// filename for the two-axis Ubuntu files, which current Chrome rejects
+// with ERR_RESPONSE_HEADERS_MULTIPLE_CONTENT_DISPOSITION before the
+// font data is read; Firefox and older Chromium tolerate it.
+//
+// Loading local copies first, with the CDN address kept as the second
+// src in the same rule, avoids the broken header while retaining a
+// fallback if a local file ever goes missing. Descriptors mirror
+// Vanilla's rules verbatim; Mono has no stretch descriptor upstream.
+//
+// The family names are deliberately distinct from Vanilla's: later
+// stylesheets on the same page (the cookie banner stylesheet) also
+// define CDN faces under the Vanilla names, and same-named local faces
+// would lose matching to those. The Vanilla names remain second in
+// the font stacks, so they still serve if a local file ever goes
+// missing and the CDN copy loads in the current browser.
+//
+// Remove this file, its import, and the font files in static/fonts
+// when the host quotes the filename (or when the theme can resolve a
+// Sphinx whose bundled Vanilla rules no longer need this). On a
+// vanilla-framework bump, re-vendor from its fontfaces stylesheet
+// and keep the licence file beside the fonts.
+
+@font-face {
+  font-family: "Ulwazi Ubuntu Variable";
+  font-stretch: 100%;
+  font-style: normal;
+  font-weight: 100 800;
+  src: url("../fonts/ubuntu-variable-latin-v0.896a.woff2") format("woff2-variations"),
+    url("https://assets.ubuntu.com/v1/f1ea362b-Ubuntu%5Bwdth,wght%5D-latin-v0.896a.woff2")
+      format("woff2-variations");
+}
+
+@font-face {
+  font-family: "Ulwazi Ubuntu Variable";
+  font-stretch: 100%;
+  font-style: italic;
+  font-weight: 100 800;
+  src: url("../fonts/ubuntu-variable-italic-latin-v0.896a.woff2")
+      format("woff2-variations"),
+    url("https://assets.ubuntu.com/v1/90b59210-Ubuntu-Italic%5Bwdth,wght%5D-latin-v0.896a.woff2")
+      format("woff2-variations");
+}
+
+@font-face {
+  font-family: "Ulwazi Ubuntu Mono Variable";
+  font-style: normal;
+  font-weight: 100 800;
+  src: url("../fonts/ubuntu-mono-variable-latin-v0.869.woff2")
+      format("woff2-variations"),
+    url("https://assets.ubuntu.com/v1/d5fc1819-UbuntuMono%5Bwght%5D-latin-v0.869.woff2")
+      format("woff2-variations");
+}

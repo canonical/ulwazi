@@ -1,8 +1,10 @@
+import re
 import subprocess
 import sys
 from pathlib import Path
 
 import pytest
+import tinycss2
 from bs4 import BeautifulSoup
 from playwright.sync_api import TimeoutError as PlaywrightTimeoutError
 from playwright.sync_api import sync_playwright
@@ -49,55 +51,194 @@ def test_scss_styles_propagation():
     )
 
 
+def test_web_font_faces_self_hosted():
+    """The shipped stylesheet serves the variable fonts locally, first.
+
+    Vanilla's own faces point at assets.ubuntu.com, whose unquoted
+    comma-bearing Content-Disposition filename makes current Chrome
+    reject the two-axis Ubuntu files outright
+    (ERR_RESPONSE_HEADERS_MULTIPLE_CONTENT_DISPOSITION). Ulwazi
+    therefore emits self-hosted faces first in each src list, with the
+    CDN address only as fallback. This static gate stays green in
+    engines that tolerate the broken header, so it asserts the src
+    order directly instead of relying on a browser to fail.
+    """
+    css_path = Path("ulwazi/theme/ulwazi/static/css/vanilla-main.css")
+    fonts_dir = Path("ulwazi/theme/ulwazi/static/fonts")
+    rules = tinycss2.parse_stylesheet(
+        css_path.read_text(encoding="utf-8-sig"),
+        skip_comments=True,
+        skip_whitespace=True,
+    )
+    faces = []
+    for rule in rules:
+        if rule.type != "at-rule" or rule.lower_at_keyword != "font-face":
+            continue
+        declarations = {
+            declaration.lower_name: tinycss2.serialize(declaration.value).strip()
+            for declaration in tinycss2.parse_declaration_list(
+                rule.content, skip_comments=True, skip_whitespace=True
+            )
+            if declaration.type == "declaration"
+        }
+        faces.append(declarations)
+
+    expected = {
+        ("Ulwazi Ubuntu Variable", "normal"): "ubuntu-variable-latin-v0.896a.woff2",
+        ("Ulwazi Ubuntu Variable", "italic"): (
+            "ubuntu-variable-italic-latin-v0.896a.woff2"
+        ),
+        ("Ulwazi Ubuntu Mono Variable", "normal"): (
+            "ubuntu-mono-variable-latin-v0.869.woff2"
+        ),
+    }
+    for (family, style), filename in expected.items():
+        matching = [
+            face
+            for face in faces
+            if face.get("font-family", "").strip("'\" ") == family
+            and face.get("font-style") == style
+        ]
+        assert matching, f"no @font-face for {family} ({style}): {faces}"
+        first_src = re.search(r"url\((.*?)\)", matching[0]["src"], re.DOTALL)
+        assert first_src is not None, matching[0]["src"]
+        assert first_src.group(1).strip("'\" ") == f"../fonts/{filename}", matching[0][
+            "src"
+        ]
+        font_path = fonts_dir / filename
+        data = font_path.read_bytes()
+        assert data[:4] == b"wOF2", font_path
+        assert 0 < len(data) < 200_000, (font_path, len(data))
+
+    for face in faces:
+        first_src = re.search(r"url\((.*?)\)", face["src"], re.DOTALL)
+        assert first_src is not None
+        assert (
+            not first_src.group(1).strip("'\" ").startswith(("http://", "https://"))
+        ), face["src"]
+
+
 @pytest.mark.slow
 @pytest.mark.coverage_style
-def test_web_fonts_are_requested():
-    css = Path("ulwazi/theme/ulwazi/static/css/vanilla-main.css").resolve()
-    requests = []
+def test_web_fonts_load_locally():
+    """Body and code text load the self-hosted variable fonts.
+
+    Opens the built site (a real page, so relative font URLs resolve
+    against the stylesheet location — injecting the CSS into a blank
+    page would resolve them against the wrong base) and loads the
+    three faces explicitly. CDN font requests are aborted first: that
+    simulates current Chrome rejecting the CDN faces' malformed
+    Content-Disposition header, and keeps the assertion meaningful in
+    engines tolerant enough to load the CDN copies. Later
+    stylesheets on the same page (the cookie banner) define CDN faces
+    under the Vanilla family names, which is why the self-hosted
+    faces use distinct Ulwazi family names leading the stacks.
+    """
+    index_path = Path(INDEX_PATH).resolve()
+    assert index_path.exists(), f"index.html not found at {index_path}"
+
+    expected_faces = [
+        (
+            '400 16px "Ulwazi Ubuntu Variable"',
+            "Ulwazi Ubuntu Variable",
+            "normal",
+            "ubuntu-variable-latin-v0.896a.woff2",
+        ),
+        (
+            'italic 400 16px "Ulwazi Ubuntu Variable"',
+            "Ulwazi Ubuntu Variable",
+            "italic",
+            "ubuntu-variable-italic-latin-v0.896a.woff2",
+        ),
+        (
+            '400 16px "Ulwazi Ubuntu Mono Variable"',
+            "Ulwazi Ubuntu Mono Variable",
+            "normal",
+            "ubuntu-mono-variable-latin-v0.869.woff2",
+        ),
+    ]
+
+    font_requests = []
     with sync_playwright() as p:
         browser = p.chromium.launch()
-        page = browser.new_page()
-
-        def block_remote(route):
-            if route.request.resource_type == "font":
-                requests.append(route.request.url)
-            route.abort()
-
-        page.route("https://assets.ubuntu.com/**", block_remote)
-        page.set_content(
-            "<p>Body text <em>italic text</em></p>"
-            "<input value='Input text'><pre>Code text</pre>"
-        )
-        page.add_style_tag(path=css)
-        page.evaluate("document.fonts.ready")
-
-        faces = page.evaluate(
-            """() => Array.from(document.fonts, font => ({
-                family: font.family, style: font.style, status: font.status
-            }))"""
-        )
-        for family, style in (
-            ("Ubuntu variable", "normal"),
-            ("Ubuntu variable", "italic"),
-            ("Ubuntu Mono variable", "normal"),
-        ):
-            assert any(
-                face["family"] == family
-                and face["style"] == style
-                and face["status"] == "error"
-                for face in faces
-            ), f"{family} ({style}) was not requested: {faces}"
-        assert len(requests) == 3, f"Expected three font requests, got {requests}"
-        for selector, family in (
-            ("p", "Ubuntu variable"),
-            ("input", "Ubuntu variable"),
-            ("pre", "Ubuntu Mono variable"),
-        ):
-            stack = page.locator(selector).evaluate(
-                "el => getComputedStyle(el).fontFamily"
+        try:
+            context = browser.new_context()
+            context.route(
+                "https://assets.ubuntu.com/**/*.woff2",
+                lambda route: route.abort(),
             )
-            assert stack.split(",")[0].strip('" ') == family, stack
-        browser.close()
+            page = None
+            for _attempt in range(PAGE_LOAD_ATTEMPTS):
+                candidate = context.new_page()
+                candidate.on(
+                    "request",
+                    lambda request: (
+                        font_requests.append(request.url)
+                        if request.url.endswith(".woff2")
+                        else None
+                    ),
+                )
+                try:
+                    candidate.goto(
+                        index_path.as_uri(),
+                        wait_until="load",
+                        timeout=PAGE_LOAD_TIMEOUT_MS,
+                    )
+                except PlaywrightTimeoutError:
+                    candidate.close()
+                    continue
+                page = candidate
+                break
+            assert page is not None, "index page load timed out on all attempts"
+            try:
+                for spec, _family, _style, _filename in expected_faces:
+                    loaded = page.evaluate(
+                        "async spec => (await document.fonts.load(spec)).length",
+                        spec,
+                    )
+                    assert loaded > 0, spec
+                page.evaluate("document.fonts.ready")
+
+                faces = page.evaluate(
+                    """() => Array.from(document.fonts, font => ({
+                        family: font.family, style: font.style, status: font.status
+                    }))"""
+                )
+                for _spec, family, style, _filename in expected_faces:
+                    assert any(
+                        face["family"].strip('"') == family
+                        and face["style"] == style
+                        and face["status"] == "loaded"
+                        for face in faces
+                    ), f"{family} ({style}) not loaded: {faces}"
+
+                for _spec, _family, _style, filename in expected_faces:
+                    assert any(
+                        f"/_static/fonts/{filename}" in url for url in font_requests
+                    ), font_requests
+
+                stacks = page.evaluate(
+                    """() => {
+                        const probes = {};
+                        for (const [tag, key] of [['p', 'p'], ['input', 'input'],
+                                                  ['pre', 'pre']]) {
+                            const el = document.createElement(tag);
+                            document.body.appendChild(el);
+                            probes[key] = getComputedStyle(el).fontFamily;
+                        }
+                        return probes;
+                    }"""
+                )
+                for key, family in (
+                    ("p", "Ulwazi Ubuntu Variable"),
+                    ("input", "Ulwazi Ubuntu Variable"),
+                    ("pre", "Ulwazi Ubuntu Mono Variable"),
+                ):
+                    assert stacks[key].split(",")[0].strip('" ') == family, stacks[key]
+            finally:
+                page.close()
+        finally:
+            browser.close()
 
 
 @pytest.mark.slow
