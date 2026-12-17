@@ -390,6 +390,31 @@ body.is-dark a code:not(pre code) {
   margin-bottom: 0;
 }
 
+// Vanilla has no version-note component, so reuse its blockquote with a wider bar.
+div.versionadded,
+div.versionchanged,
+div.deprecated,
+div.versionremoved {
+  @extend blockquote;
+  border-left-width: $bar-thickness;
+}
+
+div.versionadded {
+  border-left-color: var(--vf-color-border-positive);
+}
+
+div.versionchanged {
+  border-left-color: var(--vf-color-border-information);
+}
+
+div.deprecated {
+  border-left-color: var(--vf-color-border-caution);
+}
+
+div.versionremoved {
+  border-left-color: var(--vf-color-border-negative);
+}
+
 .highlight pre {
   background-color: transparent;
   color: inherit;

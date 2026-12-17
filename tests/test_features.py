@@ -34,6 +34,12 @@ NOTIFICATIONS = {
     "Tip": "positive",
     "Warning": "caution",
 }
+VERSION_DIRECTIVES = {
+    "versionadded": "Added in version",
+    "versionchanged": "Changed in version",
+    "deprecated": "Deprecated since version",
+    "versionremoved": "Removed in version",
+}
 
 
 def _check_toc(name, soup):
@@ -173,6 +179,22 @@ def _check_inline_code_and_tables(name, soup):
     return errors
 
 
+def _check_version_directives(name, soup, css):
+    """Verify each version directive's label and its coloured blockquote bar."""
+    errors = []
+    for directive, label in VERSION_DIRECTIVES.items():
+        change = soup.select_one(f"section#sphinx-directives div.{directive}")
+        if not change or not change.get_text(strip=True).startswith(label):
+            errors.append(f"[{name}] version directives: missing {directive!r}")
+        if not re.search(
+            rf"blockquote,[^{{}}]*div\.{directive}\b[^{{}}]*\{{border-left:", css
+        ) or not re.search(rf"div\.{directive}\{{border-left-color:", css):
+            errors.append(
+                f"[css] version directives: no coloured bar for {directive!r}"
+            )
+    return errors
+
+
 def _check_help_links(name, soup):
     """The configured Get help panel renders without toctree link classes."""
     # CI also runs this file against the base revision, whose sample docs may
@@ -238,6 +260,7 @@ def test_features_fast(built_site):
     name = "content/myst-cheat-sheet"
     errors.extend(_check_help_links(name, built_site.page(name)))
 
+    css = (built_site.output / "_static/css/vanilla-main.css").read_text("utf-8-sig")
     for name in CHEAT_SHEETS:
         soup = built_site.page(name)
         errors.extend(_check_toc(name, soup))
@@ -268,7 +291,8 @@ def test_features_fast(built_site):
                 f"[{name}] code block caption: expected 'config.yaml' above its block"
             )
 
-    css = (built_site.output / "_static/css/vanilla-main.css").read_text("utf-8-sig")
+        errors.extend(_check_version_directives(name, soup, css))
+
     if not re.search(r"\.code-block-caption\{[^}]*background-color", css):
         errors.append("[css] code block caption: missing header background rule")
 
