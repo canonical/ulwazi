@@ -32,6 +32,17 @@ NAV_INDICATOR_WIDTH = "3px"
 NAV_TEXT_INSET = "19px"
 PAGE_LOAD_ATTEMPTS = 3
 PAGE_LOAD_TIMEOUT_MS = 15000
+# Paragraph spacing is padding plus margin, so measure from the text (padding)
+# edge of each block's first paragraph to the text edge of the last paragraph
+# in the block before it.
+TEXT_GAP_ABOVE = """blocks => blocks.map(el => {
+    const pad = (p, side) => parseFloat(getComputedStyle(p)[side]);
+    const paras = block => block.matches("p") ? [block] : [...block.querySelectorAll("p")];
+    const first = paras(el)[0];
+    const last = paras(el.previousElementSibling).at(-1);
+    return first.getBoundingClientRect().top + pad(first, "paddingTop")
+        - last.getBoundingClientRect().bottom + pad(last, "paddingBottom");
+})"""
 
 
 def _open_page(browser, path):
@@ -162,6 +173,39 @@ def test_web_fonts_applied():
             browser.close()
 
 
+def _check_list_spacing(sample, source):
+    """Multi-paragraph lists are spaced like body text; compact lists stay compact."""
+    # Paragraphs (also in notes and quotes), items, and a list or quote after
+    # an item's text are as far apart as body paragraphs. A note keeps its own
+    # spacing, so skip the item after one.
+    fixtures = "section#paragraphs-in-list-items"
+    after_note = ":has(> [class^=p-notification]:last-child)"
+    body, paras, items, nested = (
+        sample.eval_on_selector_all(selector, TEXT_GAP_ABOVE)
+        for selector in (
+            "article section > p + p",
+            f"{fixtures} li p + p",
+            f"{fixtures} li:not({after_note}) + li",
+            f"{fixtures} li > p + :is(ul, ol, blockquote)",
+        )
+    )
+    assert body, f"{source}: missing body paragraph reference"
+    assert [len(paras), len(items), len(nested)] == [7, 3, 2], (
+        f"{source}: missing list paragraph fixtures"
+    )
+    assert min(body) > 0, f"{source}: body paragraphs overlap: {body}"
+    in_lists = {"paragraphs": paras, "items": items, "nested": nested}
+    assert all(abs(gap - body[0]) < 1 for gap in body + paras + items + nested), (
+        f"{source}: {in_lists} not spaced like body paragraphs {body}"
+    )
+    compact = sample.eval_on_selector_all(
+        "section#lists > ol li + li",
+        "items => items.map(li => getComputedStyle(li).marginTop)",
+    )
+    assert compact, f"{source}: missing compact list fixture"
+    assert set(compact) == {"0px"}, f"{source}: compact list items spaced: {compact}"
+
+
 @pytest.mark.slow
 @pytest.mark.coverage_style
 def test_rendered_color():
@@ -265,6 +309,7 @@ def test_rendered_color():
                     "el => getComputedStyle(el).paddingBottom",
                 )
                 assert padding != "0px", f"{source}: no space between quote paragraphs"
+                _check_list_spacing(sample, source)
             finally:
                 sample.close()
 

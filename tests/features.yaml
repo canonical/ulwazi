@@ -52,6 +52,11 @@ markup:
     source: docs/content/myst-cheat-sheet.md and rst-cheat-sheet.rst (one unordered list each)
     checks:
       - tests/test_features.py::test_features_fast
+  - name: Paragraphs, items and nested lists or quotes in multi-paragraph lists spaced like body paragraphs; compact lists unchanged
+    source: cheatsheets "Paragraphs in list items" (bulleted, numbered and nested items with several paragraphs; a note and a blockquote in an item) and "Lists" (compact); list spacing rules in vanilla-main.css
+    checks:
+      - tests/test_features.py::test_features_fast
+      - tests/test_scss_propagation.py::test_rendered_color
   - name: Search breadcrumbs map
     source: search page; test-code-headings.md ancestor
     checks:
