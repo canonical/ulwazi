@@ -184,7 +184,7 @@ site:
     checks:
       - tests/test_features.py::test_features_slow
   - name: Search breadcrumb links resolve under the docs root
-    source: tiny html and dirhtml sites (two toctree captions, orphans with and without a folder index page); sample site served below a path in Chromium
+    source: tiny html and dirhtml sites (two toctree captions, a toctree inside a section, pages outside the toctree below folders with and without an index page); sample site served below a path in Chromium
     checks:
       - tests/test_features.py::test_search_breadcrumb_map[html]
       - tests/test_features.py::test_search_breadcrumb_map[dirhtml]

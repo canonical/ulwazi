@@ -497,22 +497,23 @@ def test_banner_project_link(
 def test_search_breadcrumb_map(tmp_path: Path, builder: str) -> None:
     """Search breadcrumbs cover every toctree and link only to built pages."""
     source = tmp_path / "source"
-    for folder in ("guide", "extra", "extra/deep", "notes", "bare"):
-        (source / folder).mkdir(parents=True)
     pages = {
         "conf.py": 'project = "Crumbs"\nextensions = ["ulwazi"]\nhtml_theme = "ulwazi"\n',
         "index.rst": "Home\n====\n\n.. toctree::\n   :caption: One\n\n   guide/index\n\n"
         ".. toctree::\n   :caption: Two\n\n   extra/index\n",
-        "guide/index.rst": "Guide\n=====\n\n.. toctree::\n\n   page\n",
-        "guide/page.rst": "Guide page\n==========\n\nSection\n-------\n",
-        "guide/lost.rst": ":orphan:\n\nLost\n====\n",
+        # A toctree inside a section: the section is not a parent.
+        "guide/index.rst": "Guide\n=====\n\nTopics\n------\n\n.. toctree::\n\n   page\n",
+        "guide/page.rst": "Guide page\n==========\n",
         "extra/index.rst": "Extra\n=====\n\n.. toctree::\n\n   deep/page\n",
         "extra/deep/page.rst": "Deep page\n=========\n",
+        # Pages outside the toctree, below folders with and without an index.
+        "extra/deep/lost.rst": ":orphan:\n\nLost\n====\n",
         "notes/orphan.rst": ":orphan:\n\nOrphan\n======\n",
         "bare/index.rst": ":orphan:\n\nAn index page without a heading.\n",
         "bare/page.rst": ":orphan:\n\nBare page\n=========\n",
     }
     for name, text in pages.items():
+        (source / name).parent.mkdir(parents=True, exist_ok=True)
         (source / name).write_text(text, encoding="utf-8")
     output = tmp_path / "html"
     warnings = io.StringIO()
@@ -525,6 +526,7 @@ def test_search_breadcrumb_map(tmp_path: Path, builder: str) -> None:
             buildername=builder,
             status=io.StringIO(),
             warning=warnings,
+            warningiserror=True,
         )
         app.build(force_all=True)
     assert app.statuscode == 0, warnings.getvalue()
@@ -549,22 +551,29 @@ def test_search_breadcrumb_map(tmp_path: Path, builder: str) -> None:
             return f"{doc}.html"
         return "" if doc == "index" else doc.removesuffix("index").rstrip("/") + "/"
 
+    def crumb(title: str, doc: str | None = None) -> dict[str, str | None]:
+        return {"title": title, "url": None if doc is None else uri(doc)}
+
+    guide, extra = crumb("Guide", "guide/index"), crumb("Extra", "extra/index")
     assert crumbs["root"] == uri("index")
-    assert built(crumbs["root"])
-    parents = {doc: page["parents"] for doc, page in crumbs["pages"].items()}
-    assert parents["guide/page"] == [{"title": "Guide", "url": uri("guide/index")}]
-    # A page under the second caption group of the root toctree.
-    assert parents["extra/deep/page"] == [{"title": "Extra", "url": uri("extra/index")}]
-    # Pages outside the toctree: a folder links only when it has an index page.
-    assert parents["guide/lost"] == [{"title": "Guide", "url": uri("guide/index")}]
-    assert parents["notes/orphan"] == [{"title": "Notes", "url": None}]
-    # An index page without a heading is named after its folder.
-    assert parents["bare/page"] == [{"title": "Bare", "url": uri("bare/index")}]
+    assert {doc: page["parents"] for doc, page in crumbs["pages"].items()} == {
+        "index": [],
+        "guide/index": [],
+        "guide/page": [guide],
+        # Under the second caption group of the root toctree.
+        "extra/index": [],
+        "extra/deep/page": [extra],
+        # A folder is a link only when it has an index page.
+        "extra/deep/lost": [extra, crumb("Deep")],
+        "notes/orphan": [crumb("Notes")],
+        "bare/index": [],
+        # An index page without a heading is named after its folder.
+        "bare/page": [crumb("Bare", "bare/index")],
+    }
+    # Every parent URL above is a page URL, so this covers them too.
     for doc, page in crumbs["pages"].items():
         assert page["url"] == uri(doc), doc
         assert built(page["url"]), doc
-        for parent in page["parents"]:
-            assert parent["url"] is None or built(parent["url"]), (doc, parent)
 
 
 @contextmanager
