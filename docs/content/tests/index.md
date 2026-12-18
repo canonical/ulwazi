@@ -27,7 +27,7 @@ assertions inside one grouped case do not.
 * - 3\. Assets and structure
   - `test_assets_structure.py` (**8 fast, 1 slow**, {doc}`details <assets-structure>`) — representative built assets and theme controls; the compiled Vanilla Framework CSS is below the 200 KB Read the Docs budget, freshly pruned for the current theme sources and styles no unused Vanilla class; the pruner's removed-classes manifest is present, sorted, skipped by the vocabulary scan, consistent with the unpruned CSS and lists no class the shipped CSS still mentions; five parametrized pruner cases (plain, `:is()`, `:has()`, `:not()` in `@media`, `@layer` order) keep the manifest consistent with the kept selectors; the slow remote-asset probe reports availability **advisorially**, not as a release gate.
 
-    `test_seo_metadata.py` (**1 fast**, {doc}`details <seo-metadata>`) — titles, descriptions, canonical URLs, favicons and Open Graph tags on three sample pages, including overrides.
+    `test_seo_metadata.py` (**2 fast**, {doc}`details <seo-metadata>`) — titles, descriptions, exact directory canonical URLs, favicons and Open Graph tags on three sample pages, including overrides; one grouped canonical-URL unit case: `dirhtml` URLs drop `.html` (including nested `index` pages), while the `html` builder, a `pageurl` set by another extension, and a `None` or empty `html_baseurl` are left alone without errors.
 
     `test_layout_smoke.py` (**1 fast**) — every built page's article is inside the docs main column.
 * - 4\. Features and regressions
@@ -62,7 +62,7 @@ assertions inside one grouped case do not.
     `test_test_reporting.py` (**19 fast**, {doc}`details <infrastructure>`) — CLI category/tier assignments, parameter and outcome accounting, unmapped-case visibility, green reserved for passing results, the live time-left estimate, and feature checks matching plain names of parametrized tests.
 ```
 
-**Full selection:** 159 cases across 20 modules (131 fast, 28 slow); each case
+**Full selection:** 160 cases across 20 modules (132 fast, 28 slow); each case
 belongs to exactly one CLI group. `test_inventory_counts_match_collection`
 fails if this table or line drifts from what pytest collects. CLI grouping
 is separate from the curated {doc}`feature coverage <coverage>` metric and
