@@ -12,9 +12,13 @@ all checked pages) is listed in the assertion message.
 """
 
 from pathlib import Path
-from typing import cast
+from types import SimpleNamespace
+from typing import Any, cast
 
 from bs4 import BeautifulSoup
+from sphinx.builders.dirhtml import DirectoryHTMLBuilder
+from sphinx.builders.html import StandaloneHTMLBuilder
+from ulwazi import _fix_canonical_url
 
 PAGES = {
     "index": Path("docs/_build/index.html"),
@@ -182,3 +186,28 @@ def test_seo_metadata():
     assert not errors, "SEO/metadata checks failed:\n" + "\n".join(
         f"  - {error}" for error in errors
     )
+
+
+BASE = "https://docs.example.com/p/"
+CUSTOM = "https://custom.example/page"
+DIRHTML, HTML = DirectoryHTMLBuilder, StandaloneHTMLBuilder
+# builder, html_baseurl, pagename, pageurl from Sphinx, expected pageurl
+CANONICAL_CASES = [
+    (DIRHTML, BASE, "page", f"{BASE}page.html", f"{BASE}page/"),
+    (DIRHTML, BASE, "sub/index", f"{BASE}sub/index.html", f"{BASE}sub/"),
+    (DIRHTML, BASE, "page", CUSTOM, CUSTOM),  # set by another extension
+    (HTML, BASE, "page", f"{BASE}page.html", f"{BASE}page.html"),
+    (DIRHTML, None, "page", None, None),  # e.g. os.environ.get(...) outside RTD
+    (DIRHTML, "", "page", None, None),
+]
+
+
+def test_fix_canonical_url() -> None:
+    """dirhtml canonical URLs drop ".html"; everything else is left alone."""
+    for builder, base, page, before, after in CANONICAL_CASES:
+        app = SimpleNamespace(
+            builder=builder.__new__(builder), config=SimpleNamespace(html_baseurl=base)
+        )
+        context: dict[str, Any] = {"pageurl": before}
+        _fix_canonical_url(cast(Any, app), page, context)
+        assert context["pageurl"] == after, (builder.name, base, page)

@@ -1073,15 +1073,17 @@ def _removed_classes_summary(app: Sphinx, exception: BaseException | None) -> No
 
 
 def _fix_canonical_url(app: Sphinx, pagename: str, context: dict[str, Any]) -> None:
-    """Fix dirhtml canonical URLs ending in ".html"; drop with Sphinx 8.1+.
+    """Drop ".html" from dirhtml canonical URLs on Sphinx < 8.1, as Sphinx 8.1 does.
 
-    See https://github.com/canonical/sphinx-stack/issues/657
+    Remove once Sphinx 8.1 is the minimum; see canonical/sphinx-stack#657.
     """
     builder = app.builder
+    if not isinstance(builder, DirectoryHTMLBuilder):
+        return
     base = app.config.html_baseurl
-    if isinstance(builder, DirectoryHTMLBuilder) and context.get(
-        "pageurl"
-    ) == posixpath.join(base, pagename + builder.out_suffix):
+    if not base or not isinstance(base, str):  # None/empty: no canonical link
+        return
+    if context.get("pageurl") == posixpath.join(base, pagename + builder.out_suffix):
         context["pageurl"] = posixpath.join(base, builder.get_target_uri(pagename))
 
 
