@@ -328,6 +328,39 @@ CSV table, right aligned:
 "[2,1]", "[2,2]"
 ```
 
+### Block content in cells
+
+List table with a list, a code block, or a note at the end of a cell:
+
+````{list-table}
+   :header-rows: 1
+
+* - Content
+  - Example
+* - Bulleted list
+  - A paragraph before the list:
+
+    - First item
+    - Second item
+* - Numbered list
+  - 1. First step
+    2. Second step
+* - Code block
+  - ```yaml
+    key: value
+    ```
+* - Code block with caption
+  - ```{code-block} yaml
+    :caption: config.yaml
+
+    key: value
+    ```
+* - Note
+  - ```{note}
+    A note in a cell.
+    ```
+````
+
 ## Notes
 
 ```{note}

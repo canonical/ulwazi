@@ -74,10 +74,11 @@ markup:
     checks:
       - tests/test_scss_propagation.py::test_web_font_faces
       - tests/test_scss_propagation.py::test_web_fonts_applied
-  - name: Sample grid/list/CSV table headers and first rows
-    source: docs/content/myst-cheat-sheet.md and rst-cheat-sheet.rst (grid, list and CSV header and first row)
+  - name: Sample grid/list/CSV table headers and first rows, and cell spacing
+    source: docs/content/myst-cheat-sheet.md and rst-cheat-sheet.rst (grid, list and CSV header and first row; no space below the last paragraph, list, code block or note in a cell)
     checks:
       - tests/test_features.py::test_features_fast
+      - tests/test_scss_propagation.py::test_rendered_color
   - name: Structured-TOC separator colour and visited-link styling
     source: myst-cheat-sheet.md and rst-cheat-sheet.rst "Structured tables of contents" (markup); light/dark separator colour and visited-link override in Chromium
     checks:

@@ -215,6 +215,35 @@ def test_rendered_color():
             finally:
                 sample.close()
 
+        # Rows end at the cell padding; paragraph spacing is padding, so skip it.
+        for source in ("rst-cheat-sheet", "myst-cheat-sheet"):
+            sample = _open_page(
+                browser,
+                Path(f"docs/_build/content/{source}/index.html").resolve(),
+            )
+            try:
+                gaps = sample.eval_on_selector_all(
+                    "section:is(#list-tables, #block-content-in-cells) tbody tr",
+                    """rows => rows.map(row => Math.min(...[...row.cells].map(td => {
+                        const last = td.lastElementChild;
+                        const pad = el => parseFloat(getComputedStyle(el).paddingBottom);
+                        return td.getBoundingClientRect().bottom - pad(td)
+                            - last.getBoundingClientRect().bottom
+                            + (last.tagName === "P" ? pad(last) : 0);
+                    })))""",
+                )
+                assert len(gaps) == 9, f"{source}: missing table spacing fixtures"
+                assert all(abs(gap) < 1 for gap in gaps), (
+                    f"{source}: space below the last block in table rows: {gaps}"
+                )
+                padding = sample.eval_on_selector(
+                    "#list-tables td > p:first-child:not(:last-child)",
+                    "el => getComputedStyle(el).paddingBottom",
+                )
+                assert padding != "0px", f"{source}: no space between cell paragraphs"
+            finally:
+                sample.close()
+
         browser.close()
 
 

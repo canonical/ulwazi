@@ -94,6 +94,17 @@ details {
   margin-bottom: $font-line-height-p;
 }
 
+// No space below a cell's last block; a code block's margin is on its <pre>.
+td > :last-child,
+td > [class^="highlight-"]:last-child pre,
+td > .literal-block-wrapper:last-child pre {
+  margin-bottom: 0;
+}
+
+td > p:last-child {
+  padding-bottom: 0;
+}
+
 th > p {
   padding-top: 0;
   padding-bottom: 0;

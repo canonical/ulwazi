@@ -150,6 +150,13 @@ def _check_admonitions(name, soup, *, full_mapping=False):
     return errors
 
 
+def _check_table_cells(css):
+    """The last paragraph in a table body cell has no bottom padding."""
+    if re.search(r"(?:^|[},])td>p:last-child\{padding-bottom:0\}", css):
+        return []
+    return ["[css] tables: last paragraph in a body cell keeps its bottom padding"]
+
+
 def _check_inline_code_and_tables(name, soup):
     """Verify both cheatsheets' inline code and representative table content."""
     errors = []
@@ -176,6 +183,20 @@ def _check_inline_code_and_tables(name, soup):
             )
         ):
             errors.append(f"[{name}] {kind}: expected header and first data row")
+
+    # Spacing fixtures for test_rendered_color: each block type ends a cell.
+    last = [
+        cell.find_all(recursive=False)[-1]
+        for cell in soup.select("section#block-content-in-cells tbody td:last-child")
+    ]
+    if [tag.name if tag.name in ("ul", "ol") else tag["class"][0] for tag in last] != [
+        "ul",
+        "ol",
+        "highlight-yaml",
+        "literal-block-wrapper",
+        "p-notification--information",
+    ]:
+        errors.append(f"[{name}] tables: block content in cells fixture changed")
     return errors
 
 
@@ -293,6 +314,7 @@ def test_features_fast(built_site):
 
         errors.extend(_check_version_directives(name, soup, css))
 
+    errors.extend(_check_table_cells(css))
     if not re.search(r"\.code-block-caption\{[^}]*background-color", css):
         errors.append("[css] code block caption: missing header background rule")
 
