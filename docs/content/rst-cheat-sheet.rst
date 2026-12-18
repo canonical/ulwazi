@@ -470,6 +470,44 @@ Notes
 .. caution::
    This might damage your hardware!
 
+Sphinx directives
+-----------------
+
+Version added
+~~~~~~~~~~~~~
+
+.. versionadded:: 1.0
+
+.. versionadded:: 1.1 A short description on the same line.
+
+In a list:
+
+- .. versionadded:: 1.0
+- A list item
+
+Version changed
+~~~~~~~~~~~~~~~
+
+.. versionchanged:: 1.2
+   A description in the body.
+
+   A second paragraph, with a list:
+
+   - First item
+   - Second item
+
+Deprecated
+~~~~~~~~~~
+
+.. deprecated:: 1.3
+   Use something else instead.
+
+Version removed
+~~~~~~~~~~~~~~~
+
+.. versionremoved:: 2.0
+   No longer available.
+
 
 Expandable blocks
 -----------------
@@ -685,7 +723,6 @@ Glossary
 More useful markup
 ------------------
 
-- .. versionadded:: X.Y
 - | Line 1 (reST-specific line block)
   | Line 2
   | Line 3
