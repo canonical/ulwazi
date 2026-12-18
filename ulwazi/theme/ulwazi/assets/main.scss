@@ -9,6 +9,10 @@
 @mixin vf-p-icons {
 }
 
+// Replace Vanilla's font faces (`vf-b-typography-fontfaces`) with ones
+// whose CDN URLs current Chrome accepts; see `_fonts.scss`.
+@import "fonts";
+
 @include vanilla;
 
 // Add Ulwazi SCSS
@@ -60,8 +64,23 @@
 // include the extra icons that we use
 @include vf-p-icon-edit;
 @include vf-p-icon-show;
-@include vf-p-icon-highlight-on;
-@include vf-p-icon-highlight-off;
+
+// added dark/light theme icons not available in upstream Vanilla
+@function ulwazi-icon-sun-url($color) {
+  @return url("data:image/svg+xml,%3Csvg width='16' height='16' xmlns='http://www.w3.org/2000/svg' fill='none' stroke='#{vf-url-friendly-color($color)}' stroke-width='1.5' stroke-linecap='round'%3E%3Ccircle cx='8' cy='8' r='2.75'/%3E%3Cpath d='M8 1v1.5M8 13.5V15M1 8h1.5M13.5 8H15M3.05 3.05l1.06 1.06M11.89 11.89l1.06 1.06M12.95 3.05l-1.06 1.06M4.11 11.89l-1.06 1.06'/%3E%3C/svg%3E");
+}
+
+@function ulwazi-icon-moon-url($color) {
+  @return url("data:image/svg+xml,%3Csvg width='16' height='16' xmlns='http://www.w3.org/2000/svg' fill='none' stroke='#{vf-url-friendly-color($color)}' stroke-width='1.5' stroke-linejoin='round'%3E%3Cpath d='M14.5 8.57A6.5 6.5 0 1 1 7.43 1.5a5.06 5.06 0 0 0 7.07 7.07z'/%3E%3C/svg%3E");
+}
+
+.p-icon--theme-toggle {
+  @extend %icon;
+  @include vf-themed-icon(
+    $light-value: ulwazi-icon-sun-url($colors--light-theme--icon),
+    $dark-value: ulwazi-icon-moon-url($colors--dark-theme--icon)
+  );
+}
 
 // Custom styles
 
@@ -275,6 +294,27 @@ main {
 .p-list--ordered .p-list__item:not(.task-list-item) p {
   padding-top: 0;
   padding-bottom: 0;
+}
+
+/* Vanilla pulls a paragraph that follows another up by 0.5rem into the padding
+   removed above. Push it down instead, to keep the 0.5rem used between other
+   paragraphs, at any depth (notes and quotes too). */
+.p-list--unordered .p-list__item:not(.task-list-item) p + p,
+.p-list--ordered .p-list__item:not(.task-list-item) p + p {
+  margin-top: 0.5rem;
+}
+
+/* A list whose items hold more than a line of text and a nested list: also
+   keep 0.5rem between its items and above a list or quote nested after an
+   item's text. Compact lists stay compact. */
+.p-list--unordered,
+.p-list--ordered {
+  &:has(> .p-list__item:not(.task-list-item) > p + :not(ul, ol)) {
+    > .p-list__item:not(.task-list-item) + .p-list__item,
+    > .p-list__item:not(.task-list-item) > p + :is(ul, ol, blockquote) {
+      margin-top: 0.5rem;
+    }
+  }
 }
 
 /* Ensure marker is same size as list text */

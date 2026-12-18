@@ -35,6 +35,18 @@ NOTIFICATIONS = {
     "Tip": "positive",
     "Warning": "caution",
 }
+VERSION_DIRECTIVES = {
+    "versionadded": "Added in version",
+    "versionchanged": "Changed in version",
+    "deprecated": "Deprecated since version",
+    "versionremoved": "Removed in version",
+}
+# Last block of each cheat-sheet blockquote: attributed, two-paragraph,
+# list and code-block quotes.
+BLOCKQUOTE_ENDINGS = ["p.attribution", "p", "ul.simple", "div.highlight-yaml"]
+# Containers of each paragraph that follows another in the cheat-sheet
+# "Paragraphs in list items" fixtures.
+LIST_PARAGRAPH_PARENTS = ["li"] * 5 + ["p-notification__message", "blockquote"]
 
 
 def _check_toc(name, soup):
@@ -54,6 +66,22 @@ def _check_toc(name, soup):
     if not toc.select_one('a.p-top__link[href="#"]'):
         errors.append(f"[{name}] local TOC: missing Back to top link")
     return errors
+
+
+def _check_empty_toc(name, soup):
+    """A page without subheadings keeps the feedback bar but has no local TOC."""
+    aside = soup.select_one("aside.p-table-of-contents")
+    if aside is None or not aside.select_one(".p-toc-feedback-block"):
+        return [f"[{name}] empty local TOC: missing feedback bar"]
+    return [
+        f"[{name}] empty local TOC: unexpected {selector}"
+        for selector in (
+            ".p-table-of-contents__header",
+            ".p-table-of-contents__nav",
+            ".p-top",
+        )
+        if aside.select_one(selector)
+    ]
 
 
 def _check_tabs(name, soup):
@@ -129,6 +157,13 @@ def _check_admonitions(name, soup, *, full_mapping=False):
     return errors
 
 
+def _check_table_cells(css):
+    """The last paragraph in a table body cell has no bottom padding."""
+    if re.search(r"(?:^|[},])td>p:last-child\{padding-bottom:0\}", css):
+        return []
+    return ["[css] tables: last paragraph in a body cell keeps its bottom padding"]
+
+
 def _check_inline_code_and_tables(name, soup):
     """Verify both cheatsheets' inline code and representative table content."""
     errors = []
@@ -155,7 +190,99 @@ def _check_inline_code_and_tables(name, soup):
             )
         ):
             errors.append(f"[{name}] {kind}: expected header and first data row")
+
+    # Spacing fixtures for test_rendered_color: each block type ends a cell.
+    last = [
+        cell.find_all(recursive=False)[-1]
+        for cell in soup.select("section#block-content-in-cells tbody td:last-child")
+    ]
+    if [tag.name if tag.name in ("ul", "ol") else tag["class"][0] for tag in last] != [
+        "ul",
+        "ol",
+        "highlight-yaml",
+        "literal-block-wrapper",
+        "p-notification--information",
+    ]:
+        errors.append(f"[{name}] tables: block content in cells fixture changed")
     return errors
+
+
+def _check_version_directives(name, soup, css):
+    """Verify each version directive's label and its coloured blockquote bar."""
+    errors = []
+    for directive, label in VERSION_DIRECTIVES.items():
+        change = soup.select_one(f"section#sphinx-directives div.{directive}")
+        if not change or not change.get_text(strip=True).startswith(label):
+            errors.append(f"[{name}] version directives: missing {directive!r}")
+        if not re.search(
+            rf"blockquote,[^{{}}]*div\.{directive}\b[^{{}}]*\{{border-left:", css
+        ) or not re.search(rf"div\.{directive}\{{border-left-color:", css):
+            errors.append(
+                f"[css] version directives: no coloured bar for {directive!r}"
+            )
+    return errors
+
+
+def _check_blockquotes(built_site, css):
+    """Both cheatsheets render blockquotes whose last block adds no space below."""
+    errors = []
+    for name in CHEAT_SHEETS:
+        quotes = built_site.page(name).select("section#blockquotes blockquote > div")
+        blocks = [q.find_all(recursive=False) for q in quotes]
+        endings = [".".join([b[-1].name, *b[-1].get("class", [])[:1]]) for b in blocks]
+        if endings != BLOCKQUOTE_ENDINGS or len(blocks[1]) != 2:
+            errors.append(
+                f"[{name}] blockquotes: expected attributed, two-paragraph, "
+                f"list and code quotes, got {endings}"
+            )
+    # Version notes extend blockquote, so Sass may add selectors to the rule.
+    if not re.search(
+        r"(?:^|[},])blockquote>div>p:last-child[,{][^}]*padding-bottom:0[;}]", css
+    ):
+        errors.append("[css] blockquotes: last paragraph keeps its bottom padding")
+    if not re.search(
+        r"(?:^|[},])blockquote>div>:last-child[,{][^}]*margin-bottom:0[;}]", css
+    ):
+        errors.append("[css] blockquotes: last list or code block keeps its margin")
+    return errors
+
+
+def _check_list_paragraphs(name, soup):
+    """Both cheatsheets render the spacing fixtures for paragraphs in list items."""
+    parents = [
+        "li"
+        if p.parent.name == "li"
+        else "blockquote"
+        if p.find_parent("blockquote")
+        else p.parent.get("class", [""])[0]
+        for p in soup.select("section#paragraphs-in-list-items li.p-list__item p + p")
+    ]
+    if parents == LIST_PARAGRAPH_PARENTS:
+        return []
+    return [f"[{name}] lists: paragraphs in list items fixture changed: {parents}"]
+
+
+def _check_list_paragraph_spacing(css):
+    """Lists with multi-paragraph items keep 0.5rem between their blocks."""
+    item = r"\.p-list__item:not\(\.task-list-item\)"
+    loose = rf"\.p-list--ordered:has\(>{item}>p\+:not\(ul,ol\)\)>{item}"
+    rules = {
+        # Vanilla pulls p + p up by 0.5rem; list items have no padding for it.
+        "paragraphs in list items overlap": (
+            rf"(?:^|[}},])\.p-list--unordered {item} p\+p,"
+            rf"\.p-list--ordered {item} p\+p\{{margin-top:\.5rem\}}"
+        ),
+        # Sass adds the version directives that extend blockquote to :is().
+        "items or nested blocks in multi-paragraph lists not spaced": (
+            rf"{loose}\+\.p-list__item,{loose}>p\+:is\(ul,ol,blockquote[,)]"
+            r"[^{]*\{margin-top:\.5rem\}"
+        ),
+    }
+    return [
+        f"[css] lists: {problem}"
+        for problem, pattern in rules.items()
+        if not re.search(pattern, css)
+    ]
 
 
 def _check_help_links(name, soup):
@@ -223,6 +350,7 @@ def test_features_fast(built_site):
     name = "content/myst-cheat-sheet"
     errors.extend(_check_help_links(name, built_site.page(name)))
 
+    css = (built_site.output / "_static/css/vanilla-main.css").read_text("utf-8-sig")
     for name in CHEAT_SHEETS:
         soup = built_site.page(name)
         errors.extend(_check_toc(name, soup))
@@ -234,14 +362,39 @@ def test_features_fast(built_site):
         )
         if not body_list or body_list.find_parent(class_="toctree-wrapper"):
             errors.append(f"[{name}] lists: expected Vanilla classes on a body list")
+        errors.extend(_check_list_paragraphs(name, soup))
         if not soup.select_one(
             "main#content article .highlight-yaml pre span"
         ) or not soup.select_one('script[src*="copybutton.js"]'):
             errors.append(
                 f"[{name}] code blocks: missing highlighted YAML or copybutton script"
             )
+        caption = soup.select_one(
+            "section#code-block-captions .literal-block-wrapper > .code-block-caption"
+        )
+        block = caption.find_next_sibling("div") if caption else None
+        if (
+            not block
+            or caption.get_text(strip=True).rstrip("¶") != "config.yaml"
+            or "highlight-yaml" not in block.get("class", [])
+        ):
+            errors.append(
+                f"[{name}] code block caption: expected 'config.yaml' above its block"
+            )
+
+        errors.extend(_check_version_directives(name, soup, css))
+
+    errors.extend(_check_table_cells(css))
+    errors.extend(_check_list_paragraph_spacing(css))
+    if not re.search(r"\.code-block-caption\{[^}]*background-color", css):
+        errors.append("[css] code block caption: missing header background rule")
+    errors.extend(_check_blockquotes(built_site, css))
+
+    name = "content/test-on-page-toc"
+    errors.extend(_check_empty_toc(name, built_site.page(name)))
 
     for name in ADMONITIONS:
+        errors.extend(_check_empty_toc(name, built_site.page(name)))
         errors.extend(
             _check_admonitions(name, built_site.page(name), full_mapping=True)
         )
@@ -614,7 +767,7 @@ def test_features_slow(built_site):  # noqa: PLR0915
                 # Test the extension-generated control with a real Chromium
                 # clipboard on the YAML sample, not merely copybutton.js.
                 block = page.locator(
-                    "#code-blocks-font-test .highlight-yaml .highlight"
+                    "#syntax-highlighting .highlight-yaml .highlight"
                 ).first
                 button = block.locator("button.copybtn")
                 expect(button).to_be_attached()
@@ -632,10 +785,16 @@ def test_features_slow(built_site):  # noqa: PLR0915
 
             def theme():
                 toggle = page.locator(".theme-toggle")
+                # The icon shows the current theme; only the sun SVG contains a
+                # circle.
+                sun = re.compile(r"^url\(.*circle.*\)$")
+                moon = re.compile(r"^url\((?!.*circle).*stroke=.*\)$")
                 # Browsers draw the side navigation scrollbar from this property.
                 drawer_panel = page.locator("#drawer")
+                expect(toggle).to_have_css("background-image", sun)
                 expect(drawer_panel).to_have_css("color-scheme", "normal")
                 toggle.click()
+                expect(toggle).to_have_css("background-image", moon)
                 expect(drawer_panel).to_have_css("color-scheme", "dark")
                 expect(page.locator("body")).to_have_class(re.compile(r"\bis-dark\b"))
                 expect(toggle).to_have_attribute("aria-pressed", "true")
@@ -645,9 +804,11 @@ def test_features_slow(built_site):  # noqa: PLR0915
                 navigate("content/rst-cheat-sheet/")
                 expect(page.locator("html")).to_have_class(re.compile(r"\bis-dark\b"))
                 expect(page.locator("body")).to_have_class(re.compile(r"\bis-dark\b"))
+                expect(toggle).to_have_css("background-image", moon)
                 expect(drawer_panel).to_have_css("color-scheme", "dark")
-                page.locator(".theme-toggle").click()
+                toggle.click()
                 expect(page.locator("body")).to_have_class(re.compile(r"\bis-light\b"))
+                expect(toggle).to_have_css("background-image", sun)
                 expect(drawer_panel).to_have_css("color-scheme", "normal")
                 assert (
                     page.evaluate("localStorage.getItem('ulwazi-theme')") == "is-light"

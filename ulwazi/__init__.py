@@ -20,6 +20,7 @@ import importlib.util
 import json
 import logging
 import os
+import posixpath
 import re
 import shutil
 import weakref
@@ -30,6 +31,7 @@ from bs4 import BeautifulSoup, Tag
 from bs4.element import AttributeValueList
 from docutils import nodes
 from sphinx.application import Sphinx
+from sphinx.builders.dirhtml import DirectoryHTMLBuilder
 from sphinx.config import Config
 from sphinx.util import logging as sphinx_logging
 from sphinx.util.typing import ExtensionMetadata
@@ -212,7 +214,6 @@ def _configure_html_context(html_context: dict[str, Any]) -> None:
     # "repo_folder" must be slash-delimited because feedback.html joins it
     # directly with the branch and page name to construct GitHub links.
     values_and_defaults = [
-        ("product_tag", "_static/tag.png"),
         ("repo_branch", "main"),
         ("repo_folder", "/docs/"),
         ("default_source_extension", ".rst"),
@@ -825,7 +826,11 @@ def modify_local_toc(toc: str) -> str:
         top_ul.unwrap()
 
     # Assign classes from Vanilla Framework
-    for li in toc_html.find_all("li"):
+    items = toc_html.find_all("li")
+    if not items:
+        return ""
+
+    for li in items:
         li["class"] = "p-table-of-contents__item"
         a = li.find("a", recursive=False)
         if a:
@@ -1078,6 +1083,21 @@ def _removed_classes_summary(app: Sphinx, exception: BaseException | None) -> No
         )
 
 
+def _fix_canonical_url(app: Sphinx, pagename: str, context: dict[str, Any]) -> None:
+    """Drop ".html" from dirhtml canonical URLs on Sphinx < 8.1, as Sphinx 8.1 does.
+
+    Remove once Sphinx 8.1 is the minimum; see canonical/sphinx-stack#657.
+    """
+    builder = app.builder
+    if not isinstance(builder, DirectoryHTMLBuilder):
+        return
+    base = app.config.html_baseurl
+    if not base or not isinstance(base, str):  # None/empty: no canonical link
+        return
+    if context.get("pageurl") == posixpath.join(base, pagename + builder.out_suffix):
+        context["pageurl"] = posixpath.join(base, builder.get_target_uri(pagename))
+
+
 def _html_page_context(
     app: Sphinx,
     pagename: str,
@@ -1085,6 +1105,8 @@ def _html_page_context(
     context: dict[str, Any],
     _doctree: nodes.document | None,
 ) -> None:
+    _fix_canonical_url(app, pagename, context)
+
     # Values computed from page-level context.
     context["expandable_navigation_tree"] = _compute_navigation_tree(app, context)
 

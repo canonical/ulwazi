@@ -66,6 +66,25 @@ Start a code block::
      code:
        - example: true
 
+Code block captions
+~~~~~~~~~~~~~~~~~~~
+
+Use the ``:caption:`` option to add a title to a code block::
+
+   .. code-block:: yaml
+      :caption: config.yaml
+
+      name: example
+      version: 1
+
+Result:
+
+.. code-block:: yaml
+   :caption: config.yaml
+
+   name: example
+   version: 1
+
 Syntax highlighting
 ~~~~~~~~~~~~~~~~~~~
 
@@ -210,6 +229,42 @@ Lists
       - Item
    #. Sub-step 2
 
+Paragraphs in list items
+~~~~~~~~~~~~~~~~~~~~~~~~
+
+List items with more than one paragraph, including nested items, a note and
+a blockquote inside an item:
+
+- A bulleted item with two paragraphs.
+
+  This is the second paragraph.
+- A bulleted item with three paragraphs.
+
+  This is the second paragraph.
+
+  This is the third paragraph.
+- A bulleted item with one paragraph.
+
+1. A numbered item with two paragraphs.
+
+   This is the second paragraph.
+
+   - A nested item with two paragraphs.
+
+     This is the second paragraph.
+#. A numbered item with a note:
+
+   .. note::
+
+      A note with two paragraphs.
+
+      This is the second paragraph.
+#. A numbered item with a blockquote:
+
+      A blockquote with two paragraphs.
+
+      This is the second paragraph.
+
 Definition lists
 ~~~~~~~~~~~~~~~~
 
@@ -217,6 +272,38 @@ Term 1
   Definition
 Term 2
   Definition
+
+Blockquotes
+-----------
+
+Use a blockquote for text quoted from another source, not for notes or tips.
+A quote with an attribution, a quote with two paragraphs, and quotes that end
+with a list or a code block:
+
+   I am what I am because of who we all are.
+
+   -- The Ubuntu philosophy
+
+..
+
+   A blockquote with two paragraphs.
+
+   This is the second paragraph.
+
+..
+
+   A blockquote that ends with a list:
+
+   - First item
+   - Second item
+
+..
+
+   A blockquote that ends with a code block:
+
+   .. code-block:: yaml
+
+      key: value
 
 Tables
 ------
@@ -362,6 +449,38 @@ CSV table, right aligned:
   "[1,1]", "[1,2]"
   "[2,1]", "[2,2]"
 
+Block content in cells
+~~~~~~~~~~~~~~~~~~~~~~
+
+List table with a list, a code block, or a note at the end of a cell:
+
+.. list-table::
+   :header-rows: 1
+
+   * - Content
+     - Example
+   * - Bulleted list
+     - A paragraph before the list:
+
+       - First item
+       - Second item
+   * - Numbered list
+     - #. First step
+       #. Second step
+   * - Code block
+     - .. code-block:: yaml
+
+          key: value
+   * - Code block with caption
+     - .. code-block:: yaml
+          :caption: config.yaml
+
+          key: value
+   * - Note
+     - .. note::
+
+          A note in a cell.
+
 Simple tables (reST-specific)
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
@@ -450,6 +569,44 @@ Notes
 
 .. caution::
    This might damage your hardware!
+
+Sphinx directives
+-----------------
+
+Version added
+~~~~~~~~~~~~~
+
+.. versionadded:: 1.0
+
+.. versionadded:: 1.1 A short description on the same line.
+
+In a list:
+
+- .. versionadded:: 1.0
+- A list item
+
+Version changed
+~~~~~~~~~~~~~~~
+
+.. versionchanged:: 1.2
+   A description in the body.
+
+   A second paragraph, with a list:
+
+   - First item
+   - Second item
+
+Deprecated
+~~~~~~~~~~
+
+.. deprecated:: 1.3
+   Use something else instead.
+
+Version removed
+~~~~~~~~~~~~~~~
+
+.. versionremoved:: 2.0
+   No longer available.
 
 
 Expandable blocks
@@ -666,7 +823,6 @@ Glossary
 More useful markup
 ------------------
 
-- .. versionadded:: X.Y
 - | Line 1 (reST-specific line block)
   | Line 2
   | Line 3

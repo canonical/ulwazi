@@ -18,12 +18,29 @@ markup:
     source: cheatsheets "Code blocks"; copybutton.js script tag
     checks:
       - tests/test_features.py::test_features_fast
+  - name: Code block caption markup and header style
+    source: cheatsheets "Code block captions"; .code-block-caption rule in vanilla-main.css
+    checks:
+      - tests/test_features.py::test_features_fast
+  - name: Blockquote markup and no extra space below the last paragraph, list or code block
+    source: cheatsheets "Blockquotes" (attributed, two-paragraph, list and code quotes); blockquote rules in vanilla-main.css
+    checks:
+      - tests/test_features.py::test_features_fast
+      - tests/test_scss_propagation.py::test_rendered_color
+  - name: Version directive markup and coloured bar style
+    source: cheatsheets "Sphinx directives"; blockquote and border-left-color rules in vanilla-main.css
+    checks:
+      - tests/test_features.py::test_features_fast
   - name: H1-H3 headings with inline code
     source: docs/content/test-code-headings.md (heading classes and preserved code)
     checks:
       - tests/test_features.py::test_features_fast
   - name: Local TOC markup and configured depth
     source: docs/content/myst-cheat-sheet.md and rst-cheat-sheet.rst (H4 included; H5 excluded)
+    checks:
+      - tests/test_features.py::test_features_fast
+  - name: Local TOC header, list and Back to top link hidden on a page without subheadings
+    source: docs/content/test-on-page-toc.rst (toctree only), test6_admonitions.rst and test7_admonitionsMD.md (title only); feedback bar kept
     checks:
       - tests/test_features.py::test_features_fast
   - name: Tab markup, selection and keyboard navigation
@@ -35,6 +52,11 @@ markup:
     source: docs/content/myst-cheat-sheet.md and rst-cheat-sheet.rst (one unordered list each)
     checks:
       - tests/test_features.py::test_features_fast
+  - name: Paragraphs, items and nested lists or quotes in multi-paragraph lists spaced like body paragraphs; compact lists unchanged
+    source: cheatsheets "Paragraphs in list items" (bulleted, numbered and nested items with several paragraphs; a note and a blockquote in an item) and "Lists" (compact); list spacing rules in vanilla-main.css
+    checks:
+      - tests/test_features.py::test_features_fast
+      - tests/test_scss_propagation.py::test_rendered_color
   - name: Search breadcrumbs map
     source: search page; test-code-headings.md ancestor
     checks:
@@ -57,10 +79,16 @@ markup:
   - name: Typography design tokens
     source: typography-verification.rst paragraphs, headings and blockquotes
     checks: []
-  - name: Sample grid/list/CSV table headers and first rows
-    source: docs/content/myst-cheat-sheet.md and rst-cheat-sheet.rst (grid, list and CSV header and first row)
+  - name: Ubuntu web fonts download from the CDN and draw body, italic and code text
+    source: Font faces in ulwazi/theme/ulwazi/assets/_fonts.scss and font stacks in ulwazi/theme/ulwazi/assets/_vanilla-settings.scss, checked on typography-verification.rst
+    checks:
+      - tests/test_scss_propagation.py::test_web_font_faces
+      - tests/test_scss_propagation.py::test_web_fonts_applied
+  - name: Sample grid/list/CSV table headers and first rows, and cell spacing
+    source: docs/content/myst-cheat-sheet.md and rst-cheat-sheet.rst (grid, list and CSV header and first row; no space below the last paragraph, list, code block or note in a cell)
     checks:
       - tests/test_features.py::test_features_fast
+      - tests/test_scss_propagation.py::test_rendered_color
   - name: Structured-TOC separator colour and visited-link styling
     source: myst-cheat-sheet.md and rst-cheat-sheet.rst "Structured tables of contents" (markup); light/dark separator colour and visited-link override in Chromium
     checks:
@@ -115,6 +143,11 @@ site:
     source: docs/_build index, contribute and tests/seo-metadata pages
     checks:
       - tests/test_seo_metadata.py::test_seo_metadata
+  - name: Directory canonical URLs for dirhtml, without failing on an unset html_baseurl
+    source: ulwazi._fix_canonical_url called directly (dirhtml page and nested index, html builder, pageurl set by another extension, html_baseurl None and empty); sample-docs URLs in test_seo_metadata
+    checks:
+      - tests/test_seo_metadata.py::test_fix_canonical_url
+      - tests/test_seo_metadata.py::test_seo_metadata
   - name: Root page title without duplicated docstitle, subpages keep the suffix
     source: layout.html titlesuffix guard on root_doc; temporary Sphinx site whose index H1 equals the project name
     checks:
@@ -138,7 +171,7 @@ site:
     source: Canonical cookie bundle integration
     checks:
       - tests/test_features.py::test_features_slow
-  - name: Dark-mode toggle and persistence
+  - name: Dark-mode toggle, its sun and moon icons, and persistence
     source: theme-toggle.js browser journey across two pages
     checks:
       - tests/test_features.py::test_features_slow
@@ -168,6 +201,10 @@ site:
     source: ulwazi html_context footer defaults (unset, partial and explicit values; rendered default tracker-settings entry on the minimal fixture)
     checks:
       - tests/test_config_robustness.py::test_footer_defaults
+      - tests/test_config_robustness.py::test_config_robustness
+  - name: Header product_tag image replaces the drawn logo tag
+    source: header.html with html_context product_tag unset (minimal fixture), a source-relative path resolved on root and nested pages (maximum fixture) and an absolute URL
+    checks:
       - tests/test_config_robustness.py::test_config_robustness
   - name: MyST compatibility defaults and explicit-setting precedence
     source: temporary Sphinx site with myst_parser registered (unset, explicit empty/custom/singleton, and override myst_enable_extensions; both extension orders)

@@ -1,8 +1,12 @@
+import re
 import subprocess
 import sys
 from pathlib import Path
+from urllib.parse import unquote
 
 import pytest
+import requests
+import tinycss2
 from bs4 import BeautifulSoup
 from playwright.sync_api import TimeoutError as PlaywrightTimeoutError
 from playwright.sync_api import sync_playwright
@@ -11,6 +15,15 @@ INDEX_PATH = "docs/_build/index.html"
 EXPECTED_COLOR = ("rgb(128, 0, 128)", "purple")
 
 TYPOGRAPHY_PATH = "docs/_build/content/typography-verification/index.html"
+VANILLA_CSS_PATH = Path("ulwazi/theme/ulwazi/static/css/vanilla-main.css")
+FONT_CDN = "https://assets.ubuntu.com/v1/"
+# (element on the typography page, font-family, font-style, PostScript name of
+# the font file that should draw it)
+WEB_FONT_CHECKS = [
+    ("article p", "Ulwazi Ubuntu Variable", "normal", "Ubuntu-Regular"),
+    ("article p > em", "Ulwazi Ubuntu Variable", "italic", "Ubuntu-Italic"),
+    ("article pre", "Ulwazi Ubuntu Mono Variable", "normal", "UbuntuMono-Regular"),
+]
 
 # Sidebar nav geometry: the active-item indicator bar is 3px wide at the very
 # left edge of the link, and the gap between the bar and the first letter must
@@ -19,6 +32,17 @@ NAV_INDICATOR_WIDTH = "3px"
 NAV_TEXT_INSET = "19px"
 PAGE_LOAD_ATTEMPTS = 3
 PAGE_LOAD_TIMEOUT_MS = 15000
+# Paragraph spacing is padding plus margin, so measure from the text (padding)
+# edge of each block's first paragraph to the text edge of the last paragraph
+# in the block before it.
+TEXT_GAP_ABOVE = """blocks => blocks.map(el => {
+    const pad = (p, side) => parseFloat(getComputedStyle(p)[side]);
+    const paras = block => block.matches("p") ? [block] : [...block.querySelectorAll("p")];
+    const first = paras(el)[0];
+    const last = paras(el.previousElementSibling).at(-1);
+    return first.getBoundingClientRect().top + pad(first, "paddingTop")
+        - last.getBoundingClientRect().bottom + pad(last, "paddingBottom");
+})"""
 
 
 def _open_page(browser, path):
@@ -47,6 +71,139 @@ def test_scss_styles_propagation():
     assert "This is a test about SCSS propagation." in target.text, (
         "Expected text not found inside <p class='heading-test-scss'>"
     )
+
+
+def _font_faces():
+    """Return the descriptors of each shipped @font-face, plus its only ``url()``."""
+    css = VANILLA_CSS_PATH.read_text(encoding="utf-8-sig")
+    faces = []
+    for rule in tinycss2.parse_stylesheet(
+        css, skip_comments=True, skip_whitespace=True
+    ):
+        if rule.type != "at-rule" or rule.lower_at_keyword != "font-face":
+            continue
+        face = {
+            declaration.lower_name: tinycss2.serialize(declaration.value).strip()
+            for declaration in tinycss2.parse_declaration_list(
+                rule.content, skip_comments=True, skip_whitespace=True
+            )
+            if declaration.type == "declaration"
+        }
+        urls = re.findall(r"url\(\s*['\"]?([^'\")]+)", face.get("src", ""))
+        assert len(urls) == 1, f"expected one url() per @font-face: {face}"
+        face["url"] = urls[0]
+        faces.append(face)
+    return faces
+
+
+def test_web_font_faces():
+    """The shipped stylesheet loads the Ubuntu fonts from comma-free CDN URLs.
+
+    assets.ubuntu.com puts the file name unquoted in Content-Disposition, so
+    current Chrome rejects any font whose file name contains a comma
+    (canonical/assets.ubuntu.com#329).
+    """
+    faces = _font_faces()
+    for face in faces:
+        url = face["url"]
+        assert url.startswith(FONT_CDN), face
+        assert "," not in unquote(url), f"comma in font file name: {url}"
+
+    main_faces = {
+        (face["font-family"].strip("\"'"), face["font-style"])
+        for face in faces
+        if "unicode-range" not in face
+    }
+    assert main_faces == {(family, style) for _, family, style, _ in WEB_FONT_CHECKS}
+
+
+@pytest.mark.slow
+@pytest.mark.coverage_style
+def test_web_fonts_applied():
+    """Body, italic and code text render with the downloaded Ubuntu fonts.
+
+    Asks Chromium (through the DevTools protocol) which font it drew each
+    element with: an installed copy of Ubuntu does not count, only the web
+    font. Skips if assets.ubuntu.com is unreachable.
+    """
+    path = Path(TYPOGRAPHY_PATH).resolve()
+    assert path.exists(), f"page not found: {path}"
+    try:
+        requests.head(FONT_CDN, timeout=10)
+    except requests.RequestException as error:
+        pytest.skip(f"assets.ubuntu.com is unreachable: {error}")
+
+    with sync_playwright() as p:
+        browser = p.chromium.launch()
+        try:
+            page = browser.new_page()
+            responses = {}
+            page.on("response", lambda r: responses.setdefault(r.url, r))
+            page.goto(path.as_uri(), wait_until="load", timeout=PAGE_LOAD_TIMEOUT_MS)
+            page.evaluate("document.fonts.ready")
+
+            cdp = page.context.new_cdp_session(page)
+            cdp.send("DOM.enable")
+            cdp.send("CSS.enable")
+            root = cdp.send("DOM.getDocument")["root"]["nodeId"]
+            for selector, family, _, postscript_name in WEB_FONT_CHECKS:
+                stack = page.eval_on_selector(
+                    selector, "el => getComputedStyle(el).fontFamily"
+                )
+                assert stack.startswith(f'"{family}"'), (selector, stack)
+                node = cdp.send(
+                    "DOM.querySelector", {"nodeId": root, "selector": selector}
+                )["nodeId"]
+                fonts = cdp.send("CSS.getPlatformFontsForNode", {"nodeId": node})
+                used = max(fonts["fonts"], key=lambda font: font["glyphCount"])
+                assert used["isCustomFont"], f"{selector}: not a web font: {used}"
+                assert used["postScriptName"] == postscript_name, (selector, used)
+
+            # Bundled Chromium still accepts a comma in Content-Disposition;
+            # current Chrome does not, so check the header itself.
+            for face in _font_faces():
+                if "unicode-range" in face:
+                    continue
+                url = face["url"]
+                assert url in responses, f"not downloaded: {url}"
+                assert responses[url].status == 200, (url, responses[url].status)
+                disposition = responses[url].headers.get("content-disposition", "")
+                assert "," not in disposition, (url, disposition)
+        finally:
+            browser.close()
+
+
+def _check_list_spacing(sample, source):
+    """Multi-paragraph lists are spaced like body text; compact lists stay compact."""
+    # Paragraphs (also in notes and quotes), items, and a list or quote after
+    # an item's text are as far apart as body paragraphs. A note keeps its own
+    # spacing, so skip the item after one.
+    fixtures = "section#paragraphs-in-list-items"
+    after_note = ":has(> [class^=p-notification]:last-child)"
+    body, paras, items, nested = (
+        sample.eval_on_selector_all(selector, TEXT_GAP_ABOVE)
+        for selector in (
+            "article section > p + p",
+            f"{fixtures} li p + p",
+            f"{fixtures} li:not({after_note}) + li",
+            f"{fixtures} li > p + :is(ul, ol, blockquote)",
+        )
+    )
+    assert body, f"{source}: missing body paragraph reference"
+    assert [len(paras), len(items), len(nested)] == [7, 3, 2], (
+        f"{source}: missing list paragraph fixtures"
+    )
+    assert min(body) > 0, f"{source}: body paragraphs overlap: {body}"
+    in_lists = {"paragraphs": paras, "items": items, "nested": nested}
+    assert all(abs(gap - body[0]) < 1 for gap in body + paras + items + nested), (
+        f"{source}: {in_lists} not spaced like body paragraphs {body}"
+    )
+    compact = sample.eval_on_selector_all(
+        "section#lists > ol li + li",
+        "items => items.map(li => getComputedStyle(li).marginTop)",
+    )
+    assert compact, f"{source}: missing compact list fixture"
+    assert set(compact) == {"0px"}, f"{source}: compact list items spaced: {compact}"
 
 
 @pytest.mark.slow
@@ -99,6 +256,60 @@ def test_rendered_color():
                     "el.previousElementSibling.getBoundingClientRect().bottom"
                 )
                 assert gap == 24, f"{source}: code-to-tip gap is {gap}px, not 24px"
+            finally:
+                sample.close()
+
+        # Rows end at the cell padding; paragraph spacing is padding, so skip it.
+        for source in ("rst-cheat-sheet", "myst-cheat-sheet"):
+            sample = _open_page(
+                browser,
+                Path(f"docs/_build/content/{source}/index.html").resolve(),
+            )
+            try:
+                gaps = sample.eval_on_selector_all(
+                    "section:is(#list-tables, #block-content-in-cells) tbody tr",
+                    """rows => rows.map(row => Math.min(...[...row.cells].map(td => {
+                        const last = td.lastElementChild;
+                        const pad = el => parseFloat(getComputedStyle(el).paddingBottom);
+                        return td.getBoundingClientRect().bottom - pad(td)
+                            - last.getBoundingClientRect().bottom
+                            + (last.tagName === "P" ? pad(last) : 0);
+                    })))""",
+                )
+                assert len(gaps) == 9, f"{source}: missing table spacing fixtures"
+                assert all(abs(gap) < 1 for gap in gaps), (
+                    f"{source}: space below the last block in table rows: {gaps}"
+                )
+                padding = sample.eval_on_selector(
+                    "#list-tables td > p:first-child:not(:last-child)",
+                    "el => getComputedStyle(el).paddingBottom",
+                )
+                assert padding != "0px", f"{source}: no space between cell paragraphs"
+
+                # Whatever the last block, a quote ends the same distance
+                # below its last line of text.
+                below = sample.eval_on_selector_all(
+                    "section#blockquotes blockquote",
+                    """quotes => quotes.map(q => {
+                        const range = document.createRange();
+                        range.selectNodeContents(q);
+                        const lines = [...range.getClientRects()]
+                            .filter(rect => rect.height > 0);
+                        return q.getBoundingClientRect().bottom
+                            - Math.max(...lines.map(rect => rect.bottom));
+                    })""",
+                )
+                assert len(below) == 4, f"{source}: missing blockquote fixtures"
+                assert max(below) - min(below) < 1, (
+                    f"{source}: uneven space below blockquote text: {below}"
+                )
+                assert max(below) < 12, f"{source}: extra space below quotes: {below}"
+                padding = sample.eval_on_selector(
+                    "section#blockquotes blockquote p:first-child:not(:last-child)",
+                    "el => getComputedStyle(el).paddingBottom",
+                )
+                assert padding != "0px", f"{source}: no space between quote paragraphs"
+                _check_list_spacing(sample, source)
             finally:
                 sample.close()
 
