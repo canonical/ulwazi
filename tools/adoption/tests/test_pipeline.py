@@ -576,6 +576,54 @@ def test_conf_py_is_read_quietly(recwarn):
     assert not [w for w in recwarn if issubclass(w.category, SyntaxWarning)]
 
 
+@pytest.mark.parametrize(
+    ("conf", "site"),
+    [
+        (
+            'ogp_site_url = "https://ubuntu.com/server/docs/"',
+            "https://ubuntu.com/server/docs/",
+        ),
+        # Regression: Multipass, LXD, MAAS and 30+ more were never confirmed on
+        # the RTD-proxy because a version in the f-string hid the whole URL.
+        (
+            (
+                'html_baseurl = f"https://canonical.com/multipass/docs/{version_slug}/"\n'
+                "ogp_site_url = html_baseurl"
+            ),
+            "https://canonical.com/multipass/docs/",
+        ),
+        (
+            'ogp_site_url = f"https://ubuntu.com/os/docs/{os.environ.get("V", "x")}/"',
+            "https://ubuntu.com/os/docs/",
+        ),
+        (
+            (
+                'slug = "data/valkey/docs"\n'
+                'ogp_site_url = f"https://canonical.com/{slug}/{version}"'
+            ),
+            "https://canonical.com/data/valkey/docs/",
+        ),
+        (
+            (
+                'ogp_site_url = "https://ubuntu.com/docs/debcraft"\n'
+                'html_baseurl = f"{ogp_site_url}/{release}/"'
+            ),
+            "https://ubuntu.com/docs/debcraft",
+        ),
+        # Nothing usable: a bare domain left after the cut, a name that is
+        # not a known string, a value only Read the Docs knows.
+        ('ogp_site_url = f"https://canonical.com/{slug}/"', None),
+        (
+            'slug = "a"\nslug = make()\nogp_site_url = f"https://canonical.com/{slug}/"',
+            None,
+        ),
+        ('ogp_site_url = os.environ.get("READTHEDOCS_CANONICAL_URL", "/")', None),
+    ],
+)
+def test_conf_py_site_url(conf, site):
+    assert parse_conf(conf + "\n").site_url == site
+
+
 def test_live_page_is_read():
     html = (
         '<meta name="readthedocs-project-slug" content="canonical-sphinx-stack" />'
@@ -952,11 +1000,12 @@ def test_proxied_projects_are_confirmed_before_they_are_named(
         "elsewhere": "https://elsewhere.example/docs",  # not a proxy domain
         "wrong": "https://ubuntu.com/docs/wrong",  # serves another project
         "closed": "https://ubuntu.com/docs/closed",  # private repository
+        # conf.py with the version in an f-string, as in Multipass
+        "multipass": 'f"https://canonical.com/multipass/docs/{version_slug}/"',
     }
     for name, site in sites.items():
-        conf = 'html_theme = "ulwazi"\n' + (
-            f'ogp_site_url = "{site}"\n' if site else ""
-        )
+        value = site if site and site.startswith("f") else f'"{site}"'
+        conf = 'html_theme = "ulwazi"\n' + (f"ogp_site_url = {value}\n" if site else "")
         github.repos["canonical", name, OID] = {
             "docs/_dev/version": "2.0\n",
             "docs/conf.py": conf,
@@ -981,6 +1030,9 @@ def test_proxied_projects_are_confirmed_before_they_are_named(
         "https://ubuntu.com/docs/wrong": served(
             "core-proxy", url="https://ubuntu.com/docs/wrong/"
         ),
+        "https://canonical.com/multipass/docs/": served(
+            "multipass-proxy", url="https://canonical.com/multipass/docs/stable/"
+        ),
     }
     fetched: list[str] = []
 
@@ -993,7 +1045,10 @@ def test_proxied_projects_are_confirmed_before_they_are_named(
     records = process(
         services, [project("snap"), project("plain")], candidates=candidates
     )
-    assert sorted(records) == ["core-proxy", "plain", "snap-proxy"]
+    assert sorted(records) == ["core-proxy", "multipass-proxy", "plain", "snap-proxy"]
+    assert records["multipass-proxy"]["docs_url"] == (
+        "https://canonical.com/multipass/docs/stable/"
+    )
     snap = records["snap-proxy"]
     assert (snap["access"], snap["docs_url"]) == (
         "proxied",
@@ -1020,6 +1075,90 @@ def test_proxied_projects_are_confirmed_before_they_are_named(
         served("p", url="https://ubuntu.com/x/", status=404), "p", config
     )
     assert not confirms(None, "p", config)
+
+
+def test_proxied_projects_without_an_address_in_conf_py(tmp_path, monkeypatch, caplog):
+    # Regression: the Ubuntu cloud docs (one sphinx-multiproject folder, seven
+    # RTD projects) and Starflow (no proxy address in conf.py) stayed hidden.
+    services = build_services(tmp_path, '[rtd]\norganization = "canonical"\n')
+    services.config = dataclasses.replace(services.config, live_site_checks=True)
+    github = services.github
+    assert isinstance(github, FakeGitHub)
+    env_url = 'ogp_site_url = os.environ.get("READTHEDOCS_CANONICAL_URL", "/")\n'
+    github.repos["canonical", "clouds", OID] = {
+        "docs/_dev/version": "2.0\n",
+        "docs/conf.py": env_url
+        + 'extensions = ["multiproject"]\n'
+        + 'multiproject_projects = {"aws": {}, "google": {"path": "gcp"},'
+        + ' "shared": {"use_config_file": False}, "up": {"path": "../x"}}\n',
+        "docs/aws/conf.py": 'ogp_site_url = "https://ubuntu.com/aws/docs/"\n',
+        "docs/gcp/conf.py": 'ogp_site_url = "https://ubuntu.com/gcp/docs/"\n',
+    }
+    github.repos["canonical", "stack", OID] = {
+        "docs/_dev/version": "2.0\n",
+        "docs/conf.py": env_url + 'slug = "stack-docs"\n',
+    }
+    github.repos["canonical", "starflow", OID] = {
+        "docs/_dev/version": "2.0\n",
+        "docs/conf.py": 'ogp_site_url = "https://canonical-starflow.example/"\n',
+    }
+    github.repos["canonical", "hidden", OID] = {
+        "docs/_dev/version": "2.0\n",
+        "docs/conf.py": env_url,
+    }
+    for name in ("clouds", "stack", "starflow", "hidden"):
+        github.visible["canonical", name] = info(name)
+    candidates = [
+        project(slug, repo)
+        for slug, repo in (
+            ("canonical-aws", "clouds"),
+            ("canonical-gcp", "clouds"),
+            ("canonical-stack", "stack"),
+            ("canonical-starflow", "starflow"),
+            ("canonical-hidden", "hidden"),
+        )
+    ]
+    pages = {
+        "https://ubuntu.com/aws/docs/": served("canonical-aws"),
+        "https://ubuntu.com/gcp/docs/": served("canonical-gcp"),
+        "https://ubuntu.com/stack-docs/": served("canonical-stack"),
+        "https://documentation.ubuntu.com/starflow/": served(
+            "canonical-starflow", url="https://documentation.ubuntu.com/starflow/1/"
+        ),
+    }
+    fetched: list[str] = []
+
+    def fake_live(url: str) -> LiveResult:
+        fetched.append(url)
+        page = pages.get(url)
+        if page is None:
+            return served(None, url=url, status=404)
+        return dataclasses.replace(page, final_url=page.final_url or url)
+
+    monkeypatch.setattr(pipeline, "check_live", fake_live)
+    caplog.set_level("DEBUG", logger="adoption")
+    records = process(services, [project("plain")], candidates=candidates)
+    assert sorted(records) == [
+        "canonical-aws",
+        "canonical-gcp",
+        "canonical-stack",
+        "canonical-starflow",
+        "plain",
+    ]
+    assert records["canonical-starflow"]["docs_url"] == (
+        "https://documentation.ubuntu.com/starflow/1/"
+    )
+    # Every address once; a folder outside the docs is never read.
+    assert len(fetched) == len(set(fetched))
+    assert not [url for url in fetched if "/x/" in url or "shared" in url]
+    # Guesses stop at MAX_GUESSES per candidate, and leave no trace.
+    assert sum("/hidden/" in url for url in fetched) <= pipeline.MAX_GUESSES
+    assert "canonical-hidden" not in json.dumps(records) + caplog.text
+
+    # Without discovery (partial runs) nothing is guessed.
+    fetched.clear()
+    process(services, [project("plain")], candidates=candidates[-2:], discover=False)
+    assert not [url for url in fetched if "starflow" in url or "hidden" in url]
 
 
 def test_history_and_weekly_changes(tmp_path):

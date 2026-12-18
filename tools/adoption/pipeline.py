@@ -159,6 +159,8 @@ ACCESS_PROXIED = "proxied"  # a private RTD project, public through the RTD-prox
 
 MAX_PROXY_URLS = 2  # addresses tried per proxy candidate
 
+MAX_GUESSES = 6  # guessed addresses tried per candidate still unconfirmed
+
 NOT_TRACKED = ("opted_out", "not_included")
 
 T = TypeVar("T")
@@ -326,33 +328,90 @@ def _proxy_urls(
     return urls
 
 
+def _subproject_urls(private: list[Entry], config: Config) -> list[str]:
+    """Addresses of the sphinx-multiproject projects in the candidates' repositories.
+
+    One folder builds several RTD projects; the page served at each address
+    tells which of them it belongs to.
+    """
+    return [
+        url
+        for entry in private
+        if (repo := entry.inspection.repo_ulwazi)
+        for url in repo.subproject_urls
+        if config.is_proxy_url(url)
+    ]
+
+
+def _guesses(entry: Entry, config: Config) -> list[str]:
+    """Addresses a project may have on the proxy domains, by convention.
+
+    The Sphinx Stack ``slug`` is the path of the documentation on the
+    RTD-proxy (``conf.py`` may give no address at all, only
+    ``READTHEDOCS_CANONICAL_URL``), and many projects are published under
+    their RTD name without the organization prefix
+    (``canonical-starflow`` at ``documentation.ubuntu.com/starflow/``).
+    """
+    repo = entry.inspection.repo_ulwazi
+    prefix = f"{config.rtd_organization}-" if config.rtd_organization else ""
+    paths = [*(repo.slugs if repo else []), entry.project.slug.removeprefix(prefix)]
+    urls = [
+        f"https://{domain}/{path}/"
+        for path in dict.fromkeys(paths)
+        for domain in config.proxy_domains
+    ]
+    return urls[:MAX_GUESSES]
+
+
 def promote_proxied(
     private: list[Entry], public: list[Entry], config: Config, *, discover: bool
 ) -> list[Entry]:
     """Return the private projects that an anonymous visit shows on the RTD-proxy.
 
-    The others are left out without a trace: nothing about them is logged.
+    Addresses come from redirects and ``conf.py`` first. With ``discover``,
+    the candidates still unconfirmed get a second round of addresses guessed
+    from their ``slug`` and name. A page confirms the candidate that served
+    it, whichever candidate the address came from. The others are left out
+    without a trace: nothing about them is logged.
     """
     by_slug = {entry.project.slug: entry for entry in private}
     urls = _proxy_urls(private, public, config, discover=discover)
     confirmed: dict[str, LiveResult] = {}
-    to_fetch: list[tuple[str, str]] = []
+    fetched: set[str] = set()
+
+    def fetch(addresses: list[str], label: str) -> None:
+        distinct = [url for url in dict.fromkeys(addresses) if url not in fetched]
+        fetched.update(distinct)
+        for result in _parallel(check_live, distinct, LIVE_WORKERS, label):
+            slug = result.served_by
+            if (
+                slug in by_slug
+                and slug not in confirmed
+                and confirms(result, slug, config)
+            ):
+                confirmed[slug] = result
+
+    to_fetch: list[str] = []
     for slug, options in urls.items():
         reused = next((r for _, r in options if confirms(r, slug, config)), None)
         if reused is not None:
             confirmed[slug] = reused
             continue
         distinct = list(dict.fromkeys(url for url, _ in options))
-        to_fetch.extend((slug, url) for url in distinct[:MAX_PROXY_URLS])
-    results = _parallel(
-        lambda item: check_live(item[1]),
-        to_fetch,
-        LIVE_WORKERS,
-        "Confirming RTD-proxy sites",
-    )
-    for (slug, _), result in zip(to_fetch, results, strict=True):
-        if slug not in confirmed and confirms(result, slug, config):
-            confirmed[slug] = result
+        to_fetch.extend(distinct[:MAX_PROXY_URLS])
+    if discover:
+        to_fetch.extend(_subproject_urls(private, config))
+    fetch(to_fetch, "Confirming RTD-proxy sites")
+    if discover:
+        fetch(
+            [
+                url
+                for entry in private
+                if entry.project.slug not in confirmed
+                for url in _guesses(entry, config)
+            ],
+            "Guessing RTD-proxy addresses",
+        )
 
     promoted = []
     for slug, result in confirmed.items():

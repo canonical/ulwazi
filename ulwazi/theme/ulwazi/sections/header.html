@@ -1,9 +1,15 @@
 {% macro nav_logo() %}
 <div class="p-navigation__tagged-logo">
   <a class="p-navigation__link" href="{{ logo_link_URL }}">
+    {%- if product_tag %}
+    <div class="p-navigation__logo-tag product-tag">
+      <img src="{{ pathto(product_tag, 1) }}" alt="">
+    </div>
+    {%- else %}
     <div class="p-navigation__logo-tag">
       <img class="p-navigation__logo-icon" src="{{ logo_img_URL }}" alt="">
     </div>
+    {%- endif %}
   <span class="p-navigation__logo-title">{{ logo_title }}</span>
   </a>
 </div>

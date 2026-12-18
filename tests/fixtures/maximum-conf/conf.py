@@ -50,8 +50,8 @@ html_context = {
             },
         ],
     },
-    # Reserved/legacy values: Ulwazi preserves these, but does not render them.
     "product_tag": "_static/maximum-tag.svg",
+    # Reserved/legacy values: Ulwazi preserves these, but does not render them.
     "github_issues": "disabled",
     "sequential_nav": "both",
     "display_contributors": False,

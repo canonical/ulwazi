@@ -272,6 +272,12 @@ _THEME_FALLBACK = re.compile(
 
 _SITE_URL_NAMES = ("ogp_site_url", "html_baseurl")
 
+MULTIPROJECT = "multiproject"  # sphinx-multiproject: several docs sets, one folder
+
+MAX_SUBPROJECTS = 20  # sphinx-multiproject projects whose conf.py is read
+
+_PATH = re.compile(r"[\w.-]+(/[\w.-]+)*")
+
 
 @dataclass
 class ConfFacts:
@@ -280,6 +286,8 @@ class ConfFacts:
     theme: str | None = None
     extensions: set[str] = field(default_factory=set)
     site_url: str | None = None  # where the docs say they are published
+    slug: str | None = None  # Sphinx Stack ``slug``: the path on the RTD-proxy
+    subprojects: list[str] = field(default_factory=list)  # multiproject folders
 
 
 @dataclass
@@ -289,6 +297,9 @@ class RepoUlwazi:
     theme: str | None = None
     extension_enabled: bool = False
     site_url: str | None = None
+    # Where the other docs sets of a sphinx-multiproject folder are published.
+    subproject_urls: list[str] = field(default_factory=list)
+    slugs: list[str] = field(default_factory=list)  # ``slug`` values, main first
     requirement: Req | None = None
     requirement_file: str | None = None
     evidence: list[Evidence] = field(default_factory=list)
@@ -309,35 +320,102 @@ def _strings(node: ast.expr) -> list[str]:
     return []
 
 
-def _site_url(node: ast.expr, known: dict[str, str]) -> str | None:
-    """Return an https URL from a string, or an f-string that starts with one.
+def _text(node: ast.expr, known: dict[str, str]) -> tuple[str | None, bool]:
+    """Return the text of a string expression and whether it is complete.
 
-    ``html_baseurl = f"{ogp_site_url}/{release}/"`` gives ``ogp_site_url``:
-    only the part that does not depend on the build is kept.
+    Strings, names of strings assigned earlier in the file and f-strings made
+    of those are read in full. An f-string stops at its first part that
+    depends on the build (``{version}``, ``{os.environ.get(...)}``): the text
+    before it is returned, marked incomplete.
     """
-    text: str | None = None
     if isinstance(node, ast.Constant) and isinstance(node.value, str):
-        text = node.value
-    elif isinstance(node, ast.JoinedStr) and node.values:
-        first = node.values[0]
-        if isinstance(first, ast.Constant) and isinstance(first.value, str):
-            text = first.value if len(node.values) == 1 else None
+        return node.value, True
+    if isinstance(node, ast.Name):
+        return known.get(node.id), node.id in known
+    if not isinstance(node, ast.JoinedStr):
+        return None, False
+    text = ""
+    for part in node.values:
+        if isinstance(part, ast.Constant) and isinstance(part.value, str):
+            text += part.value
         elif (
-            isinstance(first, ast.FormattedValue)
-            and isinstance(first.value, ast.Name)
-            and first.value.id in known
+            isinstance(part, ast.FormattedValue)
+            and part.conversion == -1
+            and part.format_spec is None
+            and isinstance(part.value, ast.Name)
+            and part.value.id in known
         ):
-            text = known[first.value.id]
-    if text and text.startswith("https://") and "{" not in text:
-        return text
+            text += known[part.value.id]
+        else:
+            return text, False
+    return text, True
+
+
+def _safe_path(text: str | None) -> str | None:
+    """Return a relative path without ``..``, or ``None``."""
+    path = (text or "").strip("/")
+    if _PATH.fullmatch(path) and ".." not in path.split("/"):
+        return path
     return None
+
+
+def _multiproject_folders(node: ast.expr) -> list[str]:
+    """Return the folders of ``multiproject_projects`` that have a ``conf.py``.
+
+    Each key names a project; its folder is the key unless ``path`` says
+    otherwise, and ``use_config_file = False`` means it has no ``conf.py``.
+    """
+    if not isinstance(node, ast.Dict):
+        return []
+    folders = []
+    for key, value in zip(node.keys, node.values, strict=True):
+        if not (isinstance(key, ast.Constant) and isinstance(key.value, str)):
+            continue
+        folder: str | None = key.value
+        if isinstance(value, ast.Dict):
+            for option, setting in zip(value.keys, value.values, strict=True):
+                if not isinstance(option, ast.Constant) or not isinstance(
+                    setting, ast.Constant
+                ):
+                    continue
+                if option.value == "path" and isinstance(setting.value, str):
+                    folder = setting.value
+                elif option.value == "use_config_file" and setting.value is False:
+                    folder = None
+        if folder := _safe_path(folder):
+            folders.append(folder)
+    return folders
+
+
+def _site_url(node: ast.expr, known: dict[str, str]) -> str | None:
+    """Return the https URL a ``conf.py`` setting gives, as far as it is known.
+
+    Only the part that does not depend on the build is kept:
+    ``f"https://canonical.com/multipass/docs/{version_slug}/"`` gives
+    ``https://canonical.com/multipass/docs/``, and
+    ``html_baseurl = f"{ogp_site_url}/{release}/"`` gives ``ogp_site_url``.
+    A bare domain left from such a cut says nothing about the project.
+    """
+    text, complete = _text(node, known)
+    if not text or not text.startswith("https://") or "{" in text:
+        return None
+    if complete:
+        return text
+    text = text[: text.rfind("/") + 1]
+    path_start = text.find("/", len("https://"))
+    if path_start == -1 or path_start == len(text) - 1:
+        return None
+    return text
 
 
 def parse_conf(source: str) -> ConfFacts:  # noqa: PLR0912
     """Read ``html_theme``, ``extensions`` and the site URL from ``conf.py``.
 
-    The site URL is ``ogp_site_url`` or, failing that, ``html_baseurl``, when
-    it can be read without running the file.
+    The site URL is ``ogp_site_url`` or, failing that, ``html_baseurl``, as
+    far as it can be read without running the file: strings assigned earlier
+    at the top level are filled in, the parts that depend on the build are
+    cut off (see ``_site_url``). The Sphinx Stack ``slug`` and, with
+    sphinx-multiproject, the folders of the other projects are read too.
     """
     facts = ConfFacts()
     try:
@@ -354,13 +432,21 @@ def parse_conf(source: str) -> ConfFacts:  # noqa: PLR0912
         )
         return facts
     urls: dict[str, str] = {}
+    strings: dict[str, str] = {}  # top-level names bound to a known string
+    subprojects: list[str] = []
     for node in tree.body:
         if isinstance(node, ast.Assign):
+            text, complete = _text(node.value, strings)
+            url = _site_url(node.value, strings)
             for target in node.targets:
                 if not isinstance(target, ast.Name):
                     continue
+                if text is not None and complete:
+                    strings[target.id] = text
+                else:
+                    strings.pop(target.id, None)
                 if target.id in _SITE_URL_NAMES:
-                    if url := _site_url(node.value, urls):
+                    if url:
                         urls[target.id] = url
                 elif target.id == "html_theme":
                     value = node.value
@@ -372,6 +458,8 @@ def parse_conf(source: str) -> ConfFacts:  # noqa: PLR0912
                     )
                 elif target.id == "extensions":
                     facts.extensions = set(_strings(node.value))
+                elif target.id == "multiproject_projects":
+                    subprojects = _multiproject_folders(node.value)
         elif (
             isinstance(node, ast.AugAssign)
             and isinstance(node.target, ast.Name)
@@ -392,6 +480,9 @@ def parse_conf(source: str) -> ConfFacts:  # noqa: PLR0912
                 ):
                     facts.extensions.add(argument.value)
     facts.site_url = next((urls[n] for n in _SITE_URL_NAMES if n in urls), None)
+    facts.slug = _safe_path(strings.get("slug"))
+    if MULTIPROJECT in facts.extensions:
+        facts.subprojects = subprojects
     return facts
 
 
@@ -404,6 +495,27 @@ def _requirement_files(docs: str, rtd_yaml: str | None) -> list[str]:
         "pyproject.toml",
     ]
     return list(dict.fromkeys(paths))
+
+
+def _read_subprojects(
+    files: RepoFiles, docs: str, folders: list[str], result: RepoUlwazi
+) -> None:
+    """Collect the site URLs and slugs of the sphinx-multiproject projects.
+
+    One folder builds several RTD projects, each with its own ``conf.py``.
+    Which project builds which folder is set on Read the Docs, not in the
+    repository: the RTD-proxy check matches them by the project that
+    serves each address.
+    """
+    for folder in folders[:MAX_SUBPROJECTS]:
+        source = files.read(join(docs, f"{folder}/conf.py"))
+        if source is None:
+            continue
+        facts = parse_conf(source)
+        if facts.site_url and facts.site_url not in result.subproject_urls:
+            result.subproject_urls.append(facts.site_url)
+        if facts.slug and facts.slug not in result.slugs:
+            result.slugs.append(facts.slug)
 
 
 def analyse_repo(
@@ -424,6 +536,8 @@ def analyse_repo(
             continue
         result.theme = facts.theme
         result.site_url = facts.site_url or result.site_url
+        result.slugs = [facts.slug] if facts.slug else []
+        _read_subprojects(files, docs.path, facts.subprojects, result)
         result.extension_enabled = PACKAGE in facts.extensions
         if facts.theme:
             result.evidence.append(

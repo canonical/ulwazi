@@ -9,8 +9,10 @@ sheets, the code-heading page, and the two admonition example pages.
 One grouped fast case, `test_features_fast`, checks document heading classes
 and inline code, plain-text global navigation titles, Vanilla body-list and
 local-TOC markup,
-the configured TOC depth, notification type mappings, and the configured Get
-help panel below the Global ToC. It also checks that
+the configured TOC depth, that a page without subheadings keeps the feedback
+bar but has no "On this page" header, TOC list or Back to top link,
+notification type mappings, and the configured Get help panel below the
+Global ToC. It also checks that
 named admonition targets survive, each converted tab set has reciprocal
 button/panel references and one initially selected panel, and a highlighted
 code block and copy script are wired in. The search page must include a
@@ -41,7 +43,8 @@ keyboard focus wrapping through the Get help links, closing with **Escape** or
 the close button, returning focus to the opener, reduced motion, and resetting
 after a desktop resize. The journey also selects tabs by click and arrow key,
 checks that dark mode persists between
-pages, clicks a code-block copy button and verifies the clipboard text, and
+pages and that the toggle shows a sun in light mode and a moon in dark mode,
+clicks a code-block copy button and verifies the clipboard text, and
 submits a search and follows a result with the correct breadcrumb.
 Chromium is installed on demand; the case needs browser dependencies, so it
 is not run by the fast PR workflow.

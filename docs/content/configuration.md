@@ -369,7 +369,11 @@ setting a value, so an incomplete setup can produce a broken link.
 *
     - `logo_img_URL`
     - If unset, the header logo `<img>` has an empty `src`.
-    - Image URL for the logo in the header navigation.
+    - Image URL for the logo in the header navigation. The theme draws an orange tag behind it.
+*
+    - `product_tag`
+    - The header shows `logo_img_URL` inside the orange tag drawn by the theme.
+    - Image of a complete product tag (PNG, SVG, etc.) that already includes the orange background. When set, the header shows this image in place of the drawn tag, and `logo_img_URL` is not used. Accepts a path relative to the source directory (e.g. `_static/tag.png` or `_static/tag.svg`, in a folder listed in `html_static_path`) or an absolute URL.
 *
     - `logo_title`
     - If unset, the text label next to the header logo is empty.
@@ -418,10 +422,6 @@ the purposes below describe their intended or legacy use.
     - Setting
     - Default if unset
     - Intended purpose
-*
-    - `product_tag`
-    - `"_static/tag.png"`
-    - Product tag/logo image path.
 *
     - `github_issues`
     - `"enabled"`
