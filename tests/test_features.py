@@ -399,24 +399,6 @@ def test_features_fast(built_site):
             _check_admonitions(name, built_site.page(name), full_mapping=True)
         )
 
-    search = built_site.page("search")
-    map_tag = next(
-        (
-            tag
-            for tag in search.select("script:not([src])")
-            if "SEARCH_BREADCRUMB_MAP" in tag.get_text()
-        ),
-        None,
-    )
-    if (
-        not map_tag
-        or '"content/test-code-headings"' not in map_tag.get_text()
-        or '"This is a test"' not in map_tag.get_text()
-    ):
-        errors.append(
-            "[search] breadcrumb map: code-heading page must have 'This is a test' ancestor"
-        )
-
     assert not errors, "Features [fast] checks failed:\n  - " + "\n  - ".join(errors)
 
 

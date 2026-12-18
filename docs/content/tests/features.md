@@ -15,8 +15,7 @@ notification type mappings, and the configured Get help panel below the
 Global ToC. It also checks that
 named admonition targets survive, each converted tab set has reciprocal
 button/panel references and one initially selected panel, and a highlighted
-code block and copy script are wired in. The search page must include a
-breadcrumb-map entry for the code-heading page. The same case also checks the
+code block and copy script are wired in. The same case also checks the
 inline-code example and the first rendered header and data row of each grid,
 list, and CSV table in both cheat sheets, the "Block content in cells"
 fixtures, the compiled-CSS rule for a cell's last paragraph, the "Blockquotes"
@@ -104,7 +103,7 @@ example, the fast case can report:
 ```text
 Features [fast] checks failed:
 - [content/test7_admonitionsMD] admonitions: note-reference target/link lost
-- [search] breadcrumb map: code-heading page must have 'This is a test' ancestor
+- [content/myst-cheat-sheet] local TOC: missing Back to top link
 ```
 
 The project-wide pytest `-rfE` setting reports failures and errors only;
