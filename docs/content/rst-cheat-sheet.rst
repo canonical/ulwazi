@@ -229,6 +229,42 @@ Lists
       - Item
    #. Sub-step 2
 
+Paragraphs in list items
+~~~~~~~~~~~~~~~~~~~~~~~~
+
+List items with more than one paragraph, including nested items, a note and
+a blockquote inside an item:
+
+- A bulleted item with two paragraphs.
+
+  This is the second paragraph.
+- A bulleted item with three paragraphs.
+
+  This is the second paragraph.
+
+  This is the third paragraph.
+- A bulleted item with one paragraph.
+
+1. A numbered item with two paragraphs.
+
+   This is the second paragraph.
+
+   - A nested item with two paragraphs.
+
+     This is the second paragraph.
+#. A numbered item with a note:
+
+   .. note::
+
+      A note with two paragraphs.
+
+      This is the second paragraph.
+#. A numbered item with a blockquote:
+
+      A blockquote with two paragraphs.
+
+      This is the second paragraph.
+
 Definition lists
 ~~~~~~~~~~~~~~~~
 
