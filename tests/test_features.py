@@ -183,6 +183,20 @@ def _check_inline_code_and_tables(name, soup):
             )
         ):
             errors.append(f"[{name}] {kind}: expected header and first data row")
+
+    # Spacing fixtures for test_rendered_color: each block type ends a cell.
+    last = [
+        cell.find_all(recursive=False)[-1]
+        for cell in soup.select("section#block-content-in-cells tbody td:last-child")
+    ]
+    if [tag.name if tag.name in ("ul", "ol") else tag["class"][0] for tag in last] != [
+        "ul",
+        "ol",
+        "highlight-yaml",
+        "literal-block-wrapper",
+        "p-notification--information",
+    ]:
+        errors.append(f"[{name}] tables: block content in cells fixture changed")
     return errors
 
 

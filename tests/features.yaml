@@ -22,10 +22,6 @@ markup:
     source: cheatsheets "Code block captions"; .code-block-caption rule in vanilla-main.css
     checks:
       - tests/test_features.py::test_features_fast
-  - name: No extra space below the last paragraph in table body cells
-    source: td rule in vanilla-main.css; cheatsheets "Tables"
-    checks:
-      - tests/test_features.py::test_features_fast
   - name: Version directive markup and coloured bar style
     source: cheatsheets "Sphinx directives"; blockquote and border-left-color rules in vanilla-main.css
     checks:
@@ -73,10 +69,11 @@ markup:
   - name: Typography design tokens
     source: typography-verification.rst paragraphs, headings and blockquotes
     checks: []
-  - name: Sample grid/list/CSV table headers and first rows
-    source: docs/content/myst-cheat-sheet.md and rst-cheat-sheet.rst (grid, list and CSV header and first row)
+  - name: Sample grid/list/CSV table headers and first rows, and cell spacing
+    source: docs/content/myst-cheat-sheet.md and rst-cheat-sheet.rst (grid, list and CSV header and first row; no space below the last paragraph, list, code block or note in a cell)
     checks:
       - tests/test_features.py::test_features_fast
+      - tests/test_scss_propagation.py::test_rendered_color
   - name: Structured-TOC separator colour and visited-link styling
     source: myst-cheat-sheet.md and rst-cheat-sheet.rst "Structured tables of contents" (markup); light/dark separator colour and visited-link override in Chromium
     checks:
