@@ -34,6 +34,15 @@ NOTIFICATIONS = {
     "Tip": "positive",
     "Warning": "caution",
 }
+VERSION_DIRECTIVES = {
+    "versionadded": "Added in version",
+    "versionchanged": "Changed in version",
+    "deprecated": "Deprecated since version",
+    "versionremoved": "Removed in version",
+}
+# Last block of each cheat-sheet blockquote: attributed, two-paragraph,
+# list and code-block quotes.
+BLOCKQUOTE_ENDINGS = ["p.attribution", "p", "ul.simple", "div.highlight-yaml"]
 
 
 def _check_toc(name, soup):
@@ -144,6 +153,13 @@ def _check_admonitions(name, soup, *, full_mapping=False):
     return errors
 
 
+def _check_table_cells(css):
+    """The last paragraph in a table body cell has no bottom padding."""
+    if re.search(r"(?:^|[},])td>p:last-child\{padding-bottom:0\}", css):
+        return []
+    return ["[css] tables: last paragraph in a body cell keeps its bottom padding"]
+
+
 def _check_inline_code_and_tables(name, soup):
     """Verify both cheatsheets' inline code and representative table content."""
     errors = []
@@ -170,6 +186,60 @@ def _check_inline_code_and_tables(name, soup):
             )
         ):
             errors.append(f"[{name}] {kind}: expected header and first data row")
+
+    # Spacing fixtures for test_rendered_color: each block type ends a cell.
+    last = [
+        cell.find_all(recursive=False)[-1]
+        for cell in soup.select("section#block-content-in-cells tbody td:last-child")
+    ]
+    if [tag.name if tag.name in ("ul", "ol") else tag["class"][0] for tag in last] != [
+        "ul",
+        "ol",
+        "highlight-yaml",
+        "literal-block-wrapper",
+        "p-notification--information",
+    ]:
+        errors.append(f"[{name}] tables: block content in cells fixture changed")
+    return errors
+
+
+def _check_version_directives(name, soup, css):
+    """Verify each version directive's label and its coloured blockquote bar."""
+    errors = []
+    for directive, label in VERSION_DIRECTIVES.items():
+        change = soup.select_one(f"section#sphinx-directives div.{directive}")
+        if not change or not change.get_text(strip=True).startswith(label):
+            errors.append(f"[{name}] version directives: missing {directive!r}")
+        if not re.search(
+            rf"blockquote,[^{{}}]*div\.{directive}\b[^{{}}]*\{{border-left:", css
+        ) or not re.search(rf"div\.{directive}\{{border-left-color:", css):
+            errors.append(
+                f"[css] version directives: no coloured bar for {directive!r}"
+            )
+    return errors
+
+
+def _check_blockquotes(built_site, css):
+    """Both cheatsheets render blockquotes whose last block adds no space below."""
+    errors = []
+    for name in CHEAT_SHEETS:
+        quotes = built_site.page(name).select("section#blockquotes blockquote > div")
+        blocks = [q.find_all(recursive=False) for q in quotes]
+        endings = [".".join([b[-1].name, *b[-1].get("class", [])[:1]]) for b in blocks]
+        if endings != BLOCKQUOTE_ENDINGS or len(blocks[1]) != 2:
+            errors.append(
+                f"[{name}] blockquotes: expected attributed, two-paragraph, "
+                f"list and code quotes, got {endings}"
+            )
+    # Version notes extend blockquote, so Sass may add selectors to the rule.
+    if not re.search(
+        r"(?:^|[},])blockquote>div>p:last-child[,{][^}]*padding-bottom:0[;}]", css
+    ):
+        errors.append("[css] blockquotes: last paragraph keeps its bottom padding")
+    if not re.search(
+        r"(?:^|[},])blockquote>div>:last-child[,{][^}]*margin-bottom:0[;}]", css
+    ):
+        errors.append("[css] blockquotes: last list or code block keeps its margin")
     return errors
 
 
@@ -238,6 +308,7 @@ def test_features_fast(built_site):
     name = "content/myst-cheat-sheet"
     errors.extend(_check_help_links(name, built_site.page(name)))
 
+    css = (built_site.output / "_static/css/vanilla-main.css").read_text("utf-8-sig")
     for name in CHEAT_SHEETS:
         soup = built_site.page(name)
         errors.extend(_check_toc(name, soup))
@@ -268,14 +339,18 @@ def test_features_fast(built_site):
                 f"[{name}] code block caption: expected 'config.yaml' above its block"
             )
 
-    css = (built_site.output / "_static/css/vanilla-main.css").read_text("utf-8-sig")
+        errors.extend(_check_version_directives(name, soup, css))
+
+    errors.extend(_check_table_cells(css))
     if not re.search(r"\.code-block-caption\{[^}]*background-color", css):
         errors.append("[css] code block caption: missing header background rule")
+    errors.extend(_check_blockquotes(built_site, css))
 
     name = "content/test-on-page-toc"
     errors.extend(_check_empty_toc(name, built_site.page(name)))
 
     for name in ADMONITIONS:
+        errors.extend(_check_empty_toc(name, built_site.page(name)))
         errors.extend(
             _check_admonitions(name, built_site.page(name), full_mapping=True)
         )

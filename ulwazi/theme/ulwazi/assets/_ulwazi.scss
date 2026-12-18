@@ -94,9 +94,33 @@ details {
   margin-bottom: $font-line-height-p;
 }
 
+// No space below a cell's last block; a code block's margin is on its <pre>.
+td > :last-child,
+td > [class^="highlight-"]:last-child pre,
+td > .literal-block-wrapper:last-child pre {
+  margin-bottom: 0;
+}
+
+td > p:last-child {
+  padding-bottom: 0;
+}
+
 th > p {
   padding-top: 0;
   padding-bottom: 0;
+}
+
+// Vanilla trims the last child's margin, but Ulwazi spaces paragraphs with padding.
+blockquote > p:last-child,
+blockquote > div > p:last-child {
+  padding-bottom: 0;
+}
+
+// Sphinx wraps quote content in a <div>, so Vanilla's trim misses its last block.
+blockquote > div > :last-child,
+blockquote > div > [class^="highlight-"]:last-child pre,
+blockquote > div > .literal-block-wrapper:last-child pre {
+  margin-bottom: 0;
 }
 // .align-right {
 //   text-align: right;
@@ -388,6 +412,31 @@ body.is-dark a code:not(pre code) {
 // keeps its own bottom margin, showing as a blank line inside the box.
 .p-notification__message > :last-child {
   margin-bottom: 0;
+}
+
+// Vanilla has no version-note component, so reuse its blockquote with a wider bar.
+div.versionadded,
+div.versionchanged,
+div.deprecated,
+div.versionremoved {
+  @extend blockquote;
+  border-left-width: $bar-thickness;
+}
+
+div.versionadded {
+  border-left-color: var(--vf-color-border-positive);
+}
+
+div.versionchanged {
+  border-left-color: var(--vf-color-border-information);
+}
+
+div.deprecated {
+  border-left-color: var(--vf-color-border-caution);
+}
+
+div.versionremoved {
+  border-left-color: var(--vf-color-border-negative);
 }
 
 .highlight pre {

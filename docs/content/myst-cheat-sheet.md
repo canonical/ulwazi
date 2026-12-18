@@ -226,6 +226,34 @@ Term 2
 
     Continuation.
 
+## Blockquotes
+
+Use a blockquote for text quoted from another source, not for notes or tips.
+A quote with an attribution, a quote with two paragraphs, and quotes that end
+with a list or a code block. Markdown has no attribution syntax, so the first
+quote uses the `epigraph` directive:
+
+```{epigraph}
+I am what I am because of who we all are.
+
+-- The Ubuntu philosophy
+```
+
+> A blockquote with two paragraphs.
+>
+> This is the second paragraph.
+
+> A blockquote that ends with a list:
+>
+> - First item
+> - Second item
+
+> A blockquote that ends with a code block:
+>
+> ```yaml
+> key: value
+> ```
+
 ## Tables
 
 MyST Markdown supports three main types of tables: Grid, List, and CSV. Grid tables have a 'simple' layout option, as well as the simple layout wrapped into a table directive to provide more options.
@@ -328,6 +356,39 @@ CSV table, right aligned:
 "[2,1]", "[2,2]"
 ```
 
+### Block content in cells
+
+List table with a list, a code block, or a note at the end of a cell:
+
+````{list-table}
+   :header-rows: 1
+
+* - Content
+  - Example
+* - Bulleted list
+  - A paragraph before the list:
+
+    - First item
+    - Second item
+* - Numbered list
+  - 1. First step
+    2. Second step
+* - Code block
+  - ```yaml
+    key: value
+    ```
+* - Code block with caption
+  - ```{code-block} yaml
+    :caption: config.yaml
+
+    key: value
+    ```
+* - Note
+  - ```{note}
+    A note in a cell.
+    ```
+````
+
 ## Notes
 
 ```{note}
@@ -360,6 +421,45 @@ Important information
 
 ```{caution}
 This might damage your hardware!
+```
+
+## Sphinx directives
+
+### Version added
+
+```{versionadded} 1.0
+```
+
+```{versionadded} 1.1 A short description on the same line.
+```
+
+In a list:
+
+- ```{versionadded} 1.0
+  ```
+- A list item
+
+### Version changed
+
+```{versionchanged} 1.2
+A description in the body.
+
+A second paragraph, with a list:
+
+- First item
+- Second item
+```
+
+### Deprecated
+
+```{deprecated} 1.3
+Use something else instead.
+```
+
+### Version removed
+
+```{versionremoved} 2.0
+No longer available.
 ```
 
 ## Expandable blocks
@@ -568,8 +668,6 @@ some term
 
 ## More useful markup
 
-- ```{versionadded} X.Y
-  ```
 - {abbr}`API (Application Programming Interface)`
 
 ## Custom roles

@@ -9,6 +9,10 @@
 @mixin vf-p-icons {
 }
 
+// Replace Vanilla's font faces (`vf-b-typography-fontfaces`) with ones
+// whose CDN URLs current Chrome accepts; see `_fonts.scss`.
+@import "fonts";
+
 @include vanilla;
 
 // Add Ulwazi SCSS
