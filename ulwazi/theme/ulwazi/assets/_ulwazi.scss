@@ -94,7 +94,13 @@ details {
   margin-bottom: $font-line-height-p;
 }
 
-// Sphinx wraps cell content in <p>; keep the space between paragraphs only.
+// No space below a cell's last block; a code block's margin is on its <pre>.
+td > :last-child,
+td > [class^="highlight-"]:last-child pre,
+td > .literal-block-wrapper:last-child pre {
+  margin-bottom: 0;
+}
+
 td > p:last-child {
   padding-bottom: 0;
 }
