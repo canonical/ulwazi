@@ -440,6 +440,17 @@ make test-all     # all tests (fast and slow, including PDF and Python version t
   (`_setup_globaltoc_depth`); an invalid value warns and uses `-1`. Covered by
   `tests/test_config_robustness.py::test_globaltoc_maxdepth`; documented in
   `docs/content/configuration.md` ("Sidebar navigation depth").
+- **Ubuntu web fonts**: `ulwazi/theme/ulwazi/assets/_fonts.scss` overrides
+  Vanilla's `vf-b-typography-fontfaces` mixin with comma-free copies of the
+  font files on `assets.ubuntu.com`. The CDN sends file names unquoted in
+  `Content-Disposition`, and current Chrome rejects a name containing a comma
+  (canonical/assets.ubuntu.com#329); bundled Playwright Chromium does not, so
+  tests check the header instead. The `Ulwazi Ubuntu …` family names avoid
+  clashing with `"Ubuntu variable"` faces in later stylesheets (for example
+  the cookie banner). On a Vanilla upgrade, compare the file with Vanilla's
+  `_base_fontfaces.scss`. Covered by
+  `tests/test_scss_propagation.py::test_web_font_faces` and
+  `::test_web_fonts_applied`.
 - **Sphinx context variable gotcha**: use `favicon_url` in templates, not `favicon`
   (the latter is a stale sphinx-basic-ng convention that Sphinx 7.4+ no longer
   populates); `favicon_url` is already a fully resolved URL and must not be passed

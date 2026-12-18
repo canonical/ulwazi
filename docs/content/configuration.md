@@ -21,6 +21,17 @@ optional Sphinx extensions; install their packages in your documentation
 environment too.
 ```
 
+## Fonts
+
+Ulwazi loads the Ubuntu and Ubuntu Mono variable fonts from
+`assets.ubuntu.com`. Besides the Latin subset, it loads the Ubuntu
+Cyrillic, Greek and Latin Extended subsets; browsers download each
+subset only for pages that use its characters.
+
+If the CDN is unavailable or blocked, visitors see locally installed
+Ubuntu fonts where available, then other system fonts. Projects don't
+need a custom stylesheet to select the Ubuntu fonts.
+
 ## Top-level configuration values
 
 These are set directly in `conf.py`.
