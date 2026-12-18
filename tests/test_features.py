@@ -40,6 +40,9 @@ VERSION_DIRECTIVES = {
     "deprecated": "Deprecated since version",
     "versionremoved": "Removed in version",
 }
+# Last block of each cheat-sheet blockquote: attributed, two-paragraph,
+# list and code-block quotes.
+BLOCKQUOTE_ENDINGS = ["p.attribution", "p", "ul.simple", "div.highlight-yaml"]
 
 
 def _check_toc(name, soup):
@@ -221,9 +224,12 @@ def _check_blockquotes(built_site, css):
     errors = []
     for name in CHEAT_SHEETS:
         quotes = built_site.page(name).select("section#blockquotes blockquote > div")
-        if [len(q.find_all("p", recursive=False)) for q in quotes] != [1, 2]:
+        blocks = [q.find_all(recursive=False) for q in quotes]
+        endings = [".".join([b[-1].name, *b[-1].get("class", [])[:1]]) for b in blocks]
+        if endings != BLOCKQUOTE_ENDINGS or len(blocks[1]) != 2:
             errors.append(
-                f"[{name}] blockquotes: expected one- and two-paragraph quotes"
+                f"[{name}] blockquotes: expected attributed, two-paragraph, "
+                f"list and code quotes, got {endings}"
             )
     # Version notes extend blockquote, so Sass may add selectors to the rule.
     if not re.search(
