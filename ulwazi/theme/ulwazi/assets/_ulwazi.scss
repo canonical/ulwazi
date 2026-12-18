@@ -115,6 +115,13 @@ blockquote > p:last-child,
 blockquote > div > p:last-child {
   padding-bottom: 0;
 }
+
+// Sphinx wraps quote content in a <div>, so Vanilla's trim misses its last block.
+blockquote > div > :last-child,
+blockquote > div > [class^="highlight-"]:last-child pre,
+blockquote > div > .literal-block-wrapper:last-child pre {
+  margin-bottom: 0;
+}
 // .align-right {
 //   text-align: right;
 // }

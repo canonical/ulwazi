@@ -220,7 +220,7 @@ def _check_version_directives(name, soup, css):
 
 
 def _check_blockquotes(built_site, css):
-    """Both cheatsheets render blockquotes whose last paragraph has no bottom padding."""
+    """Both cheatsheets render blockquotes whose last block adds no space below."""
     errors = []
     for name in CHEAT_SHEETS:
         quotes = built_site.page(name).select("section#blockquotes blockquote > div")
@@ -236,6 +236,10 @@ def _check_blockquotes(built_site, css):
         r"(?:^|[},])blockquote>div>p:last-child[,{][^}]*padding-bottom:0[;}]", css
     ):
         errors.append("[css] blockquotes: last paragraph keeps its bottom padding")
+    if not re.search(
+        r"(?:^|[},])blockquote>div>:last-child[,{][^}]*margin-bottom:0[;}]", css
+    ):
+        errors.append("[css] blockquotes: last list or code block keeps its margin")
     return errors
 
 

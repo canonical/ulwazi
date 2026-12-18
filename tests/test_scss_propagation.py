@@ -241,6 +241,30 @@ def test_rendered_color():
                     "el => getComputedStyle(el).paddingBottom",
                 )
                 assert padding != "0px", f"{source}: no space between cell paragraphs"
+
+                # Whatever the last block, a quote ends the same distance
+                # below its last line of text.
+                below = sample.eval_on_selector_all(
+                    "section#blockquotes blockquote",
+                    """quotes => quotes.map(q => {
+                        const range = document.createRange();
+                        range.selectNodeContents(q);
+                        const lines = [...range.getClientRects()]
+                            .filter(rect => rect.height > 0);
+                        return q.getBoundingClientRect().bottom
+                            - Math.max(...lines.map(rect => rect.bottom));
+                    })""",
+                )
+                assert len(below) == 4, f"{source}: missing blockquote fixtures"
+                assert max(below) - min(below) < 1, (
+                    f"{source}: uneven space below blockquote text: {below}"
+                )
+                assert max(below) < 12, f"{source}: extra space below quotes: {below}"
+                padding = sample.eval_on_selector(
+                    "section#blockquotes blockquote p:first-child:not(:last-child)",
+                    "el => getComputedStyle(el).paddingBottom",
+                )
+                assert padding != "0px", f"{source}: no space between quote paragraphs"
             finally:
                 sample.close()
 
