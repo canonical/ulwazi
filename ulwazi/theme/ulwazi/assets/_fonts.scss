@@ -1,57 +1,106 @@
-// Self-hosted Ubuntu variable fonts (latin subset, Vanilla's default).
+// Ubuntu variable font faces, loaded from assets.ubuntu.com.
 //
-// Vanilla's own `@font-face` rules (in its typography fontfaces mixin,
-// suppressed in main.scss) load these faces from assets.ubuntu.com.
-// That host sends an unquoted comma inside the Content-Disposition
-// filename for the two-axis Ubuntu files, which current Chrome rejects
-// with ERR_RESPONSE_HEADERS_MULTIPLE_CONTENT_DISPOSITION before the
-// font data is read; Firefox and older Chromium tolerate it.
+// Replaces Vanilla's `vf-b-typography-fontfaces` mixin. Vanilla's URLs
+// for the two-axis Ubuntu files have a comma in the file name, and the
+// CDN sends that name unquoted in the Content-Disposition header, which
+// current Chrome rejects (ERR_RESPONSE_HEADERS_MULTIPLE_CONTENT_DISPOSITION;
+// canonical/assets.ubuntu.com#329). The URLs below serve byte-identical
+// copies uploaded under comma-free names. Descriptors mirror Vanilla's.
 //
-// Loading local copies first, with the CDN address kept as the second
-// src in the same rule, avoids the broken header while retaining a
-// fallback if a local file ever goes missing. Descriptors mirror
-// Vanilla's rules verbatim; Mono has no stretch descriptor upstream.
+// The family names differ from Vanilla's on purpose: stylesheets loaded
+// later on the same page (such as the cookie banner) still define
+// "Ubuntu variable" faces with the old URLs, and the later definition of
+// a same-named face wins.
 //
-// The family names are deliberately distinct from Vanilla's: later
-// stylesheets on the same page (the cookie banner stylesheet) also
-// define CDN faces under the Vanilla names, and same-named local faces
-// would lose matching to those. The Vanilla names remain second in
-// the font stacks, so they still serve if a local file ever goes
-// missing and the CDN copy loads in the current browser.
-//
-// Remove this file, its import, and the font files in static/fonts
-// when the host quotes the filename (or when the theme can resolve a
-// Sphinx whose bundled Vanilla rules no longer need this). On a
-// vanilla-framework bump, re-vendor from its fontfaces stylesheet
-// and keep the licence file beside the fonts.
+// On a vanilla-framework upgrade, compare this file with Vanilla's
+// `_base_fontfaces.scss`. Once the CDN quotes the file name, this override
+// can go in favour of Vanilla's own mixin.
 
-@font-face {
-  font-family: "Ulwazi Ubuntu Variable";
-  font-stretch: 100%;
-  font-style: normal;
-  font-weight: 100 800;
-  src: url("../fonts/ubuntu-variable-latin-v0.896a.woff2") format("woff2-variations"),
-    url("https://assets.ubuntu.com/v1/f1ea362b-Ubuntu%5Bwdth,wght%5D-latin-v0.896a.woff2")
-      format("woff2-variations");
-}
+@mixin vf-b-typography-fontfaces {
+  @at-root {
+    @font-face {
+      font-family: "Ulwazi Ubuntu Variable";
+      font-stretch: 100%;
+      font-style: normal;
+      font-weight: 100 800;
+      src: url("#{$assets-path}f1ea362b-ubuntu_wdth_wght_latin_v0_896a.woff2")
+        format("woff2-variations");
+    }
 
-@font-face {
-  font-family: "Ulwazi Ubuntu Variable";
-  font-stretch: 100%;
-  font-style: italic;
-  font-weight: 100 800;
-  src: url("../fonts/ubuntu-variable-italic-latin-v0.896a.woff2")
-      format("woff2-variations"),
-    url("https://assets.ubuntu.com/v1/90b59210-Ubuntu-Italic%5Bwdth,wght%5D-latin-v0.896a.woff2")
-      format("woff2-variations");
-}
+    @font-face {
+      font-family: "Ulwazi Ubuntu Variable";
+      font-stretch: 100%;
+      font-style: italic;
+      font-weight: 100 800;
+      src: url("#{$assets-path}90b59210-ubuntu_italic_wdth_wght_latin_v0_896a.woff2")
+        format("woff2-variations");
+    }
 
-@font-face {
-  font-family: "Ulwazi Ubuntu Mono Variable";
-  font-style: normal;
-  font-weight: 100 800;
-  src: url("../fonts/ubuntu-mono-variable-latin-v0.869.woff2")
-      format("woff2-variations"),
-    url("https://assets.ubuntu.com/v1/d5fc1819-UbuntuMono%5Bwght%5D-latin-v0.869.woff2")
-      format("woff2-variations");
+    // This file name has no comma, so Vanilla's URL works.
+    @font-face {
+      font-family: "Ulwazi Ubuntu Mono Variable";
+      font-style: normal;
+      font-weight: 100 800;
+      src: url("#{$assets-path}d5fc1819-UbuntuMono%5Bwght%5D-latin-v0.869.woff2")
+        format("woff2-variations");
+    }
+
+    @if $font-allow-cyrillic-greek-latin {
+      // cyrillic-ext
+      @font-face {
+        font-family: "Ulwazi Ubuntu Variable";
+        font-stretch: 100%;
+        font-style: normal;
+        font-weight: 100 800;
+        src: url("#{$assets-path}77cd6650-ubuntu_wdth_wght_cyrillic_extended_v0_896a.woff2")
+          format("woff2-variations");
+        unicode-range: U+0460-052F, U+20B4, U+2DE0-2DFF, U+A640-A69F;
+      }
+
+      // cyrillic
+      @font-face {
+        font-family: "Ulwazi Ubuntu Variable";
+        font-stretch: 100%;
+        font-style: normal;
+        font-weight: 100 800;
+        src: url("#{$assets-path}2702fce5-ubuntu_wdth_wght_cyrillic_v0_896a.woff2")
+          format("woff2-variations");
+        unicode-range: U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116;
+      }
+
+      // greek-ext
+      @font-face {
+        font-family: "Ulwazi Ubuntu Variable";
+        font-stretch: 100%;
+        font-style: normal;
+        font-weight: 100 800;
+        src: url("#{$assets-path}5c108b7d-ubuntu_wdth_wght_greek_extended_v0_896a.woff2")
+          format("woff2-variations");
+        unicode-range: U+1F00-1FFF;
+      }
+
+      // greek
+      @font-face {
+        font-family: "Ulwazi Ubuntu Variable";
+        font-stretch: 100%;
+        font-style: normal;
+        font-weight: 100 800;
+        src: url("#{$assets-path}0a14c405-ubuntu_wdth_wght_greek_v0_896a.woff2")
+          format("woff2-variations");
+        unicode-range: U+0370-03FF;
+      }
+
+      // latin-ext
+      @font-face {
+        font-family: "Ulwazi Ubuntu Variable";
+        font-stretch: 100%;
+        font-style: normal;
+        font-weight: 100 800;
+        src: url("#{$assets-path}19f68eeb-ubuntu_wdth_wght_latin_extended_v0_896a.woff2")
+          format("woff2-variations");
+        unicode-range: U+0100-024F, U+1E00-1EFF, U+20A0-20AB, U+20AD-20CF,
+          U+2C60-2C7F, U+A720-A7FF;
+      }
+    }
+  }
 }

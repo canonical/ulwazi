@@ -2,8 +2,10 @@ import re
 import subprocess
 import sys
 from pathlib import Path
+from urllib.parse import unquote
 
 import pytest
+import requests
 import tinycss2
 from bs4 import BeautifulSoup
 from playwright.sync_api import TimeoutError as PlaywrightTimeoutError
@@ -13,6 +15,15 @@ INDEX_PATH = "docs/_build/index.html"
 EXPECTED_COLOR = ("rgb(128, 0, 128)", "purple")
 
 TYPOGRAPHY_PATH = "docs/_build/content/typography-verification/index.html"
+VANILLA_CSS_PATH = Path("ulwazi/theme/ulwazi/static/css/vanilla-main.css")
+FONT_CDN = "https://assets.ubuntu.com/v1/"
+# (element on the typography page, font-family, font-style, PostScript name of
+# the font file that should draw it)
+WEB_FONT_CHECKS = [
+    ("article p", "Ulwazi Ubuntu Variable", "normal", "Ubuntu-Regular"),
+    ("article p > em", "Ulwazi Ubuntu Variable", "italic", "Ubuntu-Italic"),
+    ("article pre", "Ulwazi Ubuntu Mono Variable", "normal", "UbuntuMono-Regular"),
+]
 
 # Sidebar nav geometry: the active-item indicator bar is 3px wide at the very
 # left edge of the link, and the gap between the bar and the first letter must
@@ -51,192 +62,102 @@ def test_scss_styles_propagation():
     )
 
 
-def test_web_font_faces_self_hosted():
-    """The shipped stylesheet serves the variable fonts locally, first.
-
-    Vanilla's own faces point at assets.ubuntu.com, whose unquoted
-    comma-bearing Content-Disposition filename makes current Chrome
-    reject the two-axis Ubuntu files outright
-    (ERR_RESPONSE_HEADERS_MULTIPLE_CONTENT_DISPOSITION). Ulwazi
-    therefore emits self-hosted faces first in each src list, with the
-    CDN address only as fallback. This static gate stays green in
-    engines that tolerate the broken header, so it asserts the src
-    order directly instead of relying on a browser to fail.
-    """
-    css_path = Path("ulwazi/theme/ulwazi/static/css/vanilla-main.css")
-    fonts_dir = Path("ulwazi/theme/ulwazi/static/fonts")
-    rules = tinycss2.parse_stylesheet(
-        css_path.read_text(encoding="utf-8-sig"),
-        skip_comments=True,
-        skip_whitespace=True,
-    )
+def _font_faces():
+    """Return the descriptors of each shipped @font-face, plus its only ``url()``."""
+    css = VANILLA_CSS_PATH.read_text(encoding="utf-8-sig")
     faces = []
-    for rule in rules:
+    for rule in tinycss2.parse_stylesheet(
+        css, skip_comments=True, skip_whitespace=True
+    ):
         if rule.type != "at-rule" or rule.lower_at_keyword != "font-face":
             continue
-        declarations = {
+        face = {
             declaration.lower_name: tinycss2.serialize(declaration.value).strip()
             for declaration in tinycss2.parse_declaration_list(
                 rule.content, skip_comments=True, skip_whitespace=True
             )
             if declaration.type == "declaration"
         }
-        faces.append(declarations)
+        urls = re.findall(r"url\(\s*['\"]?([^'\")]+)", face.get("src", ""))
+        assert len(urls) == 1, f"expected one url() per @font-face: {face}"
+        face["url"] = urls[0]
+        faces.append(face)
+    return faces
 
-    expected = {
-        ("Ulwazi Ubuntu Variable", "normal"): "ubuntu-variable-latin-v0.896a.woff2",
-        ("Ulwazi Ubuntu Variable", "italic"): (
-            "ubuntu-variable-italic-latin-v0.896a.woff2"
-        ),
-        ("Ulwazi Ubuntu Mono Variable", "normal"): (
-            "ubuntu-mono-variable-latin-v0.869.woff2"
-        ),
-    }
-    for (family, style), filename in expected.items():
-        matching = [
-            face
-            for face in faces
-            if face.get("font-family", "").strip("'\" ") == family
-            and face.get("font-style") == style
-        ]
-        assert matching, f"no @font-face for {family} ({style}): {faces}"
-        first_src = re.search(r"url\((.*?)\)", matching[0]["src"], re.DOTALL)
-        assert first_src is not None, matching[0]["src"]
-        assert first_src.group(1).strip("'\" ") == f"../fonts/{filename}", matching[0][
-            "src"
-        ]
-        font_path = fonts_dir / filename
-        data = font_path.read_bytes()
-        assert data[:4] == b"wOF2", font_path
-        assert 0 < len(data) < 200_000, (font_path, len(data))
 
+def test_web_font_faces():
+    """The shipped stylesheet loads the Ubuntu fonts from comma-free CDN URLs.
+
+    assets.ubuntu.com puts the file name unquoted in Content-Disposition, so
+    current Chrome rejects any font whose file name contains a comma
+    (canonical/assets.ubuntu.com#329).
+    """
+    faces = _font_faces()
     for face in faces:
-        first_src = re.search(r"url\((.*?)\)", face["src"], re.DOTALL)
-        assert first_src is not None
-        assert (
-            not first_src.group(1).strip("'\" ").startswith(("http://", "https://"))
-        ), face["src"]
+        url = face["url"]
+        assert url.startswith(FONT_CDN), face
+        assert "," not in unquote(url), f"comma in font file name: {url}"
+
+    main_faces = {
+        (face["font-family"].strip("\"'"), face["font-style"])
+        for face in faces
+        if "unicode-range" not in face
+    }
+    assert main_faces == {(family, style) for _, family, style, _ in WEB_FONT_CHECKS}
 
 
 @pytest.mark.slow
 @pytest.mark.coverage_style
-def test_web_fonts_load_locally():
-    """Body and code text load the self-hosted variable fonts.
+def test_web_fonts_applied():
+    """Body, italic and code text render with the downloaded Ubuntu fonts.
 
-    Opens the built site (a real page, so relative font URLs resolve
-    against the stylesheet location — injecting the CSS into a blank
-    page would resolve them against the wrong base) and loads the
-    three faces explicitly. CDN font requests are aborted first: that
-    simulates current Chrome rejecting the CDN faces' malformed
-    Content-Disposition header, and keeps the assertion meaningful in
-    engines tolerant enough to load the CDN copies. Later
-    stylesheets on the same page (the cookie banner) define CDN faces
-    under the Vanilla family names, which is why the self-hosted
-    faces use distinct Ulwazi family names leading the stacks.
+    Asks Chromium (through the DevTools protocol) which font it drew each
+    element with: an installed copy of Ubuntu does not count, only the web
+    font. Skips if assets.ubuntu.com is unreachable.
     """
-    index_path = Path(INDEX_PATH).resolve()
-    assert index_path.exists(), f"index.html not found at {index_path}"
+    path = Path(TYPOGRAPHY_PATH).resolve()
+    assert path.exists(), f"page not found: {path}"
+    try:
+        requests.head(FONT_CDN, timeout=10)
+    except requests.RequestException as error:
+        pytest.skip(f"assets.ubuntu.com is unreachable: {error}")
 
-    expected_faces = [
-        (
-            '400 16px "Ulwazi Ubuntu Variable"',
-            "Ulwazi Ubuntu Variable",
-            "normal",
-            "ubuntu-variable-latin-v0.896a.woff2",
-        ),
-        (
-            'italic 400 16px "Ulwazi Ubuntu Variable"',
-            "Ulwazi Ubuntu Variable",
-            "italic",
-            "ubuntu-variable-italic-latin-v0.896a.woff2",
-        ),
-        (
-            '400 16px "Ulwazi Ubuntu Mono Variable"',
-            "Ulwazi Ubuntu Mono Variable",
-            "normal",
-            "ubuntu-mono-variable-latin-v0.869.woff2",
-        ),
-    ]
-
-    font_requests = []
     with sync_playwright() as p:
         browser = p.chromium.launch()
         try:
-            context = browser.new_context()
-            context.route(
-                "https://assets.ubuntu.com/**/*.woff2",
-                lambda route: route.abort(),
-            )
-            page = None
-            for _attempt in range(PAGE_LOAD_ATTEMPTS):
-                candidate = context.new_page()
-                candidate.on(
-                    "request",
-                    lambda request: (
-                        font_requests.append(request.url)
-                        if request.url.endswith(".woff2")
-                        else None
-                    ),
+            page = browser.new_page()
+            responses = {}
+            page.on("response", lambda r: responses.setdefault(r.url, r))
+            page.goto(path.as_uri(), wait_until="load", timeout=PAGE_LOAD_TIMEOUT_MS)
+            page.evaluate("document.fonts.ready")
+
+            cdp = page.context.new_cdp_session(page)
+            cdp.send("DOM.enable")
+            cdp.send("CSS.enable")
+            root = cdp.send("DOM.getDocument")["root"]["nodeId"]
+            for selector, family, _, postscript_name in WEB_FONT_CHECKS:
+                stack = page.eval_on_selector(
+                    selector, "el => getComputedStyle(el).fontFamily"
                 )
-                try:
-                    candidate.goto(
-                        index_path.as_uri(),
-                        wait_until="load",
-                        timeout=PAGE_LOAD_TIMEOUT_MS,
-                    )
-                except PlaywrightTimeoutError:
-                    candidate.close()
+                assert stack.startswith(f'"{family}"'), (selector, stack)
+                node = cdp.send(
+                    "DOM.querySelector", {"nodeId": root, "selector": selector}
+                )["nodeId"]
+                fonts = cdp.send("CSS.getPlatformFontsForNode", {"nodeId": node})
+                used = max(fonts["fonts"], key=lambda font: font["glyphCount"])
+                assert used["isCustomFont"], f"{selector}: not a web font: {used}"
+                assert used["postScriptName"] == postscript_name, (selector, used)
+
+            # Bundled Chromium still accepts a comma in Content-Disposition;
+            # current Chrome does not, so check the header itself.
+            for face in _font_faces():
+                if "unicode-range" in face:
                     continue
-                page = candidate
-                break
-            assert page is not None, "index page load timed out on all attempts"
-            try:
-                for spec, _family, _style, _filename in expected_faces:
-                    loaded = page.evaluate(
-                        "async spec => (await document.fonts.load(spec)).length",
-                        spec,
-                    )
-                    assert loaded > 0, spec
-                page.evaluate("document.fonts.ready")
-
-                faces = page.evaluate(
-                    """() => Array.from(document.fonts, font => ({
-                        family: font.family, style: font.style, status: font.status
-                    }))"""
-                )
-                for _spec, family, style, _filename in expected_faces:
-                    assert any(
-                        face["family"].strip('"') == family
-                        and face["style"] == style
-                        and face["status"] == "loaded"
-                        for face in faces
-                    ), f"{family} ({style}) not loaded: {faces}"
-
-                for _spec, _family, _style, filename in expected_faces:
-                    assert any(
-                        f"/_static/fonts/{filename}" in url for url in font_requests
-                    ), font_requests
-
-                stacks = page.evaluate(
-                    """() => {
-                        const probes = {};
-                        for (const [tag, key] of [['p', 'p'], ['input', 'input'],
-                                                  ['pre', 'pre']]) {
-                            const el = document.createElement(tag);
-                            document.body.appendChild(el);
-                            probes[key] = getComputedStyle(el).fontFamily;
-                        }
-                        return probes;
-                    }"""
-                )
-                for key, family in (
-                    ("p", "Ulwazi Ubuntu Variable"),
-                    ("input", "Ulwazi Ubuntu Variable"),
-                    ("pre", "Ulwazi Ubuntu Mono Variable"),
-                ):
-                    assert stacks[key].split(",")[0].strip('" ') == family, stacks[key]
-            finally:
-                page.close()
+                url = face["url"]
+                assert url in responses, f"not downloaded: {url}"
+                assert responses[url].status == 200, (url, responses[url].status)
+                disposition = responses[url].headers.get("content-disposition", "")
+                assert "," not in disposition, (url, disposition)
         finally:
             browser.close()
 

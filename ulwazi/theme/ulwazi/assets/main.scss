@@ -9,15 +9,11 @@
 @mixin vf-p-icons {
 }
 
-// Render Vanilla without its CDN font faces: `_fonts.scss` below emits
-// self-hosted faces instead (see that file for the header bug this avoids).
-@mixin vf-b-typography-fontfaces {
-}
+// Replace Vanilla's font faces (`vf-b-typography-fontfaces`) with ones
+// whose CDN URLs current Chrome accepts; see `_fonts.scss`.
+@import "fonts";
 
 @include vanilla;
-
-// Self-hosted Ubuntu variable fonts (replace Vanilla's CDN faces)
-@import "fonts";
 
 // Add Ulwazi SCSS
 @import "ulwazi";
