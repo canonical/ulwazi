@@ -26,6 +26,10 @@ markup:
     source: cheatsheets "Blockquotes"; blockquote rule in vanilla-main.css
     checks:
       - tests/test_features.py::test_features_fast
+  - name: Version directive markup and coloured bar style
+    source: cheatsheets "Sphinx directives"; blockquote and border-left-color rules in vanilla-main.css
+    checks:
+      - tests/test_features.py::test_features_fast
   - name: H1-H3 headings with inline code
     source: docs/content/test-code-headings.md (heading classes and preserved code)
     checks:
@@ -69,10 +73,16 @@ markup:
   - name: Typography design tokens
     source: typography-verification.rst paragraphs, headings and blockquotes
     checks: []
-  - name: Sample grid/list/CSV table headers and first rows
-    source: docs/content/myst-cheat-sheet.md and rst-cheat-sheet.rst (grid, list and CSV header and first row)
+  - name: Ubuntu web fonts download from the CDN and draw body, italic and code text
+    source: Font faces in ulwazi/theme/ulwazi/assets/_fonts.scss and font stacks in ulwazi/theme/ulwazi/assets/_vanilla-settings.scss, checked on typography-verification.rst
+    checks:
+      - tests/test_scss_propagation.py::test_web_font_faces
+      - tests/test_scss_propagation.py::test_web_fonts_applied
+  - name: Sample grid/list/CSV table headers and first rows, and cell spacing
+    source: docs/content/myst-cheat-sheet.md and rst-cheat-sheet.rst (grid, list and CSV header and first row; no space below the last paragraph, list, code block or note in a cell)
     checks:
       - tests/test_features.py::test_features_fast
+      - tests/test_scss_propagation.py::test_rendered_color
   - name: Structured-TOC separator colour and visited-link styling
     source: myst-cheat-sheet.md and rst-cheat-sheet.rst "Structured tables of contents" (markup); light/dark separator colour and visited-link override in Chromium
     checks:
@@ -127,6 +137,11 @@ site:
     source: docs/_build index, contribute and tests/seo-metadata pages
     checks:
       - tests/test_seo_metadata.py::test_seo_metadata
+  - name: Directory canonical URLs for dirhtml, without failing on an unset html_baseurl
+    source: ulwazi._fix_canonical_url called directly (dirhtml page and nested index, html builder, pageurl set by another extension, html_baseurl None and empty); sample-docs URLs in test_seo_metadata
+    checks:
+      - tests/test_seo_metadata.py::test_fix_canonical_url
+      - tests/test_seo_metadata.py::test_seo_metadata
   - name: Root page title without duplicated docstitle, subpages keep the suffix
     source: layout.html titlesuffix guard on root_doc; temporary Sphinx site whose index H1 equals the project name
     checks:
@@ -174,6 +189,10 @@ site:
     source: ulwazi html_context footer defaults (unset, partial and explicit values; rendered default tracker-settings entry on the minimal fixture)
     checks:
       - tests/test_config_robustness.py::test_footer_defaults
+      - tests/test_config_robustness.py::test_config_robustness
+  - name: Header product_tag image replaces the drawn logo tag
+    source: header.html with html_context product_tag unset (minimal fixture), a source-relative path resolved on root and nested pages (maximum fixture) and an absolute URL
+    checks:
       - tests/test_config_robustness.py::test_config_robustness
   - name: MyST compatibility defaults and explicit-setting precedence
     source: temporary Sphinx site with myst_parser registered (unset, explicit empty/custom/singleton, and override myst_enable_extensions; both extension orders)

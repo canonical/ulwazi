@@ -94,6 +94,17 @@ details {
   margin-bottom: $font-line-height-p;
 }
 
+// No space below a cell's last block; a code block's margin is on its <pre>.
+td > :last-child,
+td > [class^="highlight-"]:last-child pre,
+td > .literal-block-wrapper:last-child pre {
+  margin-bottom: 0;
+}
+
+td > p:last-child {
+  padding-bottom: 0;
+}
+
 th > p {
   padding-top: 0;
   padding-bottom: 0;
@@ -396,6 +407,31 @@ body.is-dark a code:not(pre code) {
   margin-bottom: 0;
 }
 
+// Vanilla has no version-note component, so reuse its blockquote with a wider bar.
+div.versionadded,
+div.versionchanged,
+div.deprecated,
+div.versionremoved {
+  @extend blockquote;
+  border-left-width: $bar-thickness;
+}
+
+div.versionadded {
+  border-left-color: var(--vf-color-border-positive);
+}
+
+div.versionchanged {
+  border-left-color: var(--vf-color-border-information);
+}
+
+div.deprecated {
+  border-left-color: var(--vf-color-border-caution);
+}
+
+div.versionremoved {
+  border-left-color: var(--vf-color-border-negative);
+}
+
 .highlight pre {
   background-color: transparent;
   color: inherit;
@@ -591,6 +627,18 @@ kbd.compound {
 
 .p-navigation__banner {
   padding-left: 0;
+}
+
+// A product_tag image is the whole tag, so drop Vanilla's drawn orange tag.
+.p-navigation__tagged-logo .p-navigation__logo-tag.product-tag {
+  background: none;
+  padding-bottom: 0;
+
+  img {
+    display: block;
+    height: 100%;
+    width: 100%;
+  }
 }
 
 /*
