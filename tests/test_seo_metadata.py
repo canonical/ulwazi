@@ -12,15 +12,28 @@ all checked pages) is listed in the assertion message.
 """
 
 from pathlib import Path
-from typing import cast
-from urllib.parse import urlparse
+from types import SimpleNamespace
+from typing import Any, cast
 
 from bs4 import BeautifulSoup
+from sphinx.builders.dirhtml import DirectoryHTMLBuilder
+from sphinx.builders.html import StandaloneHTMLBuilder
+from ulwazi import _fix_canonical_url
 
 PAGES = {
     "index": Path("docs/_build/index.html"),
     "contribute": Path("docs/_build/content/contribute/index.html"),
     "testing_metadata": Path("docs/_build/content/tests/seo-metadata/index.html"),
+}
+
+# The sample docs are built with dirhtml, so each canonical URL must be the
+# page's directory URL under html_baseurl (docs/conf.py), not a ".html" file.
+CANONICAL_URLS = {
+    "index": "https://documentation.ubuntu.com/ulwazi/",
+    "contribute": "https://documentation.ubuntu.com/ulwazi/content/contribute/",
+    "testing_metadata": (
+        "https://documentation.ubuntu.com/ulwazi/content/tests/seo-metadata/"
+    ),
 }
 
 REQUIRED_OG_PROPERTIES = {
@@ -78,16 +91,16 @@ def _check_description(name: str, soup: BeautifulSoup) -> list[str]:
 
 
 def _check_canonical(name: str, soup: BeautifulSoup) -> list[str]:
-    """rel="canonical" link must be present and an absolute http(s) URL."""
+    """rel="canonical" link must be present and be the page's directory URL."""
     canonical = soup.find("link", attrs={"rel": "canonical"})
     if canonical is None:
         return [f'[{name}] missing rel="canonical" link']
 
     href = cast(str, canonical.get("href", ""))
-    # urlparse distinguishes the scheme from the rest
-    parsed = urlparse(href)
-    if parsed.scheme not in ("http", "https") or not parsed.netloc:
-        return [f"[{name}] malformed canonical URL: {href!r}"]
+    if href != CANONICAL_URLS[name]:
+        return [
+            f"[{name}] wrong canonical URL: {href!r} (expected {CANONICAL_URLS[name]!r})"
+        ]
     return []
 
 
@@ -173,3 +186,28 @@ def test_seo_metadata():
     assert not errors, "SEO/metadata checks failed:\n" + "\n".join(
         f"  - {error}" for error in errors
     )
+
+
+BASE = "https://docs.example.com/p/"
+CUSTOM = "https://custom.example/page"
+DIRHTML, HTML = DirectoryHTMLBuilder, StandaloneHTMLBuilder
+# builder, html_baseurl, pagename, pageurl from Sphinx, expected pageurl
+CANONICAL_CASES = [
+    (DIRHTML, BASE, "page", f"{BASE}page.html", f"{BASE}page/"),
+    (DIRHTML, BASE, "sub/index", f"{BASE}sub/index.html", f"{BASE}sub/"),
+    (DIRHTML, BASE, "page", CUSTOM, CUSTOM),  # set by another extension
+    (HTML, BASE, "page", f"{BASE}page.html", f"{BASE}page.html"),
+    (DIRHTML, None, "page", None, None),  # e.g. os.environ.get(...) outside RTD
+    (DIRHTML, "", "page", None, None),
+]
+
+
+def test_fix_canonical_url() -> None:
+    """dirhtml canonical URLs drop ".html"; everything else is left alone."""
+    for builder, base, page, before, after in CANONICAL_CASES:
+        app = SimpleNamespace(
+            builder=builder.__new__(builder), config=SimpleNamespace(html_baseurl=base)
+        )
+        context: dict[str, Any] = {"pageurl": before}
+        _fix_canonical_url(cast(Any, app), page, context)
+        assert context["pageurl"] == after, (builder.name, base, page)
