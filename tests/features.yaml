@@ -22,6 +22,11 @@ markup:
     source: cheatsheets "Code block captions"; .code-block-caption rule in vanilla-main.css
     checks:
       - tests/test_features.py::test_features_fast
+  - name: Blockquote markup and no extra space below the last paragraph, list or code block
+    source: cheatsheets "Blockquotes" (attributed, two-paragraph, list and code quotes); blockquote rules in vanilla-main.css
+    checks:
+      - tests/test_features.py::test_features_fast
+      - tests/test_scss_propagation.py::test_rendered_color
   - name: Version directive markup and coloured bar style
     source: cheatsheets "Sphinx directives"; blockquote and border-left-color rules in vanilla-main.css
     checks:

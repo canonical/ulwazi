@@ -226,6 +226,34 @@ Term 2
 
     Continuation.
 
+## Blockquotes
+
+Use a blockquote for text quoted from another source, not for notes or tips.
+A quote with an attribution, a quote with two paragraphs, and quotes that end
+with a list or a code block. Markdown has no attribution syntax, so the first
+quote uses the `epigraph` directive:
+
+```{epigraph}
+I am what I am because of who we all are.
+
+-- The Ubuntu philosophy
+```
+
+> A blockquote with two paragraphs.
+>
+> This is the second paragraph.
+
+> A blockquote that ends with a list:
+>
+> - First item
+> - Second item
+
+> A blockquote that ends with a code block:
+>
+> ```yaml
+> key: value
+> ```
+
 ## Tables
 
 MyST Markdown supports three main types of tables: Grid, List, and CSV. Grid tables have a 'simple' layout option, as well as the simple layout wrapped into a table directive to provide more options.

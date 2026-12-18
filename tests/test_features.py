@@ -40,6 +40,9 @@ VERSION_DIRECTIVES = {
     "deprecated": "Deprecated since version",
     "versionremoved": "Removed in version",
 }
+# Last block of each cheat-sheet blockquote: attributed, two-paragraph,
+# list and code-block quotes.
+BLOCKQUOTE_ENDINGS = ["p.attribution", "p", "ul.simple", "div.highlight-yaml"]
 
 
 def _check_toc(name, soup):
@@ -216,6 +219,30 @@ def _check_version_directives(name, soup, css):
     return errors
 
 
+def _check_blockquotes(built_site, css):
+    """Both cheatsheets render blockquotes whose last block adds no space below."""
+    errors = []
+    for name in CHEAT_SHEETS:
+        quotes = built_site.page(name).select("section#blockquotes blockquote > div")
+        blocks = [q.find_all(recursive=False) for q in quotes]
+        endings = [".".join([b[-1].name, *b[-1].get("class", [])[:1]]) for b in blocks]
+        if endings != BLOCKQUOTE_ENDINGS or len(blocks[1]) != 2:
+            errors.append(
+                f"[{name}] blockquotes: expected attributed, two-paragraph, "
+                f"list and code quotes, got {endings}"
+            )
+    # Version notes extend blockquote, so Sass may add selectors to the rule.
+    if not re.search(
+        r"(?:^|[},])blockquote>div>p:last-child[,{][^}]*padding-bottom:0[;}]", css
+    ):
+        errors.append("[css] blockquotes: last paragraph keeps its bottom padding")
+    if not re.search(
+        r"(?:^|[},])blockquote>div>:last-child[,{][^}]*margin-bottom:0[;}]", css
+    ):
+        errors.append("[css] blockquotes: last list or code block keeps its margin")
+    return errors
+
+
 def _check_help_links(name, soup):
     """The configured Get help panel renders without toctree link classes."""
     # CI also runs this file against the base revision, whose sample docs may
@@ -317,6 +344,7 @@ def test_features_fast(built_site):
     errors.extend(_check_table_cells(css))
     if not re.search(r"\.code-block-caption\{[^}]*background-color", css):
         errors.append("[css] code block caption: missing header background rule")
+    errors.extend(_check_blockquotes(built_site, css))
 
     name = "content/test-on-page-toc"
     errors.extend(_check_empty_toc(name, built_site.page(name)))
