@@ -225,7 +225,10 @@ def _check_blockquotes(built_site, css):
             errors.append(
                 f"[{name}] blockquotes: expected one- and two-paragraph quotes"
             )
-    if not re.search(r"blockquote>div>p:last-child\{padding-bottom:0\}", css):
+    # Version notes extend blockquote, so Sass may add selectors to the rule.
+    if not re.search(
+        r"(?:^|[},])blockquote>div>p:last-child[,{][^}]*padding-bottom:0[;}]", css
+    ):
         errors.append("[css] blockquotes: last paragraph keeps its bottom padding")
     return errors
 
