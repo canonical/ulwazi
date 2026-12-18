@@ -40,7 +40,7 @@ markup:
     checks:
       - tests/test_features.py::test_features_fast
   - name: Local TOC header, list and Back to top link hidden on a page without subheadings
-    source: docs/content/test-on-page-toc.rst (no subheadings; feedback bar kept)
+    source: docs/content/test-on-page-toc.rst (toctree only), test6_admonitions.rst and test7_admonitionsMD.md (title only); feedback bar kept
     checks:
       - tests/test_features.py::test_features_fast
   - name: Tab markup, selection and keyboard navigation

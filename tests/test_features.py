@@ -350,6 +350,7 @@ def test_features_fast(built_site):
     errors.extend(_check_empty_toc(name, built_site.page(name)))
 
     for name in ADMONITIONS:
+        errors.extend(_check_empty_toc(name, built_site.page(name)))
         errors.extend(
             _check_admonitions(name, built_site.page(name), full_mapping=True)
         )
