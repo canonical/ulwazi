@@ -43,6 +43,9 @@ VERSION_DIRECTIVES = {
 # Last block of each cheat-sheet blockquote: attributed, two-paragraph,
 # list and code-block quotes.
 BLOCKQUOTE_ENDINGS = ["p.attribution", "p", "ul.simple", "div.highlight-yaml"]
+# Containers of each paragraph that follows another in the cheat-sheet
+# "Paragraphs in list items" fixtures.
+LIST_PARAGRAPH_PARENTS = ["li"] * 5 + ["p-notification__message", "blockquote"]
 
 
 def _check_toc(name, soup):
@@ -243,6 +246,44 @@ def _check_blockquotes(built_site, css):
     return errors
 
 
+def _check_list_paragraphs(name, soup):
+    """Both cheatsheets render the spacing fixtures for paragraphs in list items."""
+    parents = [
+        "li"
+        if p.parent.name == "li"
+        else "blockquote"
+        if p.find_parent("blockquote")
+        else p.parent.get("class", [""])[0]
+        for p in soup.select("section#paragraphs-in-list-items li.p-list__item p + p")
+    ]
+    if parents == LIST_PARAGRAPH_PARENTS:
+        return []
+    return [f"[{name}] lists: paragraphs in list items fixture changed: {parents}"]
+
+
+def _check_list_paragraph_spacing(css):
+    """Lists with multi-paragraph items keep 0.5rem between their blocks."""
+    item = r"\.p-list__item:not\(\.task-list-item\)"
+    loose = rf"\.p-list--ordered:has\(>{item}>p\+:not\(ul,ol\)\)>{item}"
+    rules = {
+        # Vanilla pulls p + p up by 0.5rem; list items have no padding for it.
+        "paragraphs in list items overlap": (
+            rf"(?:^|[}},])\.p-list--unordered {item} p\+p,"
+            rf"\.p-list--ordered {item} p\+p\{{margin-top:\.5rem\}}"
+        ),
+        # Sass adds the version directives that extend blockquote to :is().
+        "items or nested blocks in multi-paragraph lists not spaced": (
+            rf"{loose}\+\.p-list__item,{loose}>p\+:is\(ul,ol,blockquote[,)]"
+            r"[^{]*\{margin-top:\.5rem\}"
+        ),
+    }
+    return [
+        f"[css] lists: {problem}"
+        for problem, pattern in rules.items()
+        if not re.search(pattern, css)
+    ]
+
+
 def _check_help_links(name, soup):
     """The configured Get help panel renders without toctree link classes."""
     # CI also runs this file against the base revision, whose sample docs may
@@ -320,6 +361,7 @@ def test_features_fast(built_site):
         )
         if not body_list or body_list.find_parent(class_="toctree-wrapper"):
             errors.append(f"[{name}] lists: expected Vanilla classes on a body list")
+        errors.extend(_check_list_paragraphs(name, soup))
         if not soup.select_one(
             "main#content article .highlight-yaml pre span"
         ) or not soup.select_one('script[src*="copybutton.js"]'):
@@ -342,6 +384,7 @@ def test_features_fast(built_site):
         errors.extend(_check_version_directives(name, soup, css))
 
     errors.extend(_check_table_cells(css))
+    errors.extend(_check_list_paragraph_spacing(css))
     if not re.search(r"\.code-block-caption\{[^}]*background-color", css):
         errors.append("[css] code block caption: missing header background rule")
     errors.extend(_check_blockquotes(built_site, css))

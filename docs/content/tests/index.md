@@ -35,7 +35,7 @@ assertions inside one grouped case do not.
 
     `test_features.py` (**7 fast, 1 slow**, {doc}`details <features>`) — grouped theme markup (TOCs, including no local TOC on a page without subheadings, tabs, headings, admonitions including list-item code/tip adjacency, version directives, blockquotes, lists, tables, code, search mapping, Get help panel); six banner project-link cases (unset/empty/configured product website, HTML/directory HTML, custom root and nested/generated pages); and browser journeys (consent, navigation, drawer, tabs, copy, theme, search).
 
-    `test_scss_propagation.py` (**2 fast, 4 slow**) — SCSS fixture markup; Ubuntu web font URLs without commas, and body, italic and code text drawn with the downloaded web fonts; computed colour, list-item code-to-tip spacing, table-cell bottom spacing and blockquote bottom spacing in both reST and MyST, sidebar indicator spacing, and ordered-list marker size in Chromium.
+    `test_scss_propagation.py` (**2 fast, 4 slow**) — SCSS fixture markup; Ubuntu web font URLs without commas, and body, italic and code text drawn with the downloaded web fonts; computed colour, list-item code-to-tip spacing, table-cell bottom spacing, blockquote bottom spacing, and paragraph, item and nested-block spacing in multi-paragraph lists (with compact lists unchanged) in both reST and MyST, sidebar indicator spacing, and ordered-list marker size in Chromium.
 * - 5\. Extension compatibility
   - `test_extension_compatibility.py` (**1 fast, 1 slow**, {doc}`details <extension-compatibility>`) — grouped Sphinx Stack extension markup/artifact checks; the slow case checks the expected PDF exists. Not every extension has an asserted rendered feature.
 

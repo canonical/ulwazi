@@ -22,7 +22,10 @@ list, and CSV table in both cheat sheets, the "Block content in cells"
 fixtures, the compiled-CSS rule for a cell's last paragraph, the "Blockquotes"
 fixtures (an attributed quote, two paragraphs, and quotes ending with a list
 or a code block) with the compiled-CSS rules for a quote's last paragraph and
-last block, and that each version directive
+last block, the "Paragraphs in list items" fixtures (bulleted, numbered and
+nested items with several paragraphs, and a note and a quote inside an item)
+with the compiled-CSS rules that space their paragraphs, items, and a list or
+quote nested after an item's text, and that each version directive
 (`versionadded`, `versionchanged`, `deprecated`, `versionremoved`) keeps its
 label there and has a coloured bar rule in the compiled CSS.
 
