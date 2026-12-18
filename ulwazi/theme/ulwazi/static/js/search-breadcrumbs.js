@@ -6,6 +6,14 @@
 (function() {
   'use strict';
 
+  // Rendered by search.html: {root: url, pages: {docName: {url, parents}}},
+  // with every URL relative to the docs root.
+  const map = window.SEARCH_BREADCRUMB_MAP || {};
+  const pages = map.pages || {};
+
+  // Docnames by URL path, built on first use.
+  let docNamesByPath;
+
   /**
    * Resolve a URL from the breadcrumb map, which is relative to the docs root
    * @param {string} url - A page URL from SEARCH_BREADCRUMB_MAP
@@ -16,30 +24,34 @@
   }
 
   /**
+   * Get the path of a URL, without its query string and fragment
+   * @param {string} url - An absolute URL or one relative to the page
+   * @returns {string} - The URL path
+   */
+  function pathOf(url) {
+    return new URL(url, document.baseURI).pathname;
+  }
+
+  /**
    * Find the docname of a search result link from the page URLs in the map
    * @param {string} href - The result link's href
    * @returns {string|undefined} - The docname, if the link is a page in the map
    */
-  let docNamesByPath;
   function docNameFromHref(href) {
-    const pathname = (url) => new URL(url, document.baseURI).pathname;
     if (!docNamesByPath) {
-      const pages = (window.SEARCH_BREADCRUMB_MAP || {}).pages || {};
       docNamesByPath = new Map(
-        Object.keys(pages).map((docName) => [pathname(fromContentRoot(pages[docName].url)), docName])
+        Object.entries(pages).map(([docName, page]) => [pathOf(fromContentRoot(page.url)), docName])
       );
     }
-    return docNamesByPath.get(pathname(href));
+    return docNamesByPath.get(pathOf(href));
   }
 
   /**
    * Generate breadcrumb HTML from navigation path
-   * @param {string} docName - The document name (e.g., "content/myst-cheat-sheet")
-   * @param {string} title - The page title
-   * @returns {HTMLElement|null} - The breadcrumb element or null
+   * @param {string|undefined} docName - The document name (e.g., "content/myst-cheat-sheet")
+   * @returns {HTMLElement} - The breadcrumb element
    */
-  function createBreadcrumb(docName, title) {
-    const map = window.SEARCH_BREADCRUMB_MAP || {};
+  function createBreadcrumb(docName) {
     const breadcrumbNav = document.createElement('nav');
     breadcrumbNav.className = 'search-result-breadcrumb';
     breadcrumbNav.setAttribute('aria-label', 'Result location');
@@ -56,13 +68,18 @@
     homeLi.appendChild(homeLink);
     breadcrumbList.appendChild(homeLi);
 
-    const page = (map.pages || {})[docName];
+    const page = Object.hasOwn(pages, docName) ? pages[docName] : undefined;
     (page ? page.parents : []).forEach((item) => {
       const li = document.createElement('li');
       li.className = 'search-breadcrumb-item';
       // A folder without an index page has no page to link to.
-      const label = document.createElement(item.url === null ? 'span' : 'a');
-      if (item.url !== null) label.href = fromContentRoot(item.url);
+      let label;
+      if (item.url === null) {
+        label = document.createElement('span');
+      } else {
+        label = document.createElement('a');
+        label.href = fromContentRoot(item.url);
+      }
       label.textContent = item.title;
       li.appendChild(label);
       breadcrumbList.appendChild(li);
@@ -125,10 +142,7 @@
       }
       
       // Create breadcrumb (above the title)
-      const breadcrumb = createBreadcrumb(docName, title);
-      if (breadcrumb) {
-        listItem.appendChild(breadcrumb);
-      }
+      listItem.appendChild(createBreadcrumb(docName));
       
       // Create the main link
       let linkEl = listItem.appendChild(document.createElement("a"));
@@ -202,14 +216,7 @@
           const href = link.getAttribute('href');
           if (!href) return;
           
-          const docName = docNameFromHref(href);
-          const title = link.textContent.trim();
-          
-          // Create and insert breadcrumb
-          const breadcrumb = createBreadcrumb(docName, title);
-          if (breadcrumb) {
-            listItem.insertBefore(breadcrumb, link);
-          }
+          listItem.insertBefore(createBreadcrumb(docNameFromHref(href)), link);
         });
       }
       observer = new MutationObserver(addBreadcrumbsToResults);
