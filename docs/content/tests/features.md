@@ -58,8 +58,7 @@ keyboard focus wrapping through the Get help links, closing with **Escape** or
 the close button, returning focus to the opener, reduced motion, and resetting
 after a desktop resize. The journey also selects tabs by click and arrow key,
 checks that dark mode persists between
-pages and that the toggle shows a sun in light mode and a moon in dark mode,
-clicks a code-block copy button and verifies the clipboard text, and
+pages, clicks a code-block copy button and verifies the clipboard text, and
 submits a search and follows a result with the correct breadcrumb. The site is
 served below a path, as on Read the Docs, and every breadcrumb link on that
 result must stay under it and return HTTP 200. Another search finds
