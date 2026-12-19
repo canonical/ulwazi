@@ -179,8 +179,8 @@ site:
     source: default.css html.is-dark rule; computed color-scheme of the side navigation in Chromium, in the dark-mode journey
     checks:
       - tests/test_features.py::test_features_slow
-  - name: Search result and breadcrumb links under a hosting path
-    source: sample site served below a path in Chromium; one queried result, its breadcrumb and every breadcrumb link (HTTP 200)
+  - name: Search result and breadcrumb links under a hosting path, and an unlinked folder
+    source: sample site served below a path in Chromium; one queried result, its breadcrumb and every breadcrumb link (HTTP 200); search-breadcrumbs.md result with a plain-text folder
     checks:
       - tests/test_features.py::test_features_slow
   - name: Styled 404 page

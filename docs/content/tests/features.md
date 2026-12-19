@@ -62,7 +62,10 @@ pages and that the toggle shows a sun in light mode and a moon in dark mode,
 clicks a code-block copy button and verifies the clipboard text, and
 submits a search and follows a result with the correct breadcrumb. The site is
 served below a path, as on Read the Docs, and every breadcrumb link on that
-result must stay under it and return HTTP 200.
+result must stay under it and return HTTP 200. Another search finds
+{doc}`../search-breadcrumbs`, a page outside every toctree in a folder without
+an index page, and checks that its breadcrumb shows that folder as plain text
+rather than a link.
 Chromium is installed on demand; the case needs browser dependencies, so it
 is not run by the fast PR workflow.
 

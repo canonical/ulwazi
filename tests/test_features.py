@@ -805,12 +805,12 @@ def test_features_slow(built_site):  # noqa: PLR0915
                     page.evaluate("localStorage.getItem('ulwazi-theme')") == "is-light"
                 )
 
-            def search():
-                page.locator("form.p-search-box input[name=q]").fill("Significantly")
+            def search_result(query, href):
+                page.locator("form.p-search-box input[name=q]").fill(query)
                 page.locator("form.p-search-box button[type=submit]").click()
                 result = (
                     page.locator("#search-results ul.search > li")
-                    .filter(has=page.locator('a[href*="content/test-code-headings/"]'))
+                    .filter(has=page.locator(f'a[href*="{href}"]'))
                     .first
                 )
                 try:
@@ -821,6 +821,18 @@ def test_features_slow(built_site):  # noqa: PLR0915
                         f"{page.locator('#search-results').inner_html()[:1200]}; "
                         f"JS errors={page_errors[-6:]}"
                     ) from exc
+                return result
+
+            def search():
+                # A page outside every toctree, in a folder without an index
+                # page: the folder is plain text, not a link.
+                crumb = search_result(
+                    "breadcrumbless", "content/search-breadcrumbs/"
+                ).locator(".search-result-breadcrumb")
+                expect(crumb.locator("a")).to_have_text(["Home"])
+                expect(crumb.locator("li > span")).to_have_text(["Content"])
+
+                result = search_result("Significantly", "content/test-code-headings/")
                 crumb = result.locator(".search-result-breadcrumb")
                 expect(crumb).to_have_count(1)
                 expect(crumb).to_contain_text("This is a test")
