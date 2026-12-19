@@ -15,8 +15,7 @@ notification type mappings, and the configured Get help panel below the
 Global ToC. It also checks that
 named admonition targets survive, each converted tab set has reciprocal
 button/panel references and one initially selected panel, and a highlighted
-code block and copy script are wired in. The search page must include a
-breadcrumb-map entry for the code-heading page. The same case also checks the
+code block and copy script are wired in. The same case also checks the
 inline-code example and the first rendered header and data row of each grid,
 list, and CSV table in both cheat sheets, the "Block content in cells"
 fixtures, the compiled-CSS rule for a cell's last paragraph, the "Blockquotes"
@@ -36,6 +35,13 @@ link points to the configured product website, or to a custom `root_doc` when
 on the root, a nested page, `genindex`, and the bundled 404 page. Resolving links
 under a hosting subpath checks that the fallback remains site-relative.
 
+Two fast cases, `test_search_breadcrumb_map`, build another tiny site with both
+`html` and `dirhtml` and compare the search page's whole breadcrumb map with the expected one. Pages
+under every caption group of the root toctree get their toctree parents, a
+section that holds a toctree is not a parent, and a page outside the toctree
+gets one parent per folder: linked to the folder's index page when there is
+one, plain text otherwise. Every page URL in the map must be a built page.
+
 This verifies Ulwazi's conversions and navigation template, not Sphinx's parsing
 and highlighting algorithms or the details of `sphinx-design` and other extensions.
 
@@ -54,7 +60,12 @@ after a desktop resize. The journey also selects tabs by click and arrow key,
 checks that dark mode persists between
 pages and that the toggle shows a sun in light mode and a moon in dark mode,
 clicks a code-block copy button and verifies the clipboard text, and
-submits a search and follows a result with the correct breadcrumb.
+submits a search and follows a result with the correct breadcrumb. The site is
+served below a path, as on Read the Docs, and every breadcrumb link on that
+result must stay under it and return HTTP 200. Another search finds
+{doc}`../search-breadcrumbs`, a page outside every toctree in a folder without
+an index page, and checks that its breadcrumb shows that folder as plain text
+rather than a link.
 Chromium is installed on demand; the case needs browser dependencies, so it
 is not run by the fast PR workflow.
 
@@ -95,7 +106,7 @@ example, the fast case can report:
 ```text
 Features [fast] checks failed:
 - [content/test7_admonitionsMD] admonitions: note-reference target/link lost
-- [search] breadcrumb map: code-heading page must have 'This is a test' ancestor
+- [content/myst-cheat-sheet] local TOC: missing Back to top link
 ```
 
 The project-wide pytest `-rfE` setting reports failures and errors only;
