@@ -117,11 +117,6 @@ if os.environ.get("READTHEDOCS_VERSION_TYPE") == "branch":
 else:
     source_branch = repo_default_branch
 
-# TODO: Select the default syntax for docs source files.
-# This is for a fallback view/edit source code buttons.
-
-default_source_extension = ".md"
-
 # TODO: Change to your product website URL,
 #       dropping the 'https://' prefix, e.g. 'ubuntu.com/lxd'.
 #       If there is no such website, leave empty or omit product_page from
@@ -195,9 +190,6 @@ html_context = {
     # Required for feedback button
     "feedback": True,
     "github_issues": "enabled",
-    "default_source_extension": default_source_extension,
-    "default_edit_url": f"{github_repo}/edit/{source_branch}/docs/index{default_source_extension}",
-    "default_view_url": f"{github_repo}/blob/{source_branch}/docs/index{default_source_extension}",
     # Horizontal Nav Menu
     "company": "Canonical",
     "link1_URL": "https://snapcraft.io/",

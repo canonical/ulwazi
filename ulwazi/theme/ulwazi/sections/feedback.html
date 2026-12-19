@@ -1,18 +1,13 @@
 <div class="content-icon-container{% if not feedback %} navigation-only{% endif %}">
   {%- include "components/toggle-sidebar-primary.html" %}
 {% if feedback %}
-  {%- if github_url and pagename -%}
-    {%- if page_source_suffix is defined -%}
-      {%- set source_file_extension = page_source_suffix -%}
-    {%- else -%}
-      {%- set source_file_extension = default_source_extension -%}
-    {%- endif -%}
-    {%- set edit_url = github_url + "/edit/" + repo_branch + repo_folder + pagename + source_file_extension -%}
-    {%- set view_url = github_url + "/blob/" + repo_branch + repo_folder + pagename + source_file_extension -%}
+  {#- Generated pages (genindex, 404) have no source file to link to. -#}
+  {%- if github_url and page_source_suffix is defined -%}
+    {%- set edit_url = github_url + "/edit/" + repo_branch + repo_folder + pagename + page_source_suffix -%}
+    {%- set view_url = github_url + "/blob/" + repo_branch + repo_folder + pagename + page_source_suffix -%}
   {%- else -%}
     {%- set edit_url = default_edit_url -%}
     {%- set view_url = default_view_url -%}
-    <!-- Warning: lacking parameters in conf.py: guthub_url or pagename -->
   {%- endif -%}
   {#- Append " documentation" unless the project name already ends with it
       (ulwazi#203), ignoring case: "X documentation documentation" duplicates
@@ -21,6 +16,7 @@
   <a href="{{ github_url }}/issues/new?title=docs%3A+TYPE+YOUR+QUESTION+HERE&amp;body=*Please describe the question or issue you're facing with {{ project }}{{ docs_suffix }}.*%0A%0A%0A%0A%0A---%0A*Reported+from%3A+{{ pagename }}"
        target="_blank" class="p-button p-button--positive p-button--orange">Give feedback</a>
 
+  {%- if edit_url %}
   <div class="edit-this-page muted-link">
     <a class="p-icon--edit"
        href="{{ edit_url }}"
@@ -28,6 +24,8 @@
       <span class="visually-hidden">Contribute to this page</span>
     </a>
   </div>
+  {%- endif %}
+  {%- if view_url %}
   <div class="view-source muted-link">
     <a class="p-icon--show"
        href="{{ view_url }}"
@@ -35,6 +33,7 @@
       <span class="visually-hidden">View page source code</span>
     </a>
   </div>
+  {%- endif %}
 <div class="view-source muted-link">
       <button class="theme-toggle p-icon--theme-toggle"
         type="button"

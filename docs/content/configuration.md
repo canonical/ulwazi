@@ -270,6 +270,25 @@ templates. Define this dictionary in `conf.py`; unlike top-level settings such
 as `localtoc_max_depth`, its values are grouped under `html_context`. Ulwazi
 uses them for theme elements such as navigation, feedback, and source links.
 
+### Feedback and source links
+
+To enable **Give feedback**, **Edit this page** and **View source**, add
+these entries to `html_context` using your GitHub repository URL.
+
+```python
+html_context = {
+    "github_url": "https://github.com/canonical/sphinx-stack-docs",
+    "feedback": True,
+}
+```
+
+Ulwazi defaults to `main` and `/docs/`. Set `repo_branch` or `repo_folder`
+if your branch or folder differs.
+
+Generated pages such as `genindex` and `404` have no source file. By default,
+Ulwazi hides their edit and view icons. To display either icon, set its
+corresponding `default_edit_url` or `default_view_url`.
+
 ### With defaults
 
 Set these inside the `html_context` dictionary in `conf.py`, for example:
@@ -301,7 +320,7 @@ If you don't set them, Ulwazi uses the defaults below.
 *
     - `default_source_extension`
     - `".rst"`
-    - Source file extension used to build "edit this page" / "view source" links on generated pages (such as `genindex`) without a source suffix. Set to `".md"` if your docs are written in MyST Markdown instead of reStructuredText.
+    - No longer used by Ulwazi's templates. Kept for projects that override `feedback.html`.
 *
     - `discourse`
     - `"https://discourse.ubuntu.com"`
@@ -351,8 +370,8 @@ setting a value, so an incomplete setup can produce a broken link.
     - Documentation repository URL, used for the feedback button and to build edit/view links. Required for `feedback` to work correctly.
 *
     - `default_edit_url` / `default_view_url`
-    - Used as-is when `github_url` or the current page name isn't available. If unset in that situation, the edit/view icons render with an empty link.
-    - Fallback "edit this page" / "view source" URLs for pages that can't build one from `github_url` + page name.
+    - Generated pages (such as `genindex`) and builds without `github_url` don't show the edit/view icons.
+    - "Edit this page" / "view source" URLs for pages without a source file, used as-is.
 *
     - `mattermost`
     - Link doesn't render.

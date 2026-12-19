@@ -216,6 +216,8 @@ def _configure_html_context(html_context: dict[str, Any]) -> None:
     values_and_defaults = [
         ("repo_branch", "main"),
         ("repo_folder", "/docs/"),
+        # Unused by Ulwazi's templates; kept for project overrides of
+        # feedback.html. Remove in Ulwazi 2.0 or Sphinx Stack 4.
         ("default_source_extension", ".rst"),
         ("github_issues", "enabled"),
         ("discourse", "https://discourse.ubuntu.com"),
