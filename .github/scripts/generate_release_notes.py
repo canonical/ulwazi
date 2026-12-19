@@ -482,6 +482,10 @@ def dependency_names(data: dict[str, Any]) -> set[str]:
     pools.extend(data.get("dependency-groups", {}).values())
     for pool in pools:
         for dep in pool:
+            # PEP 735 groups may contain {include-group = "..."} tables,
+            # which name another group rather than a dependency.
+            if not isinstance(dep, str):
+                continue
             match = DEP_NAME_RE.match(dep.strip())
             if match:
                 names.add(match.group(0))
