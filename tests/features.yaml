@@ -69,6 +69,10 @@ markup:
     source: ulwazi/theme/ulwazi/sections/feedback.html (project names with and without a documentation suffix)
     checks:
       - tests/test_config_robustness.py::test_feedback_body_suffix
+  - name: Edit and view links on generated pages use the fallback URLs or are hidden
+    source: genindex in tests/fixtures/maximum-conf (fallback URLs set) and feedback-no-repo-vars (unset)
+    checks:
+      - tests/test_config_robustness.py::test_config_robustness
   - name: Copy button interaction
     source: docs/content/myst-cheat-sheet.md YAML block (Chromium button, target, and copied text)
     checks:
