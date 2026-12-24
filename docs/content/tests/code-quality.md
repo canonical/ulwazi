@@ -7,7 +7,7 @@ other, and it runs the project's existing linters.
 
 The module has two tiers:
 
-- **Six fast checks** catch drift that the linters can't see. They run with
+- **Seven fast checks** catch drift that the linters can't see. They run with
   `make test` on every pull request.
 - **Eight slow cases** run the targets of `make lint`, one case per target.
 
@@ -16,7 +16,8 @@ The module has two tiers:
 | Test | What it checks | What it doesn't check |
 | --- | --- | --- |
 | `test_python_versions_in_sync` | `SUPPORTED_PYTHON_VERSIONS` in `tests/test_python_versions.py` matches the `requires-python` floor, the `Programming Language :: Python :: 3.X` classifiers, the matrix in `.github/workflows/test-python-versions.yaml`, and the ruff, mypy and pyright target versions. | That the theme actually works on those versions; see {doc}`python-versions`. |
-| `test_theme_templates_parse` | Every `*.html` template under `ulwazi/theme/ulwazi/` parses in a sandboxed Jinja environment with the i18n extension, which is how Sphinx loads templates. | Undefined variables, missing blocks, or rendered output. Rendering is covered by the {doc}`smoke <smoke>` and {doc}`feature <features>` tests. |
+| `test_theme_templates_parse` | Every `*.html` template under `ulwazi/theme/ulwazi/` parses in a sandboxed Jinja environment with the i18n extension, which is how Sphinx loads templates. | Undefined variables or rendered output. Block names are checked by the next test. Rendering is covered by the {doc}`smoke <smoke>` and {doc}`feature <features>` tests. |
+| `test_theme_template_blocks_exist` | Every block that a theme template defines is defined by one of its parent templates, looked up in Ulwazi, `basic-ng` and Sphinx's `basic` theme, or sits inside a block that is. Jinja drops any other block without an error. | Whether the block's content is correct. |
 | `test_theme_javascript_syntax` | Every script in `ulwazi/theme/ulwazi/static/js/` passes `node --check`. Skipped when `node` isn't on `PATH`. | Behaviour in a browser; see {doc}`features`. |
 | `test_tool_versions_in_sync` | The prettier version pinned in `.pre-commit-config.yaml` matches the pin in `common.mk`. `common.mk` is synced from [starbase](https://github.com/canonical/starbase), so it is the reference. | Other pre-commit hooks, such as ruff, whose versions come from the snap or `uv tool`. |
 | `test_test_bookkeeping_in_sync` | Every `tests/test_*.py` file has a `TEST_CATEGORIES` entry and every entry has a file. Every `SLOW_CATEGORY_OVERRIDES` key is in `TEST_CATEGORIES`. Every check in `tests/features.yaml` names an existing test function. Every `make lint` target has a `REQUIRED_TOOLS` entry. | Whether a mapped test actually asserts the feature it is mapped to; see {doc}`coverage`. |
@@ -62,7 +63,7 @@ prettier through `npm exec`, and `lint-twine` builds the package into `dist/`.
 
 | Command | What it runs |
 | --- | --- |
-| `make test` | The six fast checks, with the rest of the fast suite |
+| `make test` | The seven fast checks, with the rest of the fast suite |
 | `make test-code-quality` | Both tiers of this module |
 | `make test-slow`, `make test-all` | The linter cases, with the rest of the slow suite |
 | `make lint` | The linters directly, without pytest |

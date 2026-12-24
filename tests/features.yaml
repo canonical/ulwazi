@@ -148,6 +148,14 @@ site:
     checks:
       - tests/test_seo_metadata.py::test_fix_canonical_url
       - tests/test_seo_metadata.py::test_seo_metadata
+  - name: Search page title names the page, search page has a noindex robots tag, content pages have none
+    source: docs/_build search page (search.html head_title and head_meta blocks); index, contribute and tests/seo-metadata pages
+    checks:
+      - tests/test_seo_metadata.py::test_seo_metadata
+  - name: Module index collapses submodule groups when Sphinx asks for it
+    source: domainindex.html body_javascript block; temporary Sphinx site with two top-level modules and one submodule
+    checks:
+      - tests/test_features.py::test_module_index_collapse
   - name: Root page title without duplicated docstitle, subpages keep the suffix
     source: layout.html titlesuffix guard on root_doc; temporary Sphinx site whose index H1 equals the project name
     checks:

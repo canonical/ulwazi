@@ -475,6 +475,63 @@ def test_banner_project_link(
         )
 
 
+def test_module_index_collapse(tmp_path: Path) -> None:
+    """The module index asks doctools.js to collapse submodule groups.
+
+    Sphinx collapses the groups when there are fewer submodules than
+    top-level modules: here two top-level modules and one submodule.
+    """
+    source = tmp_path / "source"
+    source.mkdir()
+    (source / "conf.py").write_text(
+        'extensions = ["ulwazi"]\nhtml_theme = "ulwazi"\n', encoding="utf-8"
+    )
+    (source / "index.rst").write_text(
+        "Modules\n=======\n\n"
+        ".. py:module:: alpha\n\n.. py:module:: beta\n\n.. py:module:: beta.sub\n",
+        encoding="utf-8",
+    )
+    output = tmp_path / "html"
+    warnings = io.StringIO()
+    with patch_docutils(str(source)), docutils_namespace():
+        app = Sphinx(
+            srcdir=str(source),
+            confdir=str(source),
+            outdir=str(output),
+            doctreedir=str(tmp_path / "doctrees"),
+            buildername="html",
+            status=io.StringIO(),
+            warning=warnings,
+            warningiserror=True,
+        )
+        app.build(force_all=True)
+    assert app.statuscode == 0, warnings.getvalue()
+
+    soup = BeautifulSoup(
+        (output / "py-modindex.html").read_text(encoding="utf-8"), "html.parser"
+    )
+    assert soup.select_one("img.toggler"), "module index has no group toggler"
+    scripts = soup.find_all("script")
+    options = next(
+        (
+            i
+            for i, s in enumerate(scripts)
+            if "documentation_options.js" in str(s.get("src"))
+        ),
+        None,
+    )
+    collapse = next(
+        (i for i, s in enumerate(scripts) if "COLLAPSE_INDEX = true" in s.text),
+        None,
+    )
+    assert collapse is not None, "module index does not set COLLAPSE_INDEX"
+    assert options is not None, "module index does not load documentation_options.js"
+    assert collapse > options, (
+        "COLLAPSE_INDEX is set before documentation_options.js defines "
+        "DOCUMENTATION_OPTIONS"
+    )
+
+
 @pytest.mark.parametrize("builder", ["html", "dirhtml"])
 def test_search_breadcrumb_map(tmp_path: Path, builder: str) -> None:
     """Search breadcrumbs cover every toctree and link only to built pages."""

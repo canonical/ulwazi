@@ -35,6 +35,11 @@ link points to the configured product website, or to a custom `root_doc` when
 on the root, a nested page, `genindex`, and the bundled 404 page. Resolving links
 under a hosting subpath checks that the fallback remains site-relative.
 
+One fast case, `test_module_index_collapse`, builds a tiny site with two
+top-level Python modules and one submodule, so Sphinx collapses the module
+index groups. It checks that the module index has a group toggler and sets
+`DOCUMENTATION_OPTIONS.COLLAPSE_INDEX` after `documentation_options.js` loads.
+
 Two fast cases, `test_search_breadcrumb_map`, build another tiny site with both
 `html` and `dirhtml` and compare the search page's whole breadcrumb map with the expected one. Pages
 under every caption group of the root toctree get their toctree parents, a
@@ -88,7 +93,7 @@ the other slow tests. To select only these cases without Make's older
 `uv run --group docs pytest -m 'not slow' tests/test_features.py` or
 `uv run --group docs pytest -m slow tests/test_features.py`.
 
-This module contributes **seven fast results and one slow result**. By default,
+This module contributes **ten fast results and one slow result**. By default,
 the terminal shows a single category line with separate tier statuses shared with
 other feature tests. Run with
 `-vv` to see the individual passing cases:

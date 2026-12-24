@@ -31,6 +31,11 @@ For each checked page, the test verifies:
 - All required Open Graph tags (`og:title`, `og:type`, `og:url`, `og:site_name`,
   `og:description`, `og:image`) are present, and always use `property=`, never
   `name=`.
+- There's no `<meta name="robots" content="noindex">` tag.
+
+The same test also checks the search page: its `<title>` is
+`Search - <docs title>`, and it has a `<meta name="robots" content="noindex">`
+tag, so search engines don't index the empty results page.
 
 The test also checks that per-page `og:*` and description overrides work. The
 fixture page for this check is this very page -- its front matter sets manual

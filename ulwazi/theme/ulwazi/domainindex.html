@@ -4,12 +4,12 @@
 {{ indextitle|striptags|e }} - {{ docstitle|striptags|e }}
 {% endblock head_title -%}
 
-{% block scripts -%}
+{% block body_javascript -%}
   {{ super() }}
   {%- if not embedded and collapse_index %}
     <script>DOCUMENTATION_OPTIONS.COLLAPSE_INDEX = true</script>
   {%- endif -%}
-{%- endblock scripts %}
+{%- endblock body_javascript %}
 
 {% block content %}
 <main class="l-docs__main" id="content">
