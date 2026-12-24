@@ -54,12 +54,12 @@ and slow case counts, is the test inventory in `docs/content/tests/index.md`.
 - **test_scss_propagation.py**: Tests SCSS compilation and style propagation to rendered HTML using Playwright _(partially slow)_
 - **test_accessibility.py**: Scans the MyST cheat sheet in both themes for axe-core WCAG AA colour contrast violations using Playwright (fast, ~7s)
 - **test_layout_smoke.py**: Checks every built page renders its article inside `main.l-docs__main`, and (in Chromium at 1440px) that no page overflows the viewport and no element spills out of the main column _(browser check is slow)_
-- **test_seo_metadata.py**: Verifies SEO/metadata tags (title, description, canonical, favicon, Open Graph) on built pages
+- **test_seo_metadata.py**: Verifies SEO/metadata tags (title, description, canonical, favicon, Open Graph) on built pages, and the search page's title and `noindex` tag
 - **test_structured_toc.py**: Verifies domain/slice markup and ARIA in RST and MyST HTML (fast test); browser styling and LaTeX content from both cheat sheets are grouped into a single slow test _(partially slow)_
 - **test_python_versions.py**: Builds the theme and sample docs on every supported Python version _(slow)_
 - **test_config_robustness.py**: Checks minimal and maximum configurations, defaults, and legacy aliases (fast)
 - **test_extension_compatibility.py**: Verifies the theme renders correctly with Sphinx Stack default extensions enabled (grouped fast checks and a slow PDF check). See `docs/content/tests/extension-compatibility.md`
-- **test_code_quality.py**: Category 8. Fast consistency checks (Python version declarations, prettier pins, Jinja/JS syntax, test bookkeeping, inventory counts vs. collection) and one slow case per `make lint` target, skipped when its tool is missing. Run both tiers with `make test-code-quality`. See `docs/content/tests/code-quality.md`
+- **test_code_quality.py**: Category 8. Fast consistency checks (Python version declarations, prettier pins, Jinja/JS syntax, template blocks missing from parent templates, test bookkeeping, inventory counts vs. collection) and one slow case per `make lint` target, skipped when its tool is missing. Run both tiers with `make test-code-quality`. See `docs/content/tests/code-quality.md`
 
 #### Test category reporting when adding tests
 

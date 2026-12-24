@@ -25,6 +25,9 @@ PAGES = {
     "contribute": Path("docs/_build/content/contribute/index.html"),
     "testing_metadata": Path("docs/_build/content/tests/seo-metadata/index.html"),
 }
+SEARCH_PAGE = Path("docs/_build/search/index.html")
+# html_title in docs/conf.py.
+DOCSTITLE = "The Ulwazi theme sample documentation"
 
 # The sample docs are built with dirhtml, so each canonical URL must be the
 # page's directory URL under html_baseurl (docs/conf.py), not a ".html" file.
@@ -104,6 +107,36 @@ def _check_canonical(name: str, soup: BeautifulSoup) -> list[str]:
     return []
 
 
+def _robots(soup: BeautifulSoup) -> str:
+    robots = soup.find("meta", attrs={"name": "robots"})
+    return "" if robots is None else cast(str, robots.get("content", ""))
+
+
+def _check_robots(name: str, soup: BeautifulSoup) -> list[str]:
+    """Content pages must stay indexable."""
+    if "noindex" in _robots(soup):
+        return [f'[{name}] content page has <meta name="robots" content="noindex">']
+    return []
+
+
+def _check_search_page() -> list[str]:
+    """The search page names itself in <title> and asks not to be indexed.
+
+    search.html overrides layout.html's head_title and head_meta blocks; an
+    override with any other block name is silently dropped by Jinja.
+    """
+    if not SEARCH_PAGE.exists():
+        return [f"[search] {SEARCH_PAGE} not found -- run 'make docs' first"]
+    soup = BeautifulSoup(SEARCH_PAGE.read_text(encoding="utf-8"), "lxml")
+    errors: list[str] = []
+    title = soup.title.text if soup.title else None
+    if title != f"Search - {DOCSTITLE}":
+        errors.append(f"[search] wrong <title>: {title!r}")
+    if _robots(soup) != "noindex":
+        errors.append('[search] missing <meta name="robots" content="noindex">')
+    return errors
+
+
 def _check_favicon(name: str, soup: BeautifulSoup) -> list[str]:
     """The favicon <link> tag must be present."""
     favicon = soup.find("link", attrs={"rel": "shortcut icon"})
@@ -170,6 +203,7 @@ def _check_page(name: str, path: Path) -> list[str]:
     errors.extend(_check_title(name, soup))
     errors.extend(_check_description(name, soup))
     errors.extend(_check_canonical(name, soup))
+    errors.extend(_check_robots(name, soup))
     errors.extend(_check_favicon(name, soup))
     errors.extend(_check_open_graph(name, soup))
     return errors
@@ -177,11 +211,13 @@ def _check_page(name: str, path: Path) -> list[str]:
 
 def test_seo_metadata():
     """Verify title, description, canonical link, favicon, and Open Graph
-    tags are all present and correctly formed on every checked page.
+    tags are all present and correctly formed on every checked page, and
+    that the search page has its own title and a noindex robots tag.
     """
     errors: list[str] = []
     for name, path in PAGES.items():
         errors.extend(_check_page(name, path))
+    errors.extend(_check_search_page())
 
     assert not errors, "SEO/metadata checks failed:\n" + "\n".join(
         f"  - {error}" for error in errors

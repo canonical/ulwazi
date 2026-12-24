@@ -21,8 +21,10 @@ import tomllib
 from pathlib import Path
 
 import pytest
+import sphinx
+import sphinx_basic_ng
 import yaml
-from jinja2 import TemplateSyntaxError
+from jinja2 import TemplateSyntaxError, nodes
 from jinja2.sandbox import SandboxedEnvironment
 
 from conftest import SLOW_CATEGORY_OVERRIDES, TEST_CATEGORIES, _category
@@ -31,6 +33,12 @@ from test_python_versions import SUPPORTED_PYTHON_VERSIONS
 REPO_ROOT = Path(__file__).resolve().parents[1]
 TESTS_DIR = REPO_ROOT / "tests"
 THEME_DIR = REPO_ROOT / "ulwazi" / "theme" / "ulwazi"
+# Where Sphinx looks up a template: Ulwazi, then the themes it inherits.
+TEMPLATE_PATH = (
+    THEME_DIR,
+    Path(sphinx_basic_ng.__file__).parent / "theme" / "basic-ng",
+    Path(sphinx.__file__).parent / "themes" / "basic",
+)
 INVENTORY_PAGE = REPO_ROOT / "docs" / "content" / "tests" / "index.md"
 FEATURES_MANIFEST = TESTS_DIR / "features.yaml"
 PYTHON_VERSIONS_WORKFLOW = (
@@ -178,6 +186,71 @@ def test_theme_templates_parse():
         except TemplateSyntaxError as exc:
             problems.append(f"{name}:{exc.lineno}: {exc.message}")
     _fail("Theme templates have Jinja syntax errors", problems)
+
+
+def _parent(tree: nodes.Template, start: int) -> tuple[nodes.Template, int] | None:
+    """Parse the template that ``tree`` extends, as Sphinx would find it."""
+    extends = tree.find(nodes.Extends)
+    if extends is None or not isinstance(extends.template, nodes.Const):
+        return None
+    name = str(extends.template.value)
+    # "!layout.html" skips the current theme (sphinx.jinja2glue).
+    if name.startswith("!"):
+        name, start = name[1:], start + 1
+    for index, directory in enumerate(TEMPLATE_PATH[start:], start):
+        if (directory / name).is_file():
+            source = (directory / name).read_text(encoding="utf-8")
+            environment = SandboxedEnvironment(extensions=["jinja2.ext.i18n"])
+            return environment.parse(source), index
+    return None
+
+
+def _dropped_blocks(tree: nodes.Template) -> list[str]:
+    """Blocks that a child template defines but that never render.
+
+    Jinja renders a child's block only where a parent template has a block
+    of the same name, or inside another child block that renders. Any other
+    block is dropped without an error.
+    """
+    inherited: set[str] = set()
+    parent = _parent(tree, 0)
+    while parent is not None:
+        inherited.update(block.name for block in parent[0].find_all(nodes.Block))
+        parent = _parent(*parent)
+
+    dropped: list[str] = []
+
+    def walk(node: nodes.Node, *, rendered: bool) -> None:
+        for child in node.iter_child_nodes():
+            if isinstance(child, nodes.Block):
+                renders = child.name in inherited or rendered
+                if not renders:
+                    dropped.append(child.name)
+                walk(child, rendered=renders)
+            else:
+                walk(child, rendered=rendered)
+
+    walk(tree, rendered=False)
+    return dropped
+
+
+def test_theme_template_blocks_exist():
+    """Every block a theme template overrides is defined by a parent template."""
+    environment = SandboxedEnvironment(extensions=["jinja2.ext.i18n"])
+    problems = []
+    for template in sorted(THEME_DIR.rglob("*.html")):
+        tree = environment.parse(template.read_text(encoding="utf-8"))
+        if tree.find(nodes.Extends) is None:
+            continue
+        if _parent(tree, 0) is None:
+            problems.append(f"{template.relative_to(REPO_ROOT)}: parent not found")
+            continue
+        problems.extend(
+            f"{template.relative_to(REPO_ROOT)}: block {name!r} is not defined by "
+            "a parent template, so it never renders"
+            for name in _dropped_blocks(tree)
+        )
+    _fail("Theme templates override blocks that do not exist", problems)
 
 
 def test_theme_javascript_syntax():
