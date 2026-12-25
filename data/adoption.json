@@ -1,9 +1,9 @@
 {
   "schema_version": 1,
-  "generated_at": "2026-12-24T03:50:54+00:00",
+  "generated_at": "2026-12-25T03:51:29+00:00",
   "tracking_mode": "auto",
   "summary": {
-    "date": "2026-12-24",
+    "date": "2026-12-25",
     "total": 200,
     "in_scope": 166,
     "sphinx_stack": 164,
@@ -48,8 +48,8 @@
     "deltas": {
       "total": -1,
       "sphinx_stack": -2,
-      "latest": 1,
-      "ulwazi": 1,
+      "latest": 0,
+      "ulwazi": 0,
       "out_of_scope": 1
     }
   },
@@ -6034,7 +6034,7 @@
         "host": "github.com",
         "default_branch": "main",
         "docs_path": "docs",
-        "docs_url": "https://github.com/canonical/hyrum/tree/eeb907be17617c964cfd6d0290819b522807a917/docs",
+        "docs_url": "https://github.com/canonical/hyrum/tree/cb7465b0cb2381a1300967a692ef47b352a59d29/docs",
         "archived": false
       },
       "access": "proxied",
@@ -6052,7 +6052,7 @@
         "corrected": false,
         "is_latest": false,
         "version_file": "docs/_dev/version",
-        "version_file_url": "https://github.com/canonical/hyrum/blob/eeb907be17617c964cfd6d0290819b522807a917/docs/_dev/version"
+        "version_file_url": "https://github.com/canonical/hyrum/blob/cb7465b0cb2381a1300967a692ef47b352a59d29/docs/_dev/version"
       },
       "ulwazi": {
         "uses": false,
@@ -6069,23 +6069,23 @@
         "primary_checksum": null
       },
       "activity": {
-        "last_build_at": "2026-12-21T03:44:16.969728Z",
-        "last_build_commit": "eeb907be17617c964cfd6d0290819b522807a917",
+        "last_build_at": "2026-12-24T10:18:25.446368Z",
+        "last_build_commit": "cb7465b0cb2381a1300967a692ef47b352a59d29",
         "docs_last_commit_at": "2026-12-16T02:28:53Z",
-        "head_commit": "eeb907be17617c964cfd6d0290819b522807a917",
-        "head_commit_at": "2026-12-21T03:43:38Z"
+        "head_commit": "cb7465b0cb2381a1300967a692ef47b352a59d29",
+        "head_commit_at": "2026-12-24T10:17:48Z"
       },
       "manual": [],
       "evidence": [
         {
           "label": "Documentation folder",
           "text": "docs (found by: sphinx.configuration in the Read the Docs file)",
-          "url": "https://github.com/canonical/hyrum/tree/eeb907be17617c964cfd6d0290819b522807a917/docs"
+          "url": "https://github.com/canonical/hyrum/tree/cb7465b0cb2381a1300967a692ef47b352a59d29/docs"
         },
         {
           "label": "Version file",
           "text": "docs/_dev/version says 2.0",
-          "url": "https://github.com/canonical/hyrum/blob/eeb907be17617c964cfd6d0290819b522807a917/docs/_dev/version"
+          "url": "https://github.com/canonical/hyrum/blob/cb7465b0cb2381a1300967a692ef47b352a59d29/docs/_dev/version"
         },
         {
           "label": "RTD-proxy",
@@ -6244,7 +6244,7 @@
         "host": "github.com",
         "default_branch": "main",
         "docs_path": "docs/canonicalk8s",
-        "docs_url": "https://github.com/canonical/k8s-snap/tree/5d9197a53db56ec8f5c88473acf36dbb8019a915/docs/canonicalk8s",
+        "docs_url": "https://github.com/canonical/k8s-snap/tree/f1c0d947e7fd4f442ac4432135f15c677a049d6d/docs/canonicalk8s",
         "archived": false
       },
       "access": "public",
@@ -6262,7 +6262,7 @@
         "corrected": false,
         "is_latest": false,
         "version_file": "docs/canonicalk8s/_dev/version",
-        "version_file_url": "https://github.com/canonical/k8s-snap/blob/5d9197a53db56ec8f5c88473acf36dbb8019a915/docs/canonicalk8s/_dev/version"
+        "version_file_url": "https://github.com/canonical/k8s-snap/blob/f1c0d947e7fd4f442ac4432135f15c677a049d6d/docs/canonicalk8s/_dev/version"
       },
       "ulwazi": {
         "uses": false,
@@ -6282,20 +6282,20 @@
         "last_build_at": "2026-12-18T14:55:35.087894Z",
         "last_build_commit": "9a6d64bb7665ea2aded1b7c8c9a11c6cd2ca94c2",
         "docs_last_commit_at": "2026-12-17T20:53:14Z",
-        "head_commit": "5d9197a53db56ec8f5c88473acf36dbb8019a915",
-        "head_commit_at": "2026-12-23T12:04:17Z"
+        "head_commit": "f1c0d947e7fd4f442ac4432135f15c677a049d6d",
+        "head_commit_at": "2026-12-24T04:03:43Z"
       },
       "manual": [],
       "evidence": [
         {
           "label": "Documentation folder",
           "text": "docs/canonicalk8s (found by: sphinx.configuration in the Read the Docs file)",
-          "url": "https://github.com/canonical/k8s-snap/tree/5d9197a53db56ec8f5c88473acf36dbb8019a915/docs/canonicalk8s"
+          "url": "https://github.com/canonical/k8s-snap/tree/f1c0d947e7fd4f442ac4432135f15c677a049d6d/docs/canonicalk8s"
         },
         {
           "label": "Version file",
           "text": "docs/canonicalk8s/_dev/version says 2.0",
-          "url": "https://github.com/canonical/k8s-snap/blob/5d9197a53db56ec8f5c88473acf36dbb8019a915/docs/canonicalk8s/_dev/version"
+          "url": "https://github.com/canonical/k8s-snap/blob/f1c0d947e7fd4f442ac4432135f15c677a049d6d/docs/canonicalk8s/_dev/version"
         }
       ]
     },
