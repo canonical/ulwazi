@@ -137,6 +137,11 @@ llms_txt_description = textwrap.dedent(
     """
 )
 
+# Generate an 'llms-full.txt' file containing all of the documentation content.
+# Disabled by default: for larger doc sets, the file becomes cumbersome and of
+# limited use for retrieval. Set to True to opt in.
+llms_txt_full_build = False
+
 # The base URL for references built by sphinx-markdown-builder.
 if os.environ.get("READTHEDOCS"):
     markdown_http_base = html_baseurl
