@@ -1,9 +1,9 @@
 {
   "schema_version": 1,
-  "generated_at": "2026-12-29T04:03:07+00:00",
+  "generated_at": "2026-12-30T03:52:03+00:00",
   "tracking_mode": "auto",
   "summary": {
-    "date": "2026-12-29",
+    "date": "2026-12-30",
     "total": 200,
     "in_scope": 166,
     "sphinx_stack": 164,
@@ -8692,7 +8692,7 @@
         "host": "github.com",
         "default_branch": "main",
         "docs_path": "docs",
-        "docs_url": "https://github.com/canonical/notary/tree/55ce6018012efc8c803992ccbf6008eaeb6a2a48/docs",
+        "docs_url": "https://github.com/canonical/notary/tree/21ad40a282c551a3a157ba0495b27416238d97d1/docs",
         "archived": false
       },
       "access": "public",
@@ -8710,7 +8710,7 @@
         "corrected": false,
         "is_latest": false,
         "version_file": "docs/_dev/version",
-        "version_file_url": "https://github.com/canonical/notary/blob/55ce6018012efc8c803992ccbf6008eaeb6a2a48/docs/_dev/version"
+        "version_file_url": "https://github.com/canonical/notary/blob/21ad40a282c551a3a157ba0495b27416238d97d1/docs/_dev/version"
       },
       "ulwazi": {
         "uses": false,
@@ -8730,20 +8730,20 @@
         "last_build_at": "2026-11-14T02:51:38.044195Z",
         "last_build_commit": "55ce6018012efc8c803992ccbf6008eaeb6a2a48",
         "docs_last_commit_at": "2026-11-05T09:15:44Z",
-        "head_commit": "55ce6018012efc8c803992ccbf6008eaeb6a2a48",
-        "head_commit_at": "2026-11-14T02:50:49Z"
+        "head_commit": "21ad40a282c551a3a157ba0495b27416238d97d1",
+        "head_commit_at": "2026-12-30T01:36:58Z"
       },
       "manual": [],
       "evidence": [
         {
           "label": "Documentation folder",
           "text": "docs (found by: sphinx.configuration in the Read the Docs file)",
-          "url": "https://github.com/canonical/notary/tree/55ce6018012efc8c803992ccbf6008eaeb6a2a48/docs"
+          "url": "https://github.com/canonical/notary/tree/21ad40a282c551a3a157ba0495b27416238d97d1/docs"
         },
         {
           "label": "Version file",
           "text": "docs/_dev/version says 2.0",
-          "url": "https://github.com/canonical/notary/blob/55ce6018012efc8c803992ccbf6008eaeb6a2a48/docs/_dev/version"
+          "url": "https://github.com/canonical/notary/blob/21ad40a282c551a3a157ba0495b27416238d97d1/docs/_dev/version"
         }
       ]
     },
