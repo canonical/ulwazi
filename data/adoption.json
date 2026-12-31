@@ -1,9 +1,9 @@
 {
   "schema_version": 1,
-  "generated_at": "2026-12-30T03:52:03+00:00",
+  "generated_at": "2026-12-31T03:52:04+00:00",
   "tracking_mode": "auto",
   "summary": {
-    "date": "2026-12-30",
+    "date": "2026-12-31",
     "total": 200,
     "in_scope": 166,
     "sphinx_stack": 164,
@@ -5674,7 +5674,7 @@
         "host": "github.com",
         "default_branch": "main",
         "docs_path": "docs",
-        "docs_url": "https://github.com/canonical/jaime/tree/54b50ee42c2eaee85b96918f384b536465c6a5e2/docs",
+        "docs_url": "https://github.com/canonical/jaime/tree/cf313082cafa67040df034a466ae18a096aea9d9/docs",
         "archived": false
       },
       "access": "public",
@@ -5692,7 +5692,7 @@
         "corrected": false,
         "is_latest": false,
         "version_file": "docs/_dev/version",
-        "version_file_url": "https://github.com/canonical/jaime/blob/54b50ee42c2eaee85b96918f384b536465c6a5e2/docs/_dev/version"
+        "version_file_url": "https://github.com/canonical/jaime/blob/cf313082cafa67040df034a466ae18a096aea9d9/docs/_dev/version"
       },
       "ulwazi": {
         "uses": false,
@@ -5711,21 +5711,21 @@
       "activity": {
         "last_build_at": "2026-12-14T08:18:45.934998Z",
         "last_build_commit": "f101cb82dee4d6391e382761617b2cae9698f0e2",
-        "docs_last_commit_at": "2026-12-10T19:03:00Z",
-        "head_commit": "54b50ee42c2eaee85b96918f384b536465c6a5e2",
-        "head_commit_at": "2026-12-28T10:54:23Z"
+        "docs_last_commit_at": "2026-12-30T14:26:47Z",
+        "head_commit": "cf313082cafa67040df034a466ae18a096aea9d9",
+        "head_commit_at": "2026-12-30T14:26:47Z"
       },
       "manual": [],
       "evidence": [
         {
           "label": "Documentation folder",
           "text": "docs (found by: sphinx.configuration in the Read the Docs file)",
-          "url": "https://github.com/canonical/jaime/tree/54b50ee42c2eaee85b96918f384b536465c6a5e2/docs"
+          "url": "https://github.com/canonical/jaime/tree/cf313082cafa67040df034a466ae18a096aea9d9/docs"
         },
         {
           "label": "Version file",
           "text": "docs/_dev/version says 2.0",
-          "url": "https://github.com/canonical/jaime/blob/54b50ee42c2eaee85b96918f384b536465c6a5e2/docs/_dev/version"
+          "url": "https://github.com/canonical/jaime/blob/cf313082cafa67040df034a466ae18a096aea9d9/docs/_dev/version"
         }
       ]
     },
@@ -6244,7 +6244,7 @@
         "host": "github.com",
         "default_branch": "main",
         "docs_path": "docs/canonicalk8s",
-        "docs_url": "https://github.com/canonical/k8s-snap/tree/d5e22797f400f7be1ed8a3eddcbcc38f9b4a2626/docs/canonicalk8s",
+        "docs_url": "https://github.com/canonical/k8s-snap/tree/7ce138e8086baa8ec4158ae9601756b2c4b8ff9d/docs/canonicalk8s",
         "archived": false
       },
       "access": "public",
@@ -6262,7 +6262,7 @@
         "corrected": false,
         "is_latest": false,
         "version_file": "docs/canonicalk8s/_dev/version",
-        "version_file_url": "https://github.com/canonical/k8s-snap/blob/d5e22797f400f7be1ed8a3eddcbcc38f9b4a2626/docs/canonicalk8s/_dev/version"
+        "version_file_url": "https://github.com/canonical/k8s-snap/blob/7ce138e8086baa8ec4158ae9601756b2c4b8ff9d/docs/canonicalk8s/_dev/version"
       },
       "ulwazi": {
         "uses": false,
@@ -6282,20 +6282,20 @@
         "last_build_at": "2026-12-18T14:55:35.087894Z",
         "last_build_commit": "9a6d64bb7665ea2aded1b7c8c9a11c6cd2ca94c2",
         "docs_last_commit_at": "2026-12-17T20:53:14Z",
-        "head_commit": "d5e22797f400f7be1ed8a3eddcbcc38f9b4a2626",
-        "head_commit_at": "2026-12-28T04:04:20Z"
+        "head_commit": "7ce138e8086baa8ec4158ae9601756b2c4b8ff9d",
+        "head_commit_at": "2026-12-30T04:03:50Z"
       },
       "manual": [],
       "evidence": [
         {
           "label": "Documentation folder",
           "text": "docs/canonicalk8s (found by: sphinx.configuration in the Read the Docs file)",
-          "url": "https://github.com/canonical/k8s-snap/tree/d5e22797f400f7be1ed8a3eddcbcc38f9b4a2626/docs/canonicalk8s"
+          "url": "https://github.com/canonical/k8s-snap/tree/7ce138e8086baa8ec4158ae9601756b2c4b8ff9d/docs/canonicalk8s"
         },
         {
           "label": "Version file",
           "text": "docs/canonicalk8s/_dev/version says 2.0",
-          "url": "https://github.com/canonical/k8s-snap/blob/d5e22797f400f7be1ed8a3eddcbcc38f9b4a2626/docs/canonicalk8s/_dev/version"
+          "url": "https://github.com/canonical/k8s-snap/blob/7ce138e8086baa8ec4158ae9601756b2c4b8ff9d/docs/canonicalk8s/_dev/version"
         }
       ]
     },
